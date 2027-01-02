@@ -1,0 +1,1 @@
+**Teaching requests.** Someone asked to teach another player's character finds the request in **Needs You**, and **Accept** plans the lesson for both. **Your Teaching Requests**, on the student's **Planning** chapter, says how each request stands and has **Withdraw**.

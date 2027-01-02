@@ -293,9 +293,12 @@ def test_sheet_rail_clicks_compact_window_and_single_chapter(
     from armarius.gui.character_sheet import CHAPTERS, TRADITION
     from armarius.port import SECTIONS
 
-    # Who knows a name isn't the character's own, so it isn't in the table.
+    # Neither is the character's own, so neither is in the table.
     shown = {key for c in CHAPTERS.values() for key in c.sections}
-    assert shown - set(SECTIONS) == {"known_by_name"} and shown > set(SECTIONS)
+    assert shown - set(SECTIONS) == {
+        "known_by_name",
+        "teaching_requests",
+    } and shown > set(SECTIONS)
     creating = replace(
         FLAMMA,
         id="ch-creating",

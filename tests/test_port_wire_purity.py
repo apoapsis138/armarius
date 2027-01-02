@@ -88,6 +88,7 @@ from armarius.records import (
     SourceEntry,
     TaintedVisUsed,
     TakenEntry,
+    TeachingRequest,
     VisLot,
 )
 from armarius.remote.view_codec import HeldForm, decode, encode
@@ -357,6 +358,14 @@ RUN = tuple(
     for season in ("Summer", "Autumn")
 )
 DEAD = replace(FLAMMA, id="ch-dead", dead_on=LONG_AGO, death_cause="injury")
+ASKED = TeachingRequest(
+    id="request-1",
+    student_id=HURT.id,
+    teacher_id=DEAD.id,
+    year=1220,
+    season="Summer",
+    activity=replace(STUDY, name="taught"),
+)
 AWAY = Covenant(id="cov-away", name="Away", known=True, place_id=DELL.id)
 BOUND = replace(
     FLAMMA,
@@ -431,7 +440,7 @@ def test_every_form_asks_only_what_a_wire_can_carry(tmp_path: Path) -> None:
     )
     (tmp_path / "hurt").mkdir()
     # One whose date hasn't moved, so that a roll still waits in it.
-    still = new_saga(tmp_path / "hurt", HURT, DEAD, *RUN)
+    still = new_saga(tmp_path / "hurt", HURT, DEAD, ASKED, *RUN)
     (tmp_path / "ends").mkdir()
     # One whose season ends tonight, in no aura that keeps them well.
     ends = replace(INFO, date=last_night(season_of(INFO.date)), who_rolls="allowed")
@@ -494,6 +503,8 @@ def test_every_form_asks_only_what_a_wire_can_carry(tmp_path: Path) -> None:
             "lot_id": (PLAYED.raw_vis[0].id,),
             "taint": (PLAYED.tainted_vis_used[0].taint,),
             "book_id": (ON_FIRE.id,),
+            "lesson_request_id": (ASKED.id,),
+            "answer": ("Accept", "Decline", "Withdraw"),
             "place": ("in_hand",),
             "place_id": (DELL.id,),
             "SecretForm.secret_id": ("", "s-1"),

@@ -215,6 +215,8 @@ from .teaching_requests import (
     ShownStatus,
     WithdrawRequest,
     asked_for,
+    revealed_by_accepting,
+    status_between,
     status_now,
 )
 from .templates import CreateAndTake, CreateFromTemplate
@@ -478,11 +480,13 @@ __all__ = [
     "place_held",
     "player_called",
     "revealed_among",
+    "revealed_by_accepting",
     "revealed_by_lesson",
     "revealed_by_medic",
     "saga_details_problem",
     "seasons_between",
     "sigils_held",
+    "status_between",
     "status_now",
     "store_error_refusal",
     "students_by_teacher",

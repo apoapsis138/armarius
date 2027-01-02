@@ -1314,7 +1314,7 @@ class TeachingRequest(Record):
     storyguide_id: str = ""
 
     def __post_init__(self) -> None:
-        _check_up_to(self.year, "A request's year", FIRST_YEAR, LAST_YEAR)
+        _check_up_to(self.year, "A request's year", FIRST_YEAR - 1, LAST_YEAR)
         if not self.activity.is_taken:
             raise ValueError("Only a lesson is asked for.")
         if self.teacher_id == self.student_id:

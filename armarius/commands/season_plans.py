@@ -136,6 +136,9 @@ class PlanSeason(Command):
     #: The lesson their teacher, who has nothing planned, is to give in the same
     #: seasons, for an asker who plans for both. `place_id` is then where.
     teaches: Activity | None = None
+    #: Whether the teacher's side lets them into the lesson wherever it is, which
+    #: may be a Place the asker isn't shown.
+    let_in: bool = False
     #: What their storyguide says of the teacher's seasons then.
     teacher_ruling: SeasonRuling | None = None
     #: What they read. None keeps whatever they read already, which the asker may
@@ -390,7 +393,8 @@ class PlanSeason(Command):
         or a Place the asker can't read, for one that isn't there and for a
         teacher who gives no such lesson. Somebody already in the lesson stays in
         it, whoever asks, while it stays where it is. One who has just planned it
-        for its teacher may join it where that put it, shown the Place or not."""
+        for its teacher may join it where that put it, shown the Place or not, and so
+        may one the teacher's side lets in."""
         stays = (
             self.teacher_id is None
             and old is not None
@@ -406,8 +410,8 @@ class PlanSeason(Command):
         where = given.place_id
         is_there = stays and old is not None and old.place_id == where
         new = replace(new, place_id=where)
-        may_join = is_there or self.teaches is not None or _knows_lesson(change, new)
-        return new if may_join else None
+        let_in = is_there or self.let_in or self.teaches is not None
+        return new if let_in or _knows_lesson(change, new) else None
 
     def _placed(
         self,

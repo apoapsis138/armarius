@@ -1,5 +1,6 @@
 """What waits for somebody at the table before their saga goes on: seasons with
-no plan, plans that can't happen, Recovery rolls and days away to settle. It is
+no plan, plans that can't happen, requests to be taught, Recovery rolls and days
+away to settle. It is
 gathered afresh each time it is shown, and never saved.
 
 Pattern: Strategy, as a plain tuple of functions. Whatever else may wait adds a
@@ -14,9 +15,10 @@ from typing import Final
 
 from ..calendarium import SeasonYear, season_of
 from ..catalog import Catalog
-from ..commands import LacksPlan, lacking_plans
-from ..records import Character, SagaInfo, SeasonPlan
-from ..rules import has_days, recoveries_due, time_lost
+from ..commands import LacksPlan, asked_for, lacking_plans, status_between
+from ..commands.season_work import order_of
+from ..records import Character, SagaInfo, SeasonPlan, TeachingRequest
+from ..rules import NO_AURA, RuleContext, has_days, recoveries_due, time_lost
 from ..seats import SeenCharacter, Viewer, readable
 from ..store import SagaReads
 from .almanac import full_date
@@ -27,6 +29,7 @@ from .identity import TYPE_NAMES
 from .plan_season import EditSeasonForm, PlanSeasonForm
 from .recovery_forms import RecoveryRollForm
 from .sheet import Entry, SectionView
+from .teaching_requests import request_act, to_teach
 
 _ROLL: Final = "Roll Recovery"
 _NO_PLAN: Final = "No plan"
@@ -44,13 +47,14 @@ class NeedsYouGroup:
     key: str
     title: str
     rows: tuple[NeedsYouRow, ...]
+    columns: tuple[str, ...] = ("Name", "Kind", "Why")
 
     @property
     def listed(self) -> SectionView:
         return SectionView(
             key=self.key,
             title=self.title,
-            columns=("Name", "Kind", "Why"),
+            columns=self.columns,
             entries=tuple(each.entry for each in self.rows),
         )
 
@@ -69,6 +73,9 @@ class WaitingRead:
     plans: Mapping[str, SeasonPlan]
     #: Everyone the viewer may know of, by id.
     known: Mapping[str, SeenCharacter]
+    #: Every request to be taught that the viewer may read.
+    requests: tuple[TeachingRequest, ...]
+    catalog: Catalog
 
     @property
     def season(self) -> SeasonYear:
@@ -128,6 +135,47 @@ def _cant_happen(read: WaitingRead) -> NeedsYouGroup:
             )
             for each in read.lacking
             if each.problem and (who := read.known.get(each.character_id))
+        ),
+    )
+
+
+def _teaching_requests(read: WaitingRead) -> NeedsYouGroup:
+    return NeedsYouGroup(
+        key="teaching_requests",
+        title="Teaching requests",
+        columns=("Asked by", "To teach", "Season", "Asked of"),
+        rows=tuple(
+            _asked(read, each, student, teacher)
+            for each in sorted(read.requests, key=lambda x: order_of(asked_for(x)))
+            if (student := read.known.get(each.student_id))
+            and (teacher := read.known.get(each.teacher_id or ""))
+            and _is_theirs(teacher)
+            and status_between(each, read.season, student.character, teacher.character)
+            == "waiting"
+        ),
+    )
+
+
+def _asked(
+    read: WaitingRead,
+    request: TeachingRequest,
+    student: SeenCharacter,
+    teacher: SeenCharacter,
+) -> NeedsYouRow:
+    context = RuleContext(
+        saga=read.info, character=student.character, aura=NO_AURA, catalog=read.catalog
+    )
+    subject, season = to_teach(context, request.activity), str(asked_for(request))
+    cells = (called(student), subject, season, called(teacher))
+    return NeedsYouRow(
+        character_id=student.character.id,
+        entry=Entry(
+            key=request.id,
+            cells=cells,
+            acts=(
+                request_act(request, "Accept", f"Accept: {', '.join(cells)}"),
+                request_act(request, "Decline", f"Decline: {', '.join(cells)}"),
+            ),
         ),
     )
 
@@ -194,6 +242,7 @@ def _is_theirs(who: SeenCharacter) -> bool:
 NEEDS_YOU_SOURCES: Final[tuple[NeedsYouSource, ...]] = (
     _no_plan,
     _cant_happen,
+    _teaching_requests,
     _recovery,
     _days_away,
 )
@@ -241,6 +290,7 @@ def _read(
         now = season_of(info.date)
         characters = readable(saga, Character, viewer)
         lacking = lacking_plans(saga, catalog)
+        requests = readable(saga, TeachingRequest, viewer)
         plans = {
             each.record.character_id: each.record
             for each in saga.season_plans(in_season=(now.year, now.season))
@@ -256,4 +306,6 @@ def _read(
         ),
         plans={who: plan for who, plan in plans.items() if who in theirs},
         known={each.character.id: each for each in seen},
+        requests=tuple(requests),
+        catalog=catalog,
     )

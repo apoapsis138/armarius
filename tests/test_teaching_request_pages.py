@@ -1,0 +1,204 @@
+"""Requests to be taught as the sheet and Needs You have them, and what their
+buttons do, for whoever asked and whoever answers."""
+
+from __future__ import annotations
+
+from collections.abc import Iterator
+from dataclasses import replace
+from pathlib import Path
+
+import pytest
+from conftest import KeepAsIs, writer_on
+from lesson_kit import (
+    ANA,
+    BEN,
+    CATALOG,
+    JULIA,
+    LATIN,
+    MARCUS,
+    OTHERS,
+    OTTO,
+    PLAYER,
+    SG,
+    STORYGUIDE,
+    VEILED,
+    a_saga,
+    admit,
+    change,
+    done,
+    give,
+    join,
+    request,
+    scores,
+    taught,
+    trained,
+)
+from season_kit import SPRING, advance, planning, plans
+
+from armarius.calendarium import SeasonYear
+from armarius.commands import Applied, AskForLesson, Command, SingleWriter
+from armarius.port import Entry, character_sheet, needs_you
+from armarius.port.forms import Act
+from armarius.records import Activity, SagaDate, TeachingRequest
+from armarius.seats import TABLE, Viewer
+from armarius.store import SagaReader
+
+TUTOR = replace(JULIA, abilities=scores(awareness=5, teaching=1, dead_language=5))
+SUMMER, FALL = SeasonYear("Summer", 1220), SeasonYear("Autumn", 1220)
+
+
+@pytest.fixture(name="path")
+def path_fixture(tmp_path: Path) -> Path:
+    return a_saga(tmp_path, MARCUS, TUTOR, OTTO, VEILED)
+
+
+@pytest.fixture(name="writer")
+def writer_fixture(path: Path) -> Iterator[SingleWriter]:
+    with writer_on(path) as single:
+        admit(single)
+        yield single
+
+
+def sent(writer: SingleWriter, command: Command) -> None:
+    result = writer.submit(command).result(10)
+    assert isinstance(result, Applied), result
+
+
+def asked(
+    writer: SingleWriter,
+    of: str = "julia",
+    activity: Activity | None = None,
+    season: SeasonYear = SPRING,
+) -> None:
+    sent(
+        writer,
+        AskForLesson(
+            actor=ANA,
+            character_id="marcus",
+            teacher_id=of,
+            season=season,
+            activity=activity or taught(),
+        ),
+    )
+
+
+def section(path: Path, key: str, viewer: Viewer = PLAYER) -> tuple[Entry, ...]:
+    """What that section of Marcus's sheet lists; nothing if it has none."""
+    with SagaReader.open(path) as saga:
+        sheet = character_sheet(saga, viewer, "marcus", CATALOG)
+    assert sheet is not None
+    found = [each.entries for each in sheet.sections if each.key == key]
+    return found[0] if found else ()
+
+
+def made(path: Path, viewer: Viewer = PLAYER) -> tuple[Entry, ...]:
+    return section(path, "teaching_requests", viewer)
+
+
+def waiting(path: Path, viewer: Viewer = OTHERS) -> tuple[Entry, ...]:
+    with SagaReader.open(path) as saga:
+        groups = needs_you(saga, viewer, CATALOG)
+    found = [each for each in groups if each.key == "teaching_requests"]
+    return found[0].listed.entries if found else ()
+
+
+def press(
+    writer: SingleWriter, path: Path, act: Act, viewer: Viewer, says: str = ""
+) -> None:
+    """Agree to what that button asks, which is nothing but what it `says`."""
+    form = request(path, act.form, viewer)
+    assert (form.asked().questions, form.asked().advice) == ((), says)
+    sent(writer, form.build({}))
+
+
+def test_a_request_is_listed_for_its_asker_until_its_season_is_over(
+    path: Path, writer: SingleWriter
+):
+    asked(writer, activity=trained(LATIN), season=SUMMER)
+    asked(writer)
+    asked(writer, of="otto")
+    spring = {each.cells[1]: each for each in made(path)[:2]}
+    assert made(path)[2].cells == (
+        "Summer 1220",
+        "Julia",
+        "Dead Language: Latin (Training)",
+        "Waiting",
+    )
+    first, waits = (each.cells for each in section(path, "this_season")[:2])
+    assert first == ("Activity", "No plan yet")
+    assert waits[0] == "Waiting on"
+    assert set(waits[1].split("; ")) == {"Julia: Awareness", "Otto: Awareness"}
+    for nobody in (OTHERS, TABLE):
+        assert made(path, nobody) == ()
+        shown = section(path, "this_season", nobody)
+        assert "Waiting on" not in {each.cells[0] for each in shown}
+
+    press(writer, path, spring["Julia"].acts[0], PLAYER)
+    (of_otto,) = [each for each in waiting(path, STORYGUIDE) if "Otto" in each.cells]
+    press(writer, path, of_otto.acts[1], STORYGUIDE)
+    done(writer, planning(path, ANA, SUMMER))
+    shown = [(*each.cells[1::2], len(each.acts)) for each in made(path)]
+    blocked = ("Julia", "☞ Your own plan blocks it", 1)
+    assert shown == [("Otto", "✘ Declined", 0), blocked]
+
+    for season in (SPRING, SUMMER, FALL):
+        done(writer, planning(path, BEN, season, who="julia"))
+        if season != SUMMER:
+            done(writer, planning(path, ANA, season))
+    for answer in (["☞ Your own plan blocks it"], ["Lapsed"], []):
+        assert isinstance(advance(writer, path, SG), Applied)
+        assert [each.cells[3] for each in made(path)] == answer
+
+
+def test_only_whoever_plays_or_runs_the_teacher_has_a_request_to_answer(
+    path: Path, writer: SingleWriter
+):
+    asked(writer)
+    (row,) = waiting(path)
+    assert row.cells == ("Marcus", "Awareness", "Spring 1220", "Julia")
+    assert [each.label for each in row.acts] == ["Accept", "Decline"]
+    assert row.acts[0].in_full == "Accept: Marcus, Awareness, Spring 1220, Julia"
+    assert waiting(path, STORYGUIDE) == (row,)
+    for nobody in (PLAYER, TABLE, Viewer("cai", "player")):
+        assert waiting(path, nobody) == ()
+        with SagaReader.open(path) as saga:
+            form = row.acts[0].form.request(saga, nobody, CATALOG)
+        assert (form is None) == (nobody != PLAYER)
+    dead = replace(
+        TUTOR, dead_on=SagaDate(year=1220, month=3, day=1), death_cause="injury"
+    )
+    sent(writer, KeepAsIs(record=dead))
+    assert waiting(path) == ()
+    assert made(path)[0].cells[3] == "Closed"
+    sent(writer, KeepAsIs(record=TUTOR))
+    press(writer, path, waiting(path)[0].acts[0], OTHERS)
+    assert [each.teacher_id for each in plans(path)] == ["julia"]
+    assert waiting(path) == made(path) == ()
+
+
+def test_accepting_warns_of_a_hidden_name_only_whoever_knows_of_them(
+    path: Path, writer: SingleWriter
+):
+    asked(writer, of="otto")
+    give(writer, path, "otto", SG)
+    change(writer, path, "veiled", abilities=scores())
+    join(writer, path, "veiled", SG)
+    (row,) = waiting(path, STORYGUIDE)
+    with SagaReader.open(path) as saga:
+        other = row.acts[0].form.request(saga, Viewer("other", "storyguide"), CATALOG)
+    assert other is not None and not other.asked().advice
+    assert request(path, row.acts[1].form, STORYGUIDE).confirm == "Decline"
+    told = "☞ Marcus's player will know Tytalus by name. Nothing else of theirs is"
+    press(writer, path, row.acts[0], STORYGUIDE, f"{told} shown.")
+
+
+def test_a_teacher_hidden_since_is_not_named_on_the_sheet_of_who_asked(
+    path: Path, writer: SingleWriter
+):
+    asked(writer, of="otto")
+    change(writer, path, "otto", known=False, storyguide_id="sg")
+    (row,) = made(path)
+    assert (row.cells, row.acts) == (("Spring 1220", "—", "Awareness", "Closed"), ())
+    with SagaReader.open(path) as saga:
+        (kept,) = saga.find(TeachingRequest)
+    assert kept.record.status == "waiting"

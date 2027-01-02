@@ -9,7 +9,7 @@ from pathlib import Path
 from typing import Any
 
 import pytest
-from conftest import KeepAsIs, assert_refused_unchanged, writer_on
+from conftest import INFO, KeepAsIs, assert_refused_unchanged, new_saga, writer_on
 from lesson_kit import (
     ANA,
     AWARENESS,
@@ -52,10 +52,11 @@ from armarius.commands import (
     SingleWriter,
     UndoAdvance,
     WithdrawRequest,
+    asked_for,
     status_now,
 )
 from armarius.port import DeleteCharacterForm
-from armarius.records import SagaDate, TeachingRequest
+from armarius.records import FIRST_YEAR, SagaDate, TeachingRequest
 from armarius.remote import identity as ident
 from armarius.remote.host import RemoteHost
 from armarius.remote.limits import RateLimiter
@@ -273,6 +274,37 @@ def test_a_character_has_one_request_of_a_kind_and_only_so_many_waiting(
     assert held == ["declined", "waiting", "waiting"]
 
 
+def test_one_that_may_wait_again_outlasts_those_that_were_answered(
+    path: Path, writer: SingleWriter, monkeypatch: pytest.MonkeyPatch
+):
+    monkeypatch.setattr("armarius.commands.teaching_requests.MOST_REQUESTS", 1)
+    done(writer, asking())
+    done(writer, KeepAsIs(record=replace(TUTOR, known=False, owner="")))
+    for year in (1221, 1222, 1223):
+        season = SeasonYear("Spring", year)
+        done(writer, asking(teacher_id="otto", season=season))
+        done(writer, answer(path, DeclineRequest, SG, of="otto"))
+    done(writer, KeepAsIs(record=TUTOR))
+    with SagaReader.open(path) as saga:
+        [kept] = saga.teaching_requests(teacher_id="julia")
+        assert status_now(saga, kept.record) == "waiting"
+
+
+def test_a_request_may_be_for_the_winter_the_calendar_opens_in(tmp_path: Path):
+    opening = SeasonYear("Winter", FIRST_YEAR - 1)
+    info = replace(INFO, date=SagaDate(year=FIRST_YEAR, month=1, day=1))
+    path = new_saga(
+        tmp_path,
+        replace(MARCUS, covenant_id=None),
+        replace(TUTOR, covenant_id=None),
+        info=info,
+    )
+    with writer_on(path) as writer:
+        admit(writer)
+        done(writer, asking(season=opening))
+    assert [asked_for(each) for each in requests(path)] == [opening]
+
+
 def test_accepting_leaves_a_teacher_and_a_student_who_have_planned_since(
     path: Path, writer: SingleWriter
 ):
@@ -305,6 +337,19 @@ def test_accepting_adds_the_student_to_that_lesson_if_it_has_a_place(
     assert [each.teacher_id for each in plans(path)] == ["julia"]
 
 
+def test_a_teachers_player_adds_to_their_lesson_wherever_it_is(
+    path: Path, writer: SingleWriter
+):
+    """Refusing it would tell them that it is somewhere they may not know of."""
+    done(writer, asking())
+    lesson = planning(path, SG, who="julia", activity=teaching(), place_id="crypt")
+    done(writer, lesson)
+    done(writer, answer(path))
+    assert [(each.teacher_id, each.place_id) for each in plans(path)] == [
+        ("julia", "crypt")
+    ]
+
+
 def test_a_request_lapses_or_closes_and_undo_advance_has_it_wait_again(
     path: Path, writer: SingleWriter
 ):
@@ -328,6 +373,9 @@ def test_a_request_lapses_or_closes_and_undo_advance_has_it_wait_again(
     assert now() == ["closed"]
     done(writer, KeepAsIs(record=TUTOR))
     assert now() == ["waiting"]
+    # The storyguide who runs both now would tell Ben of Marcus by accepting.
+    done(writer, KeepAsIs(record=replace(MARCUS, owner="", storyguide_id="sg")))
+    assert now() == ["closed"]
 
 
 def test_deleting_either_of_them_ends_a_request(path: Path, writer: SingleWriter):

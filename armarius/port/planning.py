@@ -54,6 +54,7 @@ from .sheet import (
     Summary,
 )
 from .subject import Subject
+from .teaching_requests import ShownRequest
 
 #: How many seasons to come are shown, whether or not anything is planned.
 _SHOWN_AHEAD: Final = 3
@@ -103,9 +104,13 @@ class _Seasons:
     planned: tuple[PlannedSeason, ...]
     this: _Season
     ahead: tuple[_Season, ...]
+    #: Whom they wait on to teach them this season, and what.
+    waiting_on: str
 
 
-def _read(viewed: SeenContext, read: PlansRead) -> _Seasons:
+def _read(
+    viewed: SeenContext, read: PlansRead, made: tuple[ShownRequest, ...]
+) -> _Seasons:
     context, who = viewed.rules, viewed.character
     now = season_of(viewed.saga.date)
     planned = drawn_plans(viewed, read)
@@ -152,6 +157,11 @@ def _read(viewed: SeenContext, read: PlansRead) -> _Seasons:
         planned=planned,
         this=at(now),
         ahead=tuple(at(each) for each in ahead),
+        waiting_on="; ".join(
+            f"{each.teacher}: {each.subject}"
+            for each in made
+            if each.status == "waiting" and each.season == now
+        ),
     )
 
 
@@ -182,8 +192,13 @@ def _called(season: _Season) -> str:
 def _this_season(all_of: _Seasons, _: Subject, view: SectionView) -> SectionView:
     season, context = all_of.this, all_of.context
     facts = [("Activity", _called(season))]
+    if all_of.waiting_on and not season.plan:
+        if not season.default:
+            facts = [("Activity", "No plan yet")]
+        facts.append(("Waiting on", all_of.waiting_on))
     if spent := season.spent:
         gained = gains_named(context, spent.gained, named=not season.default)
+        after = len(facts) + 1
         gives = "Gave" if spent.applied else "Would give"
         facts += [
             ("Subject", _subjects(context, spent.activity)),
@@ -192,7 +207,7 @@ def _this_season(all_of: _Seasons, _: Subject, view: SectionView) -> SectionView
         ]
         for label, of in (("Book", spent.book), ("Teacher", spent.teacher)):
             if of:
-                facts.insert(2, (label, of))
+                facts.insert(after, (label, of))
     if all_of.standing != "anyone":
         if season.default:
             facts.append(("Set by", _set_by(context, season.default.activity)))
@@ -422,10 +437,11 @@ PLANNING: Final[dict[str, Section]] = {
 
 
 def planning_added(
-    viewed: SeenContext, read: PlansRead
+    viewed: SeenContext, read: PlansRead, made: tuple[ShownRequest, ...]
 ) -> dict[str, Callable[[Subject, SectionView], SectionView]]:
-    """What fills each of `PLANNING`, from the plans as the viewer has them."""
-    all_of = _read(viewed, read)
+    """What fills each of `PLANNING`, from the plans as the viewer has them and the
+    requests to be taught that the character has `made`."""
+    all_of = _read(viewed, read, made)
     return {
         "this_season": partial(_this_season, all_of),
         "seasons_ahead": partial(_seasons_ahead, all_of),

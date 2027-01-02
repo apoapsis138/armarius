@@ -275,6 +275,13 @@ class Asked:
     #: Optional secondary action shown on the opposite side of the button bar.
     aside: Act | None = None
 
+    @property
+    def is_silent(self) -> bool:
+        """Whether it has nothing to ask and nothing to say before it is agreed to."""
+        return not (
+            self.questions or self.says or self.advice or self.problem or self.passages
+        )
+
 
 @dataclass(frozen=True, slots=True, kw_only=True)
 class DowntimeRun:

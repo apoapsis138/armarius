@@ -167,6 +167,11 @@ def read_plans(saga: SagaReads, viewer: Viewer, viewed: SeenContext) -> PlansRea
     )
 
 
+def seasons_planned(read: PlansRead) -> frozenset[SeasonYear]:
+    """Every season that something is planned for."""
+    return frozenset(when(x.record) for x in read.plans if x.record.activity)
+
+
 def drawn_plans(viewed: SeenContext, read: PlansRead) -> tuple[PlannedSeason, ...]:
     """Each of them with something planned."""
     return tuple(
