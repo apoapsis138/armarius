@@ -55,7 +55,7 @@ from .command import (
     RollEvent,
     refuse_others_read,
 )
-from .disclosing import reveal, revealed_by_medic
+from .disclosing import AgreedNames, reveal_agreed, revealed_by_medic
 from .due import Due, Offered, Outcome, Working
 from .fatigue import pass_waiting_days
 from .rolling import StressRoll
@@ -184,6 +184,7 @@ class SetMedics(Command):
     aid: MagicalAid | Literal["keep"] | None = "keep"
     #: As `SetMagicalAid` has it.
     restart_interval: bool = False
+    agreed: AgreedNames = frozenset()
 
     def apply(self, change: Change) -> str:
         refuse_others_read(self.character_id, self.read, _CHANGE)
@@ -216,7 +217,8 @@ class SetMedics(Command):
         causes: tuple[WoundCause, ...] = ("injury", "disease")
         for cause in causes:
             medic = medic_for(after, cause)
-            reveal(change, revealed_by_medic(change.saga, character, medic, cause))
+            reveals = revealed_by_medic(change.saga, character, medic, cause)
+            reveal_agreed(change, reveals, self.agreed)
         return " ".join(told)
 
     def _medic(

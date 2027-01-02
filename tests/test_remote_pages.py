@@ -72,6 +72,7 @@ from armarius.port.pages import Page, PageAsk, PageKind, read_page
 from armarius.port.saga_settings import MedallionStyleForm
 from armarius.port.table_asks import SaveRow
 from armarius.records import (
+    TROUPE,
     AuraChange,
     Character,
     Medic,
@@ -625,6 +626,7 @@ async def test_a_page_is_pushed_for_when_only_a_name_it_shows_is_forgotten(
         read=RecordsRead({"ch-ana": 1}),
         character_id="ch-ana",
         chirurgeon=Medic(character_id=hidden.id),
+        agreed=frozenset({(hidden.id, TROUPE)}),
     )
     assert isinstance(writer.submit(tended).result(5), Applied)
     ana, pipe, _ = await join_and_sign_in(host, identity.pin, "ana")

@@ -219,7 +219,7 @@ def test_accepting_is_refused_if_it_would_tell_more_than_was_agreed_to(
     form = request(path, row.acts[0].form, STORYGUIDE)
     assert not form.asked().advice
     join(writer, path, "veiled", SG)
-    assert_refused_unchanged(writer, path, form.build({}), match="of someone hidden")
+    assert_refused_unchanged(writer, path, form.build({}), match="warned of")
     again = request(path, row.acts[0].form, STORYGUIDE)
     assert "Tytalus" in again.asked().advice
     sent(writer, again.build({}))
@@ -240,7 +240,7 @@ def test_accepting_warns_of_one_who_waits_for_the_lesson_where_it_would_be(
     form = request(path, row.acts[0].form, STORYGUIDE)
     assert "Tytalus" in form.asked().advice
     change(writer, path, "marcus", owner="ben")
-    assert_refused_unchanged(writer, path, form.build({}), match="of someone hidden")
+    assert_refused_unchanged(writer, path, form.build({}), match="warned of")
     sent(writer, request(path, row.acts[0].form, STORYGUIDE).build({}))
 
 

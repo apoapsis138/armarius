@@ -224,7 +224,7 @@ Accepting can make a [hidden character](help:lessons-hidden) known by name, as j
 
 Sharing a lesson with a hidden character, as teacher or student, makes them known by name to the player of everyone else in it. Nothing else of them is shown. Someone who joins later knows the name from then on, and so does the player of anyone whose lessons go on into one with a hidden character. Nobody is asked first.
 
-Plan Season says who will know whom before you save. It also says so when nobody in the lesson would learn a name, but anyone who joined it would.
+Plan Season says who will know whom before you save. It also says so when nobody in the lesson would learn a name, but anyone who joined it would. If saving would tell more than it said, because something changed while the form was open, nothing is saved and the form says what it would tell now.
 
 The name stays known, even if the lesson is cancelled or the season is undone. Their storyguide can have a player [forget it](help:known-by-name).
 

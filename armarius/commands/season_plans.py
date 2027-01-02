@@ -50,7 +50,7 @@ from ..store import SagaReads
 from .books import refuse_too_many
 from .character_command import CharacterCommand, read_character
 from .command import Change, Command, RecordsRead, Refusal
-from .disclosing import reveal, revealed_by_lesson
+from .disclosing import AgreedNames, reveal_agreed, revealed_by_lesson
 from .lessons import lesson_given
 from .making import book_begun, in_their_season
 from .reading import books_had
@@ -161,6 +161,7 @@ class PlanSeason(Command):
     making_id: str | None = None
     #: What they copy, once for each copy. None keeps it, as above.
     source_ids: tuple[str, ...] | None = None
+    agreed: AgreedNames = frozenset()
 
     def apply(self, change: Change) -> str:
         self._refuse_odd_lesson()
@@ -215,7 +216,7 @@ class PlanSeason(Command):
                 change.write.put(made)
             else:
                 change.write.create(made)
-            reveal(change, reveals)
+            reveal_agreed(change, reveals, self.agreed)
         span = self._span([when(each) for each in new])
         aim = "" if stays else _aim(self.until, work)
         return f"{name} is to spend {span} in {said}{aim}.{self._ruled()}"
@@ -812,7 +813,7 @@ class PlanSeason(Command):
         for each in plans:
             reveals = revealed_by_lesson(change.saga, each)
             change.write.put(replace(each, run_id=run_id, goal=goal))
-            reveal(change, reveals)
+            reveal_agreed(change, reveals, self.agreed)
         span = self._span([when(each) for each in plans])
         return (
             f"{name} is now to spend {span} in {said}{_aim(goal, work)}.{self._ruled()}"

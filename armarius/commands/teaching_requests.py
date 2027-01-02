@@ -31,7 +31,7 @@ from ..rules import NO_AURA, InLesson, Lesson, RuleContext, is_dead, season_labe
 from ..seats import TABLE, Viewer, can_read, seen
 from ..store import SagaReads
 from .command import Change, Command, Desk, RecordsRead, Refusal, refuse_unread
-from .disclosing import Reveal, revealed_by_lesson
+from .disclosing import AgreedNames, Reveal, known_of, revealed_by_lesson
 from .lessons import lesson_among, lesson_given, lesson_of, lessons_giving
 from .season_plans import PlanSeason, home_place, plans_of
 from .season_work import order_of
@@ -50,10 +50,6 @@ _LET_GO: Final = ordered(
 
 #: What is said of a teacher who isn't there, or whom those who ask may not know of.
 _NO_SUCH_TEACHER: Final = "There is no such teacher for them to ask."
-_TELLS_MORE: Final = (
-    "Accepting would tell a player of someone hidden whom you weren't told of."
-    " Look at the request again."
-)
 
 
 def asked_for(request: TeachingRequest) -> SeasonYear:
@@ -288,9 +284,7 @@ class AcceptRequest(RequestCommand):
 
     becomes: ClassVar[RequestStatus] = "accepted"
 
-    #: The hidden character and the Player who would know of them, by their ids, of
-    #: each name that whoever accepts was told it tells.
-    agreed: frozenset[tuple[str, str]] = frozenset()
+    agreed: AgreedNames = frozenset()
 
     def done(
         self, change: Change, request: TeachingRequest, student: RuleContext
@@ -299,9 +293,6 @@ class AcceptRequest(RequestCommand):
         season, saga = asked_for(request), change.saga
         _refuse_planned(student, plans_of(saga, request.student_id), season)
         _, teaches = _lesson(saga, change.catalog, request, student, change.viewer)
-        told = revealed_by_accepting(saga, change.catalog, request, change.viewer)
-        if not {each.told_to for each in told} <= self.agreed:
-            raise Refusal(_TELLS_MORE)
         return PlanSeason(
             actor=self.actor,
             read=RecordsRead(saga.versions([request.student_id, request.teacher_id])),
@@ -311,6 +302,7 @@ class AcceptRequest(RequestCommand):
             teacher_id=request.teacher_id,
             teaches=teaches.activity if teaches else None,
             let_in=True,
+            agreed=self.agreed,
         ).apply(change)
 
 
@@ -335,11 +327,7 @@ def revealed_by_accepting(
     held = plans_of(saga, given.character_id).get(season)
     if teaches and held and held.activity:
         return ()
-    return tuple(
-        each
-        for each in revealed_by_lesson(saga, joins, teaches)
-        if can_read(viewer, each.hidden) and can_read(viewer, each.shared_with)
-    )
+    return known_of(viewer, revealed_by_lesson(saga, joins, teaches))
 
 
 def _lesson(

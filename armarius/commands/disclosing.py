@@ -6,6 +6,7 @@ from __future__ import annotations
 
 from collections.abc import Collection, Iterable, Mapping
 from dataclasses import dataclass
+from typing import Final
 
 from ..records import (
     TROUPE,
@@ -18,10 +19,20 @@ from ..records import (
     is_same_activity,
 )
 from ..rules import has_days, medic_for
-from ..seats import TABLE, can_read
+from ..seats import TABLE, Viewer, can_read
 from ..store import SagaReads
 from .command import Change, Command, RecordsRead, Refusal, refuse_others_read
 from .lessons import lesson_given, students_of
+
+#: The hidden character and the Player who would know of them, by their ids, of
+#: each name that whoever makes a change was warned it tells: TROUPE for one that
+#: it may tell any Player.
+type AgreedNames = frozenset[tuple[str, str]]
+
+_TELLS_MORE: Final = (
+    "This would tell a player of someone hidden whom you weren't warned of."
+    " Look at it again."
+)
 
 
 @dataclass(frozen=True, slots=True)
@@ -144,8 +155,35 @@ def _between(
 
 
 def reveal(change: Change, reveals: Iterable[Reveal]) -> None:
+    """Save what nobody was asked about, as the season's end does."""
     for each in reveals:
         change.write.disclose(each.told)
+
+
+def reveal_agreed(
+    change: Change, reveals: Collection[Reveal], agreed: AgreedNames
+) -> None:
+    """Save them for somebody whose form warned of them. Refusal if it would tell
+    any they may know of and didn't agree to; of any other they aren't told, and so
+    can't be warned."""
+    for each in known_of(change.viewer, reveals):
+        if agreed.isdisjoint({each.told_to, (each.hidden.id, TROUPE)}):
+            raise Refusal(_TELLS_MORE)
+    reveal(change, reveals)
+
+
+def known_of(viewer: Viewer, reveals: Iterable[Reveal]) -> tuple[Reveal, ...]:
+    """Those of them that `viewer` may be warned of."""
+    return tuple(
+        each
+        for each in reveals
+        if can_read(viewer, each.hidden) and can_read(viewer, each.shared_with)
+    )
+
+
+def agreed_names(warned: Iterable[Reveal]) -> AgreedNames:
+    """What is agreed to by going on after a warning of each."""
+    return frozenset(each.told_to for each in warned)
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)

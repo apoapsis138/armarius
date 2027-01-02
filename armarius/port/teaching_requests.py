@@ -19,6 +19,7 @@ from ..commands import (
     RecordsRead,
     ShownStatus,
     WithdrawRequest,
+    agreed_names,
     asked_for,
     revealed_by_accepting,
     status_now,
@@ -114,8 +115,7 @@ class LessonRequestForm:
             lesson_request_id=stored.record.id,
         )
         if isinstance(command, AcceptRequest):
-            agreed = frozenset(each.told_to for each in reveals)
-            command = replace(command, agreed=agreed)
+            command = replace(command, agreed=agreed_names(reveals))
         return FormRequest(
             title=f"{self.answer} a Teaching Request",
             asks=lambda _: Asked(questions=(), advice="\n".join(told)),

@@ -70,8 +70,10 @@ from .dates import (
 from .deeds import NoteDeed
 from .deleting import Delete, sigils_held, trained_by
 from .disclosing import (
+    AgreedNames,
     ForgetName,
     Reveal,
+    agreed_names,
     known_to,
     player_called,
     revealed_among,
@@ -294,6 +296,7 @@ __all__ = [
     "Advance",
     "AdvanceSeason",
     "AggravateLingeringInjury",
+    "AgreedNames",
     "Applied",
     "ApplySagaSettings",
     "ArmorDraft",
@@ -457,6 +460,7 @@ __all__ = [
     "WithdrawRequest",
     "WorkedOut",
     "XpSpend",
+    "agreed_names",
     "ask",
     "asked_for",
     "auras_today",
