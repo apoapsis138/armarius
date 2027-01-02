@@ -611,6 +611,17 @@ def subject_key(subject: PlanSubject) -> str:
     return subject.art or f"{subject.ability_id} {subject.detail.casefold()}".rstrip()
 
 
+def subject_as_named(asking: Asking, key: str, picked: PlanSubject) -> PlanSubject:
+    """The subject picked, with which kind of the Ability it is if that was said."""
+    detail = asking.given.get(f"{key}:{picked.ability_id}")
+    if picked.detail or picked.ability_id is None or not isinstance(detail, str):
+        return picked
+    try:
+        return replace(picked, detail=detail)
+    except ValueError:
+        return picked
+
+
 def which_subject(
     asking: Asking, key: str, picked: PlanSubject | None
 ) -> PlanSubject | None:

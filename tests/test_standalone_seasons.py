@@ -471,9 +471,10 @@ def test_an_adventure_waits_for_its_number_and_then_for_all_of_it_to_be_shared(
     plan(writer, path, SG, activity=SHARED, ruling=ruled(7, days_away=60))
     assert "1 point too many" in held(writer, path)
     plan(writer, path, SG, activity=SHARED, ruling=ruled(8, days_away=60))
-    before = plans(path)
+    before, marcus = plans(path), _marcus(path)
     ended = advance(writer, path)
     assert isinstance(ended, Applied), ended
+    assert _marcus(path) != marcus
     (spent,) = (each for each in plans(path) if each.applied)
     assert spent.gains == (
         PlanGain(subject=AWARENESS, xp=5),
@@ -485,7 +486,12 @@ def test_an_adventure_waits_for_its_number_and_then_for_all_of_it_to_be_shared(
     assert "lost" not in line
     undone = writer.submit(UndoAdvance(actor=Desk())).result(10)
     assert isinstance(undone, Applied), undone
-    assert plans(path) == before
+    assert (plans(path), _marcus(path)) == (before, marcus)
+
+
+def _marcus(path: Path) -> Character:
+    with SagaReader.open(path) as saga:
+        return saga.get(Character, "marcus").record
 
 
 def test_worship_is_held_once_the_divine_no_longer_holds_sway_there(

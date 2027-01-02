@@ -23,6 +23,8 @@ from ..records import (
     ActivityName,
     Place,
     PlanSubject,
+    is_same_activity,
+    one_line,
 )
 from ..rules import (
     MOST_EACH,
@@ -48,6 +50,7 @@ from .season_questions import (
     asked_exposure,
     is_open,
     learnable,
+    subject_as_named,
     subject_key,
     subjects_listed,
     which_subject,
@@ -59,7 +62,6 @@ QUALITY_NOTES: Final[Mapping[ActivityName, str]] = {
     "practice": f"Above {PRACTICE_QUALITY} only where the book's cases apply.",
     "adventure": "{} to {}.".format(*RULED_QUALITY["adventure"]),
 }
-#: The value of no subject to add.
 _NO_MORE: Final = "(no more)"
 _ANY, _ABILITY = "(choose an Art or Ability)", "(choose an Ability)"
 
@@ -97,12 +99,14 @@ class _Sharing:
     most: int = MOST_SHARES
 
     def asked(
-        self, asking: Asking, context: RuleContext, note: Callable[[int, bool], str]
+        self, asking: Asking, quality: int, note: Callable[[int, bool], str]
     ) -> Activity | None:
-        """Ask how the Source Quality of `context` is shared out; None while that
-        isn't said. `note` says how much there is, and if several share it."""
+        """Ask how that Source Quality is shared out; None while that isn't said.
+        `note` says how much there is, and if several share it."""
         rows = self._rows(asking)
-        whole = self._whole(context, [e.subject for e in rows if e.said != 0])
+        context = replace(asking.context, season_quality=quality)
+        so_far = self.so_far(asking)
+        whole = quality_to_share(context, so_far) if so_far else quality
         left, points = whole - sum(each.said or 0 for each in rows), 0
         words = note(whole, len(rows) > 1)
         taught: list[tuple[PlanSubject, int]] = []
@@ -135,6 +139,19 @@ class _Sharing:
             asking.wrong("Pick different subjects.")
             return None
         return self._doing(taught)
+
+    def so_far(self, asking: Asking) -> Activity | None:
+        """The season with each subject that is to have points, as it was named, and
+        a point each; None if it has to have one and hasn't."""
+        named = (
+            subject_as_named(asking, each.picks, each.subject)
+            for each in self._rows(asking)
+            if each.said != 0
+        )
+        distinct = {each.key: each for each in named}
+        if not distinct and self.name != "adventure":
+            return None
+        return self._doing([(each, 1) for each in distinct.values()])
 
     def _key(self, asks: str, nth: int) -> str:
         """What that is answered under. Each activity has its own, as what one of
@@ -202,15 +219,6 @@ class _Sharing:
             )
         )
 
-    def _whole(self, context: RuleContext, subjects: list[PlanSubject]) -> int:
-        """How many points there are to share among `subjects`."""
-        distinct = {each.key: each for each in subjects}
-        if not distinct and self.name != "adventure":
-            return context.season_quality or PRACTICE_QUALITY
-        return quality_to_share(
-            context, self._doing([(each, 1) for each in distinct.values()])
-        )
-
     def _doing(self, taught: list[tuple[PlanSubject, int]]) -> Activity:
         alone = len(taught) == 1 and self.name != "adventure"
         return Activity(
@@ -271,10 +279,15 @@ def _practice_of(
     sharing = _Sharing(name="practice", was=was, subjects=subjects, listed=listed)
 
     def asks(asking: Asking, _: SeasonYear) -> Doing:
-        quality = _given(asking, "practice", planner, began) or PRACTICE_QUALITY
+        given = _given(asking, "practice", planner, began)
+        if planner and planner.found.standing != "storyguide":
+            # What was given for some subjects isn't for others.
+            same = is_same_activity(was, sharing.so_far(asking))
+            given = given if same else None
+        quality = given or PRACTICE_QUALITY
         activity = sharing.asked(
             asking,
-            replace(asking.context, season_quality=quality),
+            quality,
             lambda whole, several: _split(f"Source Quality {whole}", several),
         )
         return Doing(activity=activity, quality=quality)
@@ -327,8 +340,7 @@ def _adventure(_: SagaReads, planner: Planner, began: Began) -> Asks:
                 f"No more than {MOST_EACH} on one."
             )
 
-        there = replace(asking.context, season_quality=quality)
-        activity = sharing.asked(asking, there, note)
+        activity = sharing.asked(asking, quality, note)
         return Doing(activity=activity, quality=quality, may_last=False)
 
     return asks
@@ -387,8 +399,7 @@ def _worship(saga: SagaReads, planner: Planner, began: Began) -> Asks:
             said = _split(f"The Divine aura there, {quality}", several)
             return said + _more(quality, whole)
 
-        there = replace(asking.context, season_quality=quality)
-        return replace(doing, activity=sharing.asked(asking, there, note))
+        return replace(doing, activity=sharing.asked(asking, quality, note))
 
     return asks
 
@@ -442,14 +453,14 @@ def _other_to(
         if len(what) > MOST_WORK_WORDS:
             asking.wrong(f"Say it in {MOST_WORK_WORDS} letters or fewer.")
         elif what and made:
-            words = " ".join(what.split())
-            return Doing(activity=Activity(name="other", subjects=made, what=words))
+            return Doing(
+                activity=Activity(name="other", subjects=made, what=one_line(what))
+            )
         return Doing()
 
     return asks
 
 
-#: Each of them, in the order they are offered.
 SHARED_OFFERED: Final[Mapping[ActivityName, Offered]] = {
     "practice": Offered(
         about="A season of practice gives 4 experience in an Ability, or shared "

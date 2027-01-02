@@ -194,6 +194,32 @@ def test_a_storyguide_gives_practice_more_where_the_book_does(
     assert _notes(_asked(path, PLAYER, {})) == ["Source Quality 8."]
 
 
+def test_practice_is_worth_what_the_named_subjects_make_it(
+    writer: SingleWriter, path: Path
+):
+    """Among its speakers a language is worth 8 only "until your score reaches 5",
+    and a shared season is worth the lowest (DE p. 377)."""
+    given = {
+        "activity": "practice",
+        "quality:practice": 8,
+        "practice:add:0": "ab_living_language",
+    }
+    french = {"practice:add:0:ab_living_language": "French"}
+    occitan = {"practice:add:0:ab_living_language": "Occitan"}
+    assert "Source Quality 8." in _notes(_asked(path, STORYGUIDE, given | french))
+    assert "Source Quality 4." in _notes(_asked(path, STORYGUIDE, given | occitan))
+
+    # What was given for one subject isn't for another that a player picks.
+    _save(writer, path, STORYGUIDE, given | french)
+    brawl = {"practice:points:0": 0, "practice:add:0": "ab_brawl"}
+    asked = _asked(path, PLAYER, brawl)
+    assert not asked.problem
+    assert _notes(asked) == ["Source Quality 4, split between them."]
+    _save(writer, path, PLAYER, brawl)
+    assert _made(path).activity == Activity(name="practice", subjects=(BRAWL,))
+    assert _made(path).source_quality is None
+
+
 def test_an_adventure_waits_for_its_storyguide_and_is_then_shared_out(
     writer: SingleWriter, path: Path
 ):
@@ -263,12 +289,12 @@ def test_worship_is_at_a_place_whose_divine_aura_they_know(
 def test_other_work_is_in_their_own_words(writer: SingleWriter, path: Path):
     begun = {"activity": "other"}
     assert _asked(path, PLAYER, begun).problem == "Say what they do."
-    given = begun | {"what": " mending  the roof ", "first": "ab_awareness"}
+    given = begun | {"what": " keeping  watch ", "first": "ab_awareness"}
     assert not _asked(path, PLAYER, given).problem
     assert _asked(path, PLAYER, given | {"what": "a" * 1000}).problem
     _save(writer, path, PLAYER, given)
     assert _made(path).activity == Activity(
-        name="other", subjects=(AWARENESS,), what="mending the roof"
+        name="other", subjects=(AWARENESS,), what="keeping watch"
     )
 
 
