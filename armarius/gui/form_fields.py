@@ -64,6 +64,7 @@ class Rows(QScrollArea):
         self._column.addLayout(grid)
         if below is not None:
             self._column.addWidget(below)
+            self._column.addStretch(1)  # Spare height goes under it all.
         self.setWidgetResizable(True)
         self.setWidget(self._body)
         self.setFrameShape(QFrame.Shape.NoFrame)
