@@ -63,7 +63,7 @@ def studied(
         if quality > 0 and _can_take(context, each, study):
             xp = (quality + 1) // 2
             if stops := stopped_at(context, each):
-                xp = room_to(context, each, xp, stops.amount)
+                xp = room_to(context, each, xp, stops.line.amount)
             if xp:
                 gains.setdefault(each.key, PlanGain(subject=each, xp=xp))
     for art in insight[: insight_picks(context, subject)]:
@@ -93,9 +93,14 @@ def insight_hindrance(context: RuleContext, activity: Activity) -> Hindrance | N
         return None
     words = "Only somebody with Secondary Insight picks other Arts to learn of."
     if most:
-        kind = "Forms" if activity.subjects[0].art in TECHNIQUES else "Techniques"
-        words = f"Pick {most} different {kind} for Secondary Insight."
+        words = insight_asked(activity.subjects[0], most)
     return Hindrance(words=words, citation=INSIGHT_CITATION)
+
+
+def insight_asked(subject: PlanSubject, most: int) -> str:
+    """What one who is to pick that many Arts beside `subject` is asked for."""
+    kind = "Forms" if subject.art in TECHNIQUES else "Techniques"
+    return f"Pick {most} different {kind} for Secondary Insight."
 
 
 def improved_already(context: RuleContext, activity: Activity) -> Hindrance | None:
@@ -124,7 +129,10 @@ def within_year(
     context: RuleContext, season: SeasonYear, plans: Iterable[SeasonPlan]
 ) -> RuleContext:
     """`context` with what their `plans` earlier in the year of `season` improve by
-    study, or did, for one who may improve each once a year."""
+    study, or did, for one who may improve each once a year. Anyone else's is as it
+    was."""
+    if not improves_once_a_year(context):
+        return context
     found: set[Art | AbilityKey] = set()
     for each in plans:
         doing = each.activity

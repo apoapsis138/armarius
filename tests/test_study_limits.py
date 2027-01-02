@@ -45,7 +45,9 @@ from armarius.commands import (
     SpendConfidence,
     UndoAdvance,
 )
-from armarius.port import planned_seasons
+from armarius.port import character_sheet, planned_seasons
+from armarius.port.forms import Answer, Asked, Question
+from armarius.port.plan_season import PlanSeasonForm
 from armarius.records import (
     AbilityXp,
     Activity,
@@ -61,7 +63,7 @@ from armarius.records import (
     TakenEntry,
 )
 from armarius.rules import NO_AURA
-from armarius.seats import Viewer
+from armarius.seats import DESKTOP, Viewer
 from armarius.store import SagaReader, SagaStore
 
 SUMMER, AUTUMN, WINTER = (
@@ -613,3 +615,190 @@ def test_a_corrupted_ability_learns_or_forgets_by_a_roll_it_alone_decided(
             points=1,
         )
         assert_refused_unchanged(writer, path, spend, match="no longer")
+
+
+ANA = Viewer(id="ana", role="player")
+
+
+def form(path: Path, who: str = "marcus", viewer: Viewer = DESKTOP, **said: Any) -> Any:
+    with SagaReader.open(path) as saga:
+        return PlanSeasonForm(character_id=who, **said).request(
+            saga, viewer, load_definitive_edition()
+        )
+
+
+def labels(asked: Asked) -> list[str]:
+    return [each.label for each in asked.questions]
+
+
+def told(asked: Asked, key: str) -> Question:
+    return next(each for each in asked.questions if each.key == key)
+
+
+def gives(asked: Asked) -> tuple[dict[str, str], tuple[str, ...]]:
+    """What the form says the season would give, and what it says of that."""
+    table = next(each for each in asked.tables if each.key == "would_give")
+    return {each.cells[0]: each.cells[1] for each in table.entries}, table.notes
+
+
+def saves(writer: SingleWriter, asked: Any, **given: Answer) -> None:
+    """Save the form, every question not `given` left as it starts."""
+    now = {each.key: each.now for each in asked.asked(given).questions}
+    done(writer, asked.command(now | given))
+
+
+def insight(*arts: str) -> dict[str, Answer]:
+    return {f"insight_{nth}": each for nth, each in enumerate(arts)}
+
+
+def test_the_arts_for_secondary_insight_are_picked_on_the_form(tmp_path: Path):
+    path = new_saga(tmp_path, HALL, HOME, magus(INSIGHT), about(art("creo")))
+    given: dict[str, Answer] = {"activity": "reading", "book": "summa"}
+    with writer_on(path) as writer:
+        asked = form(path).asked(given)
+        assert labels(asked)[2:7] == [
+            "Book",
+            "Secondary Insight",
+            "…and",
+            "…and",
+            "…and",
+        ]
+        assert "In the presence of the Art" not in labels(asked)
+        twice = given | insight("animal", "animal", "vim", "corpus")
+        said = form(path).asked(twice).problem
+        assert said == "Pick 4 different Forms for Secondary Insight."
+        given |= insight(*FOUR_FORMS)
+        assert gives(form(path).asked(given))[0] == {
+            "Creo": "+13 xp",
+            **dict.fromkeys(("Animal", "Corpus", "Herbam", "Vim"), "+1 xp"),
+        }
+        saves(writer, form(path), **given)
+        assert plans(path)[0].activity.secondary_insight_arts == FOUR_FORMS
+        again = form(path, season=SPRING).asked({})
+        assert [told(again, key).now for key in insight(*FOUR_FORMS)] == [*FOUR_FORMS]
+
+
+@pytest.mark.parametrize("by", ["marcus", "otto"])
+def test_the_arts_are_picked_for_a_student_whoever_plans_the_lesson(
+    tmp_path: Path, by: str
+):
+    """DE pp. 106-107."""
+    otto = person(
+        "otto",
+        "Otto",
+        type="magus",
+        virtues_and_flaws=MAY_CAST,
+        abilities=scores(teaching=3, dead_language=4),
+        arts=(ArtXp(art="ignem", xp=55),),
+        covenant_id="home",
+    )
+    path = new_saga(tmp_path, HALL, HOME, otto, magus(INSIGHT))
+    given: dict[str, Answer] = insight("creo", "rego")
+    if by == "marcus":
+        given["activity"] = "taught"
+        asked = form(path).asked(given)
+        given["lesson"] = next(
+            each.value
+            for each in told(asked, "lesson").choices
+            if "Ignem" in each.label
+        )
+    else:
+        given |= {"activity": "teaching", "subject": "ignem", "student": "marcus"}
+    with writer_on(path) as writer:
+        assert "Secondary Insight" in labels(form(path, by).asked(given))
+        saves(writer, form(path, by), **given)
+    (theirs,) = plans(path)
+    assert theirs.activity
+    assert theirs.activity.secondary_insight_arts == ("creo", "rego")
+
+
+@pytest.mark.parametrize(
+    ("held", "note"),
+    [
+        ((STUDY_BONUS,), "Study Bonus (DE p. 110)."),
+        ((STUDY_REQUIREMENT,), "Study Requirement (DE p. 145)."),
+        (
+            (STUDY_BONUS, STUDY_REQUIREMENT),
+            "Study Bonus (DE p. 110). Study Requirement (DE p. 145).",
+        ),
+    ],
+)
+def test_an_arts_presence_is_asked_of_whoever_it_matters_to(
+    tmp_path: Path, held: tuple[TakenEntry, ...], note: str
+):
+    path = new_saga(tmp_path, HALL, HOME, magus(*held), about(IGNEM))
+    given: dict[str, Answer] = {"activity": "reading", "book": "summa"}
+    tick = told(form(path).asked(given), "presence")
+    assert (tick.label, tick.note, tick.now) == (
+        "In the presence of the Art",
+        note,
+        False,
+    )
+    with writer_on(path) as writer:
+        saves(writer, form(path), **given, presence=True)
+    assert plans(path)[0].activity.in_presence_of_art
+
+
+def test_a_storyguide_is_asked_about_a_score_the_season_would_stop_at(tmp_path: Path):
+    """DE p. 83."""
+    who = replace(wise(74, GORGIASTIC), owner="ana")
+    path = new_saga(tmp_path, HALL, HOME, who)
+    subject = "ab_enigmatic_wisdom"
+    given: dict[str, Answer] = {"activity": "exposure", "first": subject}
+    with writer_on(path) as writer:
+        writer.admit("ana", "player")
+        asked = form(path).asked(given)
+        said = (
+            "Enigmatic Wisdom stops at 4 (Gorgiastic, DE p. 83). Allow more if Criamon "
+            "magi help them, or after a magical breakthrough."
+        )
+        tick = told(asked, "lifted")
+        assert (tick.label, tick.note) == (
+            "Allow Enigmatic Wisdom above 4",
+            f"✘ {said}",
+        )
+        assert gives(asked) == (
+            {"Enigmatic Wisdom": "+0 xp"},
+            ("Stopped at 4 by Gorgiastic.",),
+        )
+        asked = form(path).asked(given | {"lifted": True})
+        assert told(asked, "lifted").note == f"☞ {said}"
+        assert gives(asked) == ({"Enigmatic Wisdom": "+2 xp"}, ())
+        # Their player is told of it and asked nothing.
+        asked = form(path, viewer=ANA).asked(given)
+        assert "Allow Enigmatic Wisdom above 4" not in labels(asked)
+        assert gives(asked)[1] == ("Stopped at 4 by Gorgiastic.",)
+        # Nothing is asked of a season it wouldn't stop.
+        other = given | {"first": "ab_magic_theory"}
+        assert "lifted" not in [e.key for e in form(path).asked(other).questions]
+        saves(writer, form(path), **given, lifted=True)
+        again = form(path, season=SPRING)
+        assert told(again.asked({}), "lifted").now is True
+        saves(writer, again, days_away=3)
+        assert [each.limit_lifted for each in plans(path)] == [True]
+
+
+def test_what_only_a_teacher_may_teach_them_isnt_offered(tmp_path: Path):
+    """DE p. 143."""
+    path = new_saga(tmp_path, HALL, HOME, magus(FIVE))
+    listing = told(form(path).asked({"activity": "exposure"}), "first").listing
+    assert listing
+    offered = {each.key for each in listing.entries}
+    assert {"ab_awareness", "ab_swim", "ignem"} <= offered
+    assert not {"ab_guile", "ab_magic_lore"} & offered
+
+
+def test_a_season_after_one_that_improved_it_says_so(tmp_path: Path):
+    """DE pp. 136-137. What nobody planned goes to something else as well."""
+    path = new_saga(tmp_path, HALL, HOME, magus(ONCE), about(THEORY))
+    with writer_on(path) as writer:
+        done(writer, planning(path, Desk(), **reads(THEORY)))
+        given: dict[str, Answer] = {"activity": "reading", "book": "summa"}
+        asked = form(path, season=SUMMER).asked(given)
+        assert "only once a year" in asked.problem
+        assert not asked.tables[1:]
+    with SagaReader.open(path) as saga:
+        sheet = character_sheet(saga, DESKTOP, "marcus", load_definitive_edition())
+    assert sheet
+    ahead = next(each for each in sheet.sections if each.key == "seasons_ahead")
+    assert "Magic Theory" not in " ".join(ahead.entries[0].cells)

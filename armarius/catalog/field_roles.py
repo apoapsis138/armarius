@@ -381,7 +381,7 @@ FIELD_ROLES: Final[Mapping[type[Kept | Authored], Mapping[str, FieldRole]]] = (
             FeltAs: _f(nested=_FACT, plain="manner amount to"),
             CreatedAsAnotherHouse: _f("house", _FACT, "chosen"),
             DecidedRollTeaches: _f("target", _FACT, "detail chosen amount"),
-            StopsAt: _f("target", _FACT, "detail most"),
+            StopsAt: _f("target", _FACT, "detail most unless"),
             Opens: _f("target stage", _FACT, "detail most_score share detail_chosen"),
             Closes: _f(
                 "target apart_from",

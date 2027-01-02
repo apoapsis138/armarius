@@ -54,6 +54,7 @@ from ..rules import (
     season_label,
     time_lost,
     unexposed,
+    within_year,
 )
 from ..seats import TABLE, Viewer, can_read, seen
 from ..store import SagaReads, Stored
@@ -151,8 +152,14 @@ class Other:
     def lost(self, season: SeasonYear) -> TimeLost:
         return time_lost(self.context.character, season, self.days_away(season))
 
+    def in_year(self, season: SeasonYear) -> RuleContext:
+        """Them with what they study earlier in the year of `season`."""
+        plans = (each.record for each in self.plans.values())
+        return within_year(self.context, season, plans)
+
     def in_lesson(self, season: SeasonYear) -> InLesson:
-        return InLesson(context=self.context, days_away=self.days_away(season))
+        days = self.days_away(season)
+        return InLesson(context=self.in_year(season), days_away=days)
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -164,6 +171,7 @@ class Lessons:
     context: RuleContext
     #: Their covenant, if the viewer may know of it.
     home: Covenant | None
+    plans: tuple[SeasonPlan, ...]
     #: How many days of each season they are away.
     days_away: Mapping[SeasonYear, int]
     given: tuple[_ToGive, ...]
@@ -313,7 +321,9 @@ class Lessons:
             and not is_incapacitated(each.context.character)
             and not ((held := each.plans.get(season)) and held.record.activity)
             and any(
-                would_learn(each.context, x, as_taken(x.activity), each.lost(season))
+                would_learn(
+                    each.in_year(season), x, as_taken(x.activity), each.lost(season)
+                )
                 is not None
                 for x in lessons
             )
@@ -337,11 +347,15 @@ class Lessons:
     def _learns(self, lesson: Lesson, takes: Activity) -> tuple[PlanGain, ...] | None:
         days = self.days_away.get(lesson.season, 0)
         lost = time_lost(self.context.character, lesson.season, days)
-        return would_learn(self.context, lesson, takes, lost)
+        return would_learn(self._in_year(lesson.season), lesson, takes, lost)
+
+    def _in_year(self, season: SeasonYear) -> RuleContext:
+        return within_year(self.context, season, self.plans)
 
     def _finds_full(self, lesson: Lesson, takes: Activity) -> bool:
         """Whether they could have joined it if it weren't full."""
-        stops = season_hindrance(replace(self.context, lesson=lesson), takes)
+        there = replace(self._in_year(lesson.season), lesson=lesson)
+        stops = season_hindrance(there, takes)
         empty = replace(lesson, students=())
         return stops == NO_PLACE_LEFT and self._learns(empty, takes) is not None
 
@@ -455,6 +469,7 @@ def read_lessons(
         return Lessons(
             context=context,
             home=home.record if home and isinstance(home.record, Covenant) else None,
+            plans=tuple(each.record for each in own.values()),
             days_away={at: each.record.days_away for at, each in own.items()},
             given=tuple(each for each in given if each),
             others={

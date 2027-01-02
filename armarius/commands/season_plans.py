@@ -501,7 +501,7 @@ class PlanSeason(Command):
             days_away=days,
             days_away_settled=settled,
             work_excused=self._is_excused(old if old.id else None),
-            limit_lifted=self._lifts_limit(old if old.id else None),
+            limit_lifted=self.may_pass(old if old.id else None),
             work=work,
             making_id=making_id,
             source_ids=source_ids,
@@ -669,7 +669,7 @@ class PlanSeason(Command):
             days_away=0,
             days_away_settled=0,
             work_excused=self._is_excused(None),
-            limit_lifted=self._lifts_limit(None),
+            limit_lifted=self.may_pass(None),
             book_shared=self._shares_book(None),
         )
         rest: list[SeasonPlan] = []
@@ -741,7 +741,7 @@ class PlanSeason(Command):
             and is_same_activity(held.activity, self.activity)
         )
 
-    def _lifts_limit(self, held: SeasonPlan | None) -> bool:
+    def may_pass(self, held: SeasonPlan | None) -> bool:
         """Whether a season that was planned as `held` may take them past a score
         they would stop at."""
         if self.ruling is not None and self.ruling.lifts_limit is not None:

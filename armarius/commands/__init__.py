@@ -130,6 +130,7 @@ from .house_rules import (
 from .lessons import (
     Students,
     in_their_lesson,
+    in_their_year,
     lesson_among,
     lesson_given,
     lesson_of,
@@ -456,6 +457,7 @@ __all__ = [
     "falls_short",
     "in_their_lesson",
     "in_their_season",
+    "in_their_year",
     "kinds_on",
     "known_to",
     "lacking_plans",

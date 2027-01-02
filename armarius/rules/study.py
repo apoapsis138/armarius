@@ -60,6 +60,19 @@ class StudyGain:
         return max(0, gained if most is None else min(gained, most.amount))
 
 
+@dataclass(frozen=True, slots=True, kw_only=True)
+class StudyStop:
+    """The score that something they hold lets study take them no further than."""
+
+    subject: PlanSubject
+    #: The score, as a line.
+    line: Line
+    #: What the Virtue or Flaw is called.
+    by: str
+    #: When their storyguide may allow more.
+    unless: str
+
+
 def source_quality(context: RuleContext, study: Study) -> Breakdown:
     """The Source Quality of the whole season, to be shared out among what they
     study in it, or the Quality of what they write in it."""
@@ -101,7 +114,7 @@ def study_gain(
         "experience_gained",
         (_line("advancement_total", "Advancement Total", advancement.total),),
     )
-    limits = [stops] if (stops := stopped_at(context, subject)) else []
+    limits = [stops.line] if (stops := stopped_at(context, subject)) else []
     if gain_limit is not None:
         limits.append(_line("gain_limit", f"Gain Limit of {gain_limit}", gain_limit))
     if limits:
@@ -112,23 +125,28 @@ def study_gain(
     return StudyGain(advancement_total=advancement, experience_gained=gained)
 
 
-def stopped_at(context: RuleContext, subject: PlanSubject) -> Line | None:
-    """The score that something they hold lets study take them no further than in
-    it, as a line; None if nothing does, or their storyguide allows more."""
+def stopped_at(context: RuleContext, subject: PlanSubject) -> StudyStop | None:
+    """What keeps study from taking them past a score in it; None if nothing does,
+    or their storyguide allows more."""
     if subject.ability_id is None or context.limit_lifted:
         return None
     ability = ability_key(subject.ability_id, subject.detail)
     found = [
-        Line(
-            source_id=entry.id,
-            label=f"Stopped at {fact.most} by {context.catalog.label(taken)}",
-            amount=fact.most,
-            citation=entry.citation,
+        StudyStop(
+            subject=subject,
+            line=Line(
+                source_id=entry.id,
+                label=f"Stopped at {fact.most} by {label}",
+                amount=fact.most,
+                citation=entry.citation,
+            ),
+            by=label,
+            unless=fact.unless,
         )
         for entry, taken, fact in facts_in_force(context, StopsAt)
-        if fact.names(ability)
+        if fact.names(ability) and (label := context.catalog.label(taken))
     ]
-    return min(found, key=lambda each: each.amount, default=None)
+    return min(found, key=lambda each: each.line.amount, default=None)
 
 
 def add_experience(character: Character, subject: PlanSubject, xp: int) -> Character:

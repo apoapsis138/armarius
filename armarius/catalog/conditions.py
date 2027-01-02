@@ -445,12 +445,12 @@ class AbilityFact(AnyFact):
 
 @dataclass(frozen=True, slots=True, kw_only=True)
 class StopsAt(AbilityFact):
-    """Study takes the Ability it names to a score of `most` and no further,
-    unless their storyguide allows it."""
+    """Study takes the Ability it names to a score of `most` and no further."""
 
     name: ClassVar[Literal["stops_at"]] = "stops_at"
     target: str
     most: int
+    unless: str  #: When their storyguide may allow more: "if a friend helps them".
 
     def __post_init__(self) -> None:
         check_counts(self, "most", least=1)

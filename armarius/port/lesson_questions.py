@@ -40,6 +40,7 @@ from .season_questions import (
     Reads,
     days_said,
     subject_key,
+    with_insight,
 )
 from .sheet import Entry, SectionView
 from .teaching_questions import TEACHING_OFFERED, asked_whose_subject
@@ -295,7 +296,13 @@ def _learning(name: ActivityName) -> Reads:
 
         def asks(asking: Asking, season: SeasonYear) -> Doing:
             joins, could = listed(season, days_said(asking))
-            return _learnt(asking, joins, could, rows.starts(joins, could))
+            doing = _learnt(asking, joins, could, rows.starts(joins, could))
+            takes = doing.activity
+            # Of a lesson they can't read, they keep what was picked as well.
+            if takes is None or not takes.studies_art or not doing.knows_source:
+                return doing
+            picked = with_insight(asking, asking.context, takes, began.activity)
+            return replace(doing, activity=picked)
 
         return asks
 

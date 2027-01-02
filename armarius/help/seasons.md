@@ -27,7 +27,7 @@ Every character who is In Play has a **Planning** chapter on their sheet.
 
 - **Activity** opens a list you can search, with what they did last at the front. See [Ways to Learn](help:ways-to-learn) for what each one gives.
 - **For** is this season only, several seasons, or [until done](help:planning-runs).
-- **Storyguide's Ruling** has the days they are away, and lets a season count as work when they owe more than they have left. It also lets someone [read a book](help:ways-reading) that somebody else has. Only their storyguide sees it.
+- **Storyguide's Ruling** has the days they are away, and lets a season count as work when they owe more than they have left. It also lets someone [read a book](help:ways-reading) that somebody else has, and allows a score to rise when a Flaw stops it. Only their storyguide sees it.
 
 ### Choose an Activity
 <!-- help: plan-season-activity -->
@@ -362,9 +362,9 @@ When a season is split, the Abilities or Arts share its Source Quality. Each the
 
 - **Elemental Magic.** A season spent on Aquam, Auram, Ignem or Terram gives half the Source Quality, rounded up, in each of the other three. So a Source Quality of 13 gives 7 in each (DE p. 77).
 - **Magian Lineage.** A season spent on one of its three Abilities gives half the Source Quality, rounded up, in each of the other two. What would go into a Supernatural Ability they don't have is lost (DE p. 92).
-- **Secondary Insight.** Studying a Technique from a book or a teacher gives 1 experience in each of four Forms, and studying a Form gives 1 in each of two Techniques. Pick them on the plan. They can be different ones each season (DE pp. 106-107).
+- **Secondary Insight.** Studying a Technique from a book or a teacher gives 1 experience in each of four Forms, and studying a Form gives 1 in each of two Techniques. Pick them under **Secondary Insight** on the plan. They can be different ones each season (DE pp. 106-107).
 - **Master of None.** A season's study can't improve an Ability or Art that one has improved already that year (DE pp. 136-137). A plan that would is refused. So is one made earlier in the year than another for the same thing.
-- **Study Bonus.** Reading about an Art where that Art is present adds 2 to the Quality of the book (DE p. 110). The higher their score in the Art, the more of it there has to be:
+- **Study Bonus.** Reading about an Art where that Art is present adds 2 to the Quality of the book (DE p. 110). Tick **In the presence of the Art** on the plan. The higher their score in the Art, the more of it there has to be:
 
 | Art Score | The least that will do |
 | --- | --- |
@@ -381,7 +381,7 @@ When a season is split, the Abilities or Arts share its Source Quality. Each the
 - **Suppressed Gift.** They can't learn or improve an Art (DE p. 146).
 - **Custos.** One who took Martial or Arcane Abilities may learn to speak Latin, and can't read or write it (DE p. 75). They can't write a book in Latin, and a copy they make of one is corrupted.
 - **Restricted Learning.** They learn all but their five chosen Abilities, and the Supernatural Abilities their Virtues give, from a teacher or a master alone (DE p. 143).
-- **Gorgiastic.** Enigmatic Wisdom stops at 4, unless their storyguide allows more for help from Criamon magi or a magical breakthrough (DE p. 83).
+- **Gorgiastic.** Enigmatic Wisdom stops at 4, unless their storyguide allows more for help from Criamon magi or a magical breakthrough (DE p. 83). Until they tick **Allow Enigmatic Wisdom above 4** on the plan, **✘** marks the season as stopped.
 - **Corrupted Abilities.** A roll that succeeds only for its +3 gives 5 experience in the Ability at once, and one that fails only for its -3 takes 5 away (DE p. 123).
 - **Learn (Ability) from Mistakes.** The first time in a session that they botch a roll with it, or fail one by exactly 1, they gain 5 experience in it (DE pp. 89-90). Their storyguide adds it with **Edit**.
 

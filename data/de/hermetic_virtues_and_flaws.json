@@ -584,7 +584,8 @@
         {
           "name": "stops_at",
           "target": "ab_enigmatic_wisdom",
-          "most": 4
+          "most": 4,
+          "unless": "if Criamon magi help them, or after a magical breakthrough"
         }
       ],
       "not_applied": [

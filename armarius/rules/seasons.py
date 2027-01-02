@@ -37,7 +37,7 @@ from .making import (
 from .modifiers import facts_in_force
 from .reading import reader_gains, reader_hindrance
 from .season_study import improved_already
-from .study import add_experience
+from .study import StudyStop, add_experience, stopped_at
 from .subjects import is_language, subject_label, subject_score
 from .time_lost import NO_TIME_LOST, Effort, TimeLost, kept_from
 from .traditions import Hindrance
@@ -169,6 +169,29 @@ def season_gains(
 ) -> tuple[PlanGain, ...]:
     """A subject that gets nothing of it is left out."""
     return ACTIVITIES[activity.name].gains(context, activity, lost)
+
+
+def stopped(
+    context: RuleContext, activity: Activity, lost: TimeLost = NO_TIME_LOST
+) -> tuple[StudyStop, ...]:
+    """What stops short something that a season of it would give, unless their
+    storyguide allows more."""
+    bound, free = (
+        {
+            each.subject.key: each
+            for each in season_gains(
+                replace(context, limit_lifted=lifted), activity, lost
+            )
+        }
+        for lifted in (False, True)
+    )
+    limited = replace(context, limit_lifted=False)
+    return tuple(
+        stops
+        for key, each in free.items()
+        if (key not in bound or bound[key].xp < each.xp)
+        and (stops := stopped_at(limited, each.subject))
+    )
 
 
 def with_gains(character: Character, gains: tuple[PlanGain, ...]) -> Character:
