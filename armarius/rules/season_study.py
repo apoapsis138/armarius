@@ -124,8 +124,8 @@ def insight_hindrance(context: RuleContext, activity: Activity) -> Hindrance | N
 
 def improved_already(context: RuleContext, activity: Activity) -> Hindrance | None:
     """That a study earlier in the year improved what they are to study, where
-    they hold what allows one a year. What a lesson exposes its teacher to doesn't
-    stop them giving it."""
+    they hold what allows one a year. A lesson they give and work on a book go on all
+    the same, and the Exposure gives nothing."""
     if activity.is_given:
         return None
     again = [e for e in activity.subjects if e.key in context.improved_this_year]
