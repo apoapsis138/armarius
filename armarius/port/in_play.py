@@ -10,8 +10,11 @@ from typing import Final, cast
 
 from ..catalog import Catalog, Held, VirtueKind, VirtueOrFlaw
 from ..commands import ChangeVirtuesAndFlaws, Take
-from ..records import TakenEntry
+from ..diary_lines import MOST_LONGER_TEXT
+from ..records import TROUPE, UNNAMED, TakenEntry
 from ..rules import (
+    CAUSES,
+    Cause,
     InPlayChange,
     RuleContext,
     drop_entry,
@@ -101,7 +104,41 @@ class _InPlay:
         named = {str(key): label for key, (label, _) in CHANGES.items()}
         first = "gain_flaw"
         picked = self.asking.pick("change", "What changes", named, first) or first
-        CHANGES[cast("InPlayChange", picked)][1](self)
+        kind = cast("InPlayChange", picked)
+        cause = self._how(kind)
+        CHANGES[kind][1](self)
+        story = self.asking.long_words(
+            "what_happened",
+            "What happened",
+            "",
+            f"Up to {MOST_LONGER_TEXT:,} letters. {self._readers()} will read it, in "
+            "the Diary.",
+        )
+        if not (self.change.takes or self.change.drops):
+            return
+        self.change = replace(self.change, cause=cause, story=story)
+        if story:
+            self.problem = self.problem or refusal(self._context, self.change)
+        if cause and not self.problem:
+            self.lines.append(CAUSES[kind][cause].note)
+
+    def _how(self, kind: InPlayChange) -> Cause | None:
+        """Ask how it came about, if there is a list of ways for its kind."""
+        ways = CAUSES[kind]
+        if not ways:
+            return None
+        named = {str(key): way.label for key, way in ways.items()}
+        first = next(iter(ways))
+        # Asked of each kind apart, so one's answer is never taken for another's.
+        key = f"came_about:{kind}"
+        picked = self.asking.pick(key, "How it came about", named, first)
+        return cast("Cause", picked or first)
+
+    def _readers(self) -> str:
+        who = self.found.character
+        if who.owner == TROUPE:
+            return "Every player"
+        return f"{who.name or UNNAMED}'s player"
 
     @property
     def _context(self) -> RuleContext:

@@ -43,6 +43,7 @@ from PySide6.QtGui import (
     QTextDocumentFragment,
     QTextTable,
 )
+from PySide6.QtTest import QTest
 from PySide6.QtWidgets import (
     QApplication,
     QCheckBox,
@@ -50,6 +51,7 @@ from PySide6.QtWidgets import (
     QDialog,
     QLabel,
     QListWidget,
+    QPlainTextEdit,
     QPushButton,
     QWidget,
 )
@@ -659,6 +661,35 @@ def test_what_changes_during_the_saga_is_gained_lost_and_exchanged(
 
     answers(window, partial(_goes_meanwhile, window, path, large.copy_id))
     press_on(_chapter(window), "Gain or Lose in Play")
+
+
+def test_a_change_during_the_saga_says_how_it_came_about_and_what_happened(
+    window: MainWindow, sagas: Path
+):
+    path = _open(window, sagas)
+
+    def told() -> list[tuple[str, str]]:
+        with SagaReader.open(path) as saga:
+            return [(line.words, line.longer_text) for line in saga.diary()]
+
+    def say(button: str, box: QDialog) -> None:
+        assert isinstance(box, FormWindow)
+        picks_in_a_list(window, box, "Flaw gained", "Visions")
+        pick(box, "How it came about", "warping")
+        assert "anyone not aligned to a realm" in box.says.text()
+        happened = rows(box)["What happened"]
+        assert isinstance(happened, QPlainTextEdit)
+        QTest.keyClicks(happened, "The regio closed.")
+        press(box, button)
+
+    before = told()
+    for button in ("Cancel", "Save"):
+        assert told() == before and _saved(path) == IDA
+        answers(window, partial(say, button))
+        press_on(_chapter(window), "Gain or Lose in Play")
+    words, happened = told()[0]
+    assert words.endswith("It came about by Warping.")
+    assert happened == "The regio closed."
 
 
 def _covenant_rules_entries() -> tuple[SourceEntry, ...]:

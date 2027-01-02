@@ -166,11 +166,18 @@ def tidied_longer_text(said: str) -> str:
 
 def check_longer_text(text: str) -> None:
     """ValueError unless `text` is tidied, and one the Diary can keep."""
-    if text != text.strip():
+    if text != tidied_longer_text(text):
         raise ValueError("A longer text starts and ends with words.")
     if len(text) > MOST_LONGER_TEXT:
         raise ValueError(f"A longer text has at most {MOST_LONGER_TEXT:,} letters.")
     refuse_half_letters(text)
+
+
+def check_reads_alike(longer_text: str, *told_apart: object) -> None:
+    """ValueError if a line with a longer text has a part that some readers are
+    told otherwise, as nothing would do so for the longer text."""
+    if longer_text and any(told_apart):
+        raise ValueError("A line read in two ways has no longer text.")
 
 
 def refuse_half_letters(text: str) -> None:
@@ -199,6 +206,7 @@ class DiaryLine:
 
     def __post_init__(self) -> None:
         check_longer_text(self.longer_text)
+        check_reads_alike(self.longer_text, self.source, self.brief)
 
 
 #: The most typed entries one character's Diary has in use, and the most it keeps of

@@ -1,0 +1,1 @@
+**Say how a Virtue or Flaw came about.** **Gain or Lose in Play** asks how the change came about, from the book's own list, and what happened, in your words. Both go in the character's Diary, where their player can read them.

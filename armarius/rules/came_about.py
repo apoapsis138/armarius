@@ -13,7 +13,19 @@ from typing import Final, Literal, NamedTuple
 type InPlayChange = Literal[
     "gain_flaw", "gain_virtue", "lose_flaw", "social_status", "exchange"
 ]
-type Cause = Literal["mishap", "actions", "magic", "initiation", "warping", "story"]
+#: A Flaw and a Virtue gained share only a way with the same sentence, as what is
+#: gained may turn into the other kind before the change is made.
+type Cause = Literal[
+    "mishap",
+    "actions",
+    "curse",
+    "gift",
+    "initiation",
+    "deeds",
+    "warping",
+    "magic",
+    "story",
+]
 
 
 class CauseRow(NamedTuple):
@@ -25,8 +37,8 @@ class CauseRow(NamedTuple):
     note: str
 
 
-#: The ways each kind of change may come about, in the order they are offered: none
-#: for one that is its own account.
+#: The ways each kind of change may come about, in the order they are offered. The
+#: books list none for the last two.
 CAUSES: Final[Mapping[InPlayChange, Mapping[Cause, CauseRow]]] = {
     "gain_flaw": {
         "mishap": CauseRow(
@@ -41,7 +53,7 @@ CAUSES: Final[Mapping[InPlayChange, Mapping[Cause, CauseRow]]] = {
             "A feud, a debt, an animal companion or offending a faerie, for "
             "instance. A Story Flaw needs the storyguide's approval (Grogs p. 62).",
         ),
-        "magic": CauseRow(
+        "curse": CauseRow(
             "Magic: a curse",
             "It came about by magic: a curse.",
             "Curses usually last only a while. A creature that spends Might can lay "
@@ -55,7 +67,7 @@ CAUSES: Final[Mapping[InPlayChange, Mapping[Cause, CauseRow]]] = {
         ),
     },
     "gain_virtue": {
-        "magic": CauseRow(
+        "gift": CauseRow(
             "Magic: a supernatural being's gift",
             "It came about by magic: a supernatural being's gift.",
             "Most magical gifts last only a while. A permanent one comes from a "
@@ -68,7 +80,7 @@ CAUSES: Final[Mapping[InPlayChange, Mapping[Cause, CauseRow]]] = {
             "Initiation takes ordeals, quests, sacrifices or study, and a score in "
             "the cult's or tradition's Organization Lore first (Grogs p. 63).",
         ),
-        "actions": CauseRow(
+        "deeds": CauseRow(
             "Their own actions in a story",
             "It came about by their own actions in a story.",
             "Social Contacts or Protection, for instance, from someone who is more "

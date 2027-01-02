@@ -20,6 +20,7 @@ from ..rules import (
     check_tradition,
     drop_entry,
     exchange_with_gifts,
+    gain_refusal,
     held_copy,
     is_from_type,
     picks_apart,
@@ -144,11 +145,14 @@ class ChangeVirtuesAndFlaws(CharacterCommand):
 
     def _ways(self, context: RuleContext) -> Mapping[Cause, CauseRow]:
         """How it may have come about: none for anything but one gained, or one
-        Flaw lost."""
+        Flaw lost. A second Social Status kept beside the first is a change of it,
+        not a gain."""
         match self.takes, self.drops:
             case (Take(instead_of="") as take,), ():
                 gained = context.catalog.get(take.entry.id)
-                if isinstance(gained, VirtueOrFlaw):
+                if isinstance(gained, VirtueOrFlaw) and not gain_refusal(
+                    context, gained, take.entry
+                ):
                     return CAUSES[
                         "gain_flaw" if gained.kind == "flaw" else "gain_virtue"
                     ]

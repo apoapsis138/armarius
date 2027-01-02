@@ -215,6 +215,7 @@ from ..rules import (
     MOST_TERRIFIED,
     ActingAura,
     Breakdown,
+    Cause,
     Check,
     DeedFor,
     DieMode,
@@ -269,7 +270,7 @@ ErrorCode = Literal[
 
 #: The host and an app have to be built for the same one: raised by any change
 #: that would leave either misunderstanding the other.
-PROTOCOL_VERSION = 15
+PROTOCOL_VERSION = 16
 
 #: The bytes of a picture one message carries, in base64, all but the last.
 PIECE: Final = 11 * 1024
@@ -1689,6 +1690,8 @@ class ChangeVirtuesAndFlawsMsg(_WireModel):
     #: The copies to drop, each by its own id.
     drops: list[PlainId] = Field(default_factory=list[str], max_length=MOST_CHANGES)
     takes: list[TakeMsg] = Field(default_factory=list[TakeMsg], max_length=MOST_CHANGES)
+    cause: Cause | None = None
+    story: str = Field(default="", max_length=MOST_LONGER_TEXT)
     as_role: Role
 
 
@@ -2221,6 +2224,8 @@ def _creation_command(
                 character_id=message.character_id,
                 drops=tuple(message.drops),
                 takes=_takes(message.takes),
+                cause=message.cause,
+                story=message.story,
             )
         case DropVirtueOrFlawMsg():
             return DropVirtueOrFlaw(

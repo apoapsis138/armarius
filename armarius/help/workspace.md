@@ -496,6 +496,12 @@ A list you add or choose from shows the same text for the highlighted entry, wit
 - **A change of Social Status** puts the new one in place of the old. Keep both only where a description says so (Grogs p. 61).
 - **Exchange one chosen wrongly** puts another in its place, as if it had been chosen at creation. The book lets an established character exchange only like for like: Minor for Minor, Major for Major. It must not change their Characteristics (Grogs p. 61). Tick **New to the saga** for a bigger change to a character who has only just joined.
 
+**How it came about** lists the ways the book gives for a Virtue or Flaw gained, or a Flaw lost: a mishap, magic or Warping, for instance (Grogs pp. 61–63). The window says what the book says of the one you choose. A change of Social Status and an exchange don't ask it.
+
+**What happened** is the story behind the change, in up to 2,000 letters. You can leave it blank.
+
+Both go in the character's Diary with the change, and can't be edited after. The character's player reads them there, and every player does for a character of the troupe's. A change that touches something the player doesn't know of stays the storyguide's alone.
+
 The window says what each change would do before you save it.
 
 # The Character sheet: Hermetic Magic

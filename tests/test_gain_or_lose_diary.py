@@ -15,12 +15,13 @@ from seat_permissions_kit import (
     ANA,
     ANAS,
     MAKING,
+    POOLED,
     SG,
     path_fixture,  # noqa: F401
 )
 from test_character_conditions import seated
 
-from armarius.catalog import EntryRef
+from armarius.catalog import EntryRef, load_definitive_edition
 from armarius.commands import (
     Actor,
     AdvanceSeason,
@@ -36,13 +37,17 @@ from armarius.commands import (
 )
 from armarius.diary_lines import MOST_LONGER_TEXT, DiaryLine
 from armarius.port.diary import DiaryAsk, diary_page
+from armarius.port.forms import FormRequest
+from armarius.port.in_play import GainOrLoseForm
 from armarius.records import Character, TakenEntry
+from armarius.rules import CAUSES
 from armarius.seats import SeenEntry, Viewer
 from armarius.store import InvalidRecord, SagaReader, SagaStore
 from armarius.store.transfer import export_saga, import_saga
 
 HAND = Take(entry=EntryRef(id="vf_missing_hand"))
 TOUGH = Take(entry=EntryRef(id="vf_tough"))
+KNIGHT = Take(entry=EntryRef(id="vf_knight"))
 VISIONS = TakenEntry(id="vf_visions", copy_id="seen")
 LARGE = TakenEntry(id="vf_large", copy_id="large")
 PLAYER, STORYGUIDE = Viewer("ana", "player"), Viewer("sg", "storyguide")
@@ -52,6 +57,7 @@ MISHAP = (
     "amputation or disease."
 )
 ANOTHER_WAY = "That isn't a way this change comes about."
+NO_MORE = {"player_knew": False, "known_to": None}
 
 
 @pytest.fixture(name="writer")
@@ -82,8 +88,8 @@ def _told(path: Path, viewer: Viewer) -> tuple[SeenEntry, ...]:
         ({"takes": (HAND,), "story": "x" * (MOST_LONGER_TEXT + 1)}, "at most 2,000"),
         ({"takes": (HAND,), "story": "half \ud800"}, "half a letter"),
         # One of another kind's ways, or of no kind's.
-        ({"takes": (HAND,), "cause": "initiation"}, ANOTHER_WAY),
-        ({"takes": (TOUGH,), "cause": "mishap"}, ANOTHER_WAY),
+        ({"takes": (HAND,), "cause": "gift"}, ANOTHER_WAY),
+        ({"takes": (TOUGH,), "cause": "curse"}, ANOTHER_WAY),
         ({"drops": ("seen",), "cause": "warping"}, ANOTHER_WAY),
         ({"drops": ("large",), "cause": "magic"}, ANOTHER_WAY),
         ({"takes": (HAND,), "cause": "fate"}, ANOTHER_WAY),
@@ -91,9 +97,11 @@ def _told(path: Path, viewer: Viewer) -> tuple[SeenEntry, ...]:
         ({"takes": (HAND, TOUGH), "cause": "warping"}, ANOTHER_WAY),
         ({"takes": (TOUGH,), "drops": ("seen",), "cause": "magic"}, ANOTHER_WAY),
         (
-            {"takes": (replace(TOUGH, instead_of="large"),), "cause": "magic"},
+            {"takes": (replace(TOUGH, instead_of="large"),), "cause": "warping"},
             ANOTHER_WAY,
         ),
+        # A second Social Status kept beside the first is a change of it.
+        ({"takes": (KNIGHT,), "cause": "deeds"}, ANOTHER_WAY),
         ({"who": "making", "takes": (HAND,), "cause": "mishap"}, "In Play"),
         ({"who": "making", "takes": (HAND,), "story": FORD}, "In Play"),
     ],
@@ -173,6 +181,10 @@ def test_an_export_carries_what_happened_and_refuses_what_none_could_hold(
     for odd in (
         {"longer_text": "x" * (MOST_LONGER_TEXT + 1)},
         {"longer_text": " edged "},
+        {"longer_text": "Two\r\nlines"},
+        # Some are told its words otherwise, and would read this as it is.
+        {"source": {"record_ids": ["w"], "unnamed": "Read a book."} | NO_MORE},
+        {"brief": {"did": "Read", "unnamed": "Read", "gained": "1", "titles": []}},
         {"longer_text": None},
         {
             "kind": "typed",
@@ -186,3 +198,50 @@ def test_an_export_carries_what_happened_and_refuses_what_none_could_hold(
     assert imported() == FORD
     with pytest.raises(ValueError, match="at most"):
         DiaryLine("Said.", "virtue", longer_text="x" * (MOST_LONGER_TEXT + 1))
+
+
+def test_the_form_asks_what_fits_the_change_and_says_who_will_read_it(
+    path: Path, writer: SingleWriter
+):
+    def form(who: str = "anas") -> FormRequest:
+        with SagaReader.open(path) as saga:
+            asked = GainOrLoseForm(character_id=who).request(
+                saga, STORYGUIDE, load_definitive_edition()
+            )
+        assert asked
+        return asked
+
+    ways = {
+        kind: [
+            choice.value
+            for each in form().asked({"change": kind}).questions
+            if each.label == "How it came about"
+            for choice in each.choices
+        ]
+        for kind in CAUSES
+    }
+    assert ways == {
+        "gain_flaw": ["mishap", "actions", "curse", "warping"],
+        "gain_virtue": ["gift", "initiation", "deeds", "warping"],
+        "lose_flaw": ["magic", "initiation", "story"],
+        "social_status": [],
+        "exchange": [],
+    }
+    last = form().asked({}).questions[-1]
+    assert (last.label, last.note) == (
+        "What happened",
+        "Up to 2,000 letters. Tytalus's player will read it, in the Diary.",
+    )
+    pooled = form(POOLED.id).asked({}).questions[-1]
+    assert "Every player will read it" in pooled.note
+
+    lost = {"change": "lose_flaw", "Flaw lost": "seen"}
+    # A way picked for one kind of change isn't taken for another's.
+    given = {**lost, "came_about:gain_flaw": "warping", "what_happened": FORD}
+    asked = form().asked(given)
+    command = form().command({each.key: each.now for each in asked.questions})
+    assert isinstance(command, ChangeVirtuesAndFlaws)
+    assert (command.cause, command.story) == ("magic", FORD)
+    assert CAUSES["lose_flaw"]["magic"].note in form().asked(lost).says
+    long = form().asked({**lost, "what_happened": "x" * (MOST_LONGER_TEXT + 1)})
+    assert "at most 2,000" in long.problem

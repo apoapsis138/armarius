@@ -34,6 +34,7 @@ from ..diary_lines import (
     TypedMarks,
     TypedText,
     check_longer_text,
+    check_reads_alike,
     refuse_sentinel,
 )
 from ..records import TROUPE, Character, Disclosure, Record, Role, SagaDate
@@ -141,6 +142,7 @@ class DiaryLine(Strict):
             raise ValueError("only a typed entry has the marks of one")
         if self.typed is None:
             check_longer_text(self.longer_text)
+            check_reads_alike(self.longer_text, self.source, self.brief)
             return self
         if (
             (self.about is not None and (len(self.about) != 1 or not self.about[0]))
