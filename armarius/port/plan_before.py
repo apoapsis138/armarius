@@ -117,13 +117,12 @@ class PlanBeforeForm:
             # A lesson they give an apprentice is planned for the apprentice.
             if began is None or (began.plan and not began.plan.id):
                 return None
-            told = None
+            told, hidden = None, hidden_parens(saga, viewer, self.character_id)
             if began.plan and began.plan.gains_kept is not None:
                 told = found.character.parens_name or UNNAMED
                 told = parens_told(saga, viewer, found.character, catalog) or told
             elif began.plan and began.plan.teacher_id in (
-                hidden_parens(saga, viewer, self.character_id)
-                | _parens_not_planned(saga, viewer, found.character)
+                hidden | _parens_not_planned(saga, viewer, found.character)
             ):
                 told = parens_told(saga, viewer, found.character, catalog)
             # The seasons after it are worked out again on every answer.
@@ -148,7 +147,7 @@ class PlanBeforeForm:
                 offered,
             )
             places = places_known(saga, viewer, catalog)
-            lowers = lowered_by(saga, viewer, found, self.season.year, catalog)
+            lowers = lowered_by(saga, viewer, found, self.season, catalog)
         planning = _Before(
             found=found,
             plans=plans,
@@ -158,6 +157,7 @@ class PlanBeforeForm:
             offered=offered,
             asks=asks,
             parens_kept=told,
+            knows_parens=not hidden,
             lowers=lowers,
         )
 
@@ -185,6 +185,8 @@ class _Before:
     #: Who the parens who teaches them that season is, if the asker can't read them
     #: or doesn't plan their seasons.
     parens_kept: str | None = None
+    #: Whether the asker can read their parens.
+    knows_parens: bool = True
     #: Their parens, if the asker may lower the parens's scores for that year.
     lowers: LoweredBy | None = None
 
@@ -206,7 +208,8 @@ class _Before:
         elif lesson.name == "opening_the_arts":
             opening_says(asking, spent[0])
         else:
-            asking.says.append(expected(spent[0]))
+            said = expected(spent[0], knows_source=self.knows_parens)
+            asking.says.append(said)
         does = f"teaches {joined(about(self.found.context, lesson))}"
         if lesson.name == "opening_the_arts":
             does = "opens their Arts"
@@ -356,7 +359,7 @@ def _comes_to(asking: Asking, done: SeasonBefore) -> str:
     elif doing and doing.spells:
         spells_say(asking, done)
     else:
-        asking.says += [_quality(done), expected(done)]
+        asking.says += [_quality(done), expected(done, knows_source=True)]
     if done.awaits:
         asking.says.append(f"✘ {done.awaits.words}")
     return advice
@@ -371,16 +374,17 @@ def _quality(done: SeasonBefore) -> str:
     return f"Source Quality {sum(each.amount for each in lines)}: {parts}."
 
 
-def expected(done: SeasonBefore) -> str:
+def expected(done: SeasonBefore, *, knows_source: bool) -> str:
+    """What it gives in all, for somebody who may, or may not, read their teacher."""
     if done.activity and done.activity.spells:
         return f"Expected gain: {count(levels_learnt(done), 'level')}."
     gain = f"Expected gain: {sum(each.xp for each in done.gains)} experience."
-    return f"{gain} {done.fewer}".rstrip()
+    return f"{gain} {done.told_fewer(knows_source=knows_source)}".rstrip()
 
 
 def levels_learnt(done: SeasonBefore) -> int:
-    """How many levels of spells it taught them."""
-    if done.activity is None or done.activity.is_given or done.problem:
+    """How many levels of spells it teaches, or taught, them."""
+    if done.activity is None or done.activity.is_given or done.is_wasted:
         return 0
     catalog = done.context.catalog
     spells = (catalog.get(each.id) for each in done.activity.spells)

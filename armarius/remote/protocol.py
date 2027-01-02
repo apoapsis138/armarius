@@ -930,8 +930,8 @@ class SetSeasonsStartAgeMsg(_CharacterMsg):
 class LowerTeacherScoresMsg(_CharacterMsg):
     type: Literal["lower_teacher_scores"]
     year: int = Field(ge=FIRST_YEAR, le=LAST_YEAR)
-    #: An opening of Arts turns on all fifteen of them.
-    scores: tuple[ScoreThen, ...] = Field(min_length=1, max_length=len(ARTS))
+    #: A season of spells may turn on all fifteen Arts, and on Magic Theory.
+    scores: tuple[ScoreThen, ...] = Field(min_length=1, max_length=len(ARTS) + 1)
 
 
 class _RulingBeforeMsg(_WireModel):

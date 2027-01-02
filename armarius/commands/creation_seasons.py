@@ -12,6 +12,7 @@ from typing import Final, get_args
 from ..calendarium import SeasonYear, next_season, order_of, season_of
 from ..catalog import Catalog, CreationStage
 from ..records import (
+    HERMETIC_LESSONS,
     LESSONS,
     MOST_SEASONS_IN_RUN,
     UNNAMED,
@@ -323,8 +324,8 @@ class PlanSeasonBefore(Command):
             raise Refusal("Only where they worshipped or studied vis is asked for.")
         if doing.vis:
             raise Refusal("No raw vis of the saga's is used up before play.")
-        if self.stress_die is not None and self.times > 1:
-            raise Refusal("Each season's stress die is thrown for it alone.")
+        if self.times > 1 and doing.name in (*HERMETIC_LESSONS, "vis_study"):
+            raise Refusal("That is planned one season at a time.")
         if (self.teacher_id or self.typed_teacher) and not doing.is_taken:
             raise Refusal("Only a student in a lesson has a teacher.")
         if (self.book_id or self.typed_book) and not doing.is_reading:
@@ -465,7 +466,7 @@ class LowerTeacherScores(CharacterCommand):
     def subject(self, saga: SagaReads, catalog: Catalog) -> RuleContext:
         context = CharacterCommand.subject(self, saga, catalog)
         refuse_others_read(self.character_id, self.read, self.called)
-        if why := why_not_lowered(saga, context, self.year):
+        if why := why_not_lowered(saga, context, SeasonYear("Spring", self.year)):
             raise Refusal(why)
         return context
 
@@ -495,22 +496,22 @@ class LowerTeacherScores(CharacterCommand):
 
 
 def score_today(context: RuleContext, subject: PlanSubject | None) -> int:
-    """Theirs in it, or their Communication if it is None."""
+    """Their score in it, or their Communication if it is None."""
     if subject is None:
         return context.character.communication
     return subject_score(context, subject)
 
 
-def why_not_lowered(saga: SagaReads, context: RuleContext, year: int) -> str:
-    """Why the scores of whoever is in `context` can't be lowered for that year;
-    empty if they can. For use within a snapshot."""
+def why_not_lowered(saga: SagaReads, context: RuleContext, season: SeasonYear) -> str:
+    """Why the scores of whoever is in `context` can't be lowered for a lesson in
+    that season; empty if they can. For use within a snapshot."""
     who = context.character
     name = who.name or UNNAMED
     if is_being_made(who):
         return f"{name} is still being made, so their own seasons say their scores."
-    if year >= context.year:
+    if season.year >= context.year:
         return "Scores are lowered only for a year before this one."
     lived = as_lived(saga, who)
-    if lived and order_of(lived[0][0]) <= order_of(SeasonYear("Spring", year)):
-        return f"{name}'s scores in {year} are recorded."
+    if lived and order_of(lived[0][0]) <= order_of(season):
+        return f"{name}'s scores in {season.year} are recorded."
     return ""

@@ -92,7 +92,10 @@ class KnownSources:
     _parens: dict[str, ParensThen | None] = field(
         default_factory=dict[str, ParensThen | None]
     )
-    _pupils: dict[str, Character] = field(default_factory=dict[str, Character])
+    #: Whom they teach in each season an apprentice's plan has them give a lesson.
+    _pupils: dict[SeasonYear, Character] = field(
+        default_factory=dict[SeasonYear, Character]
+    )
 
     def church(self, place_id: str | None) -> int | None:
         """What a season of Worship there is worth; None if it is nothing."""
@@ -161,7 +164,7 @@ class KnownSources:
     ) -> Lesson | None:
         """The lesson they give an apprentice of theirs by `plan`, one of
         `lessons_given`."""
-        pupil = self._pupils.get(str(SeasonYear(plan.season, plan.year)))
+        pupil = self._pupils.get(SeasonYear(plan.season, plan.year))
         return pupil and Lesson(
             season=SeasonYear(plan.season, plan.year),
             teacher=InLesson(context=context),
@@ -226,7 +229,7 @@ class SourcesBefore(KnownSources):
             lesson = next(lessons_giving(self.context, plan.activity), None)
             if lesson is None or season in spent:
                 continue
-            self._pupils[str(season)] = filius
+            self._pupils[season] = filius
             spent[season] = SeasonPlan(
                 id="",
                 character_id=who.id,
@@ -306,7 +309,7 @@ class SourcesBefore(KnownSources):
         name = self.context.character.name or UNNAMED
         if spent.plan is None:
             return ""
-        pupil = self._pupils.get(str(spent.season))
+        pupil = self._pupils.get(spent.season)
         if pupil is None or pupil.id != filius_id:
             return f"{name} already has a plan for {spent.season}."
         return f"{name} can't teach it: {spent.stops.words}" if spent.stops else ""

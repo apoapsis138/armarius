@@ -7,15 +7,18 @@ That what a weak parens costs is shared out by the year is our reading.
 from __future__ import annotations
 
 from bisect import bisect_right
-from collections.abc import Iterable
-from dataclasses import dataclass, replace
+from collections import Counter
+from collections.abc import Iterable, Mapping
+from dataclasses import dataclass, field, replace
 from typing import Final
 
 from ..calendarium import SeasonYear, order_of
 from ..records import (
+    ARTS,
     Activity,
     ArtXp,
     Character,
+    CreationSpend,
     PlanGain,
     PlanSubject,
     ScoresThen,
@@ -26,6 +29,7 @@ from .abilities import ability_held
 from .apprenticeship import spells_taught
 from .breakdown import Line
 from .context import FewerLevels, Lesson, RuleContext
+from .counted_xp import counted_art_xp
 from .experience import apprenticeship_stage
 from .stage_years import given_once, is_by_seasons
 from .subjects import subject_score
@@ -56,6 +60,8 @@ def is_from_master(
 def as_lowered(context: RuleContext, then: ScoresThen) -> Character:
     """Whoever is in `context` as they were with no score above those of `then`."""
     who = context.character
+    if any(each.subject and each.subject.art for each in then.scores):
+        who = _with_arts_apart(context)
     for each in then.scores:
         if each.subject is None:
             who = replace(who, communication=min(who.communication, each.score))
@@ -64,9 +70,25 @@ def as_lowered(context: RuleContext, then: ScoresThen) -> Character:
     return who
 
 
+def _with_arts_apart(context: RuleContext) -> Character:
+    """They with what each Art's experience counts for saved in it alone, so that
+    none shares another's and lowering one leaves the rest as they are."""
+    who = context.character
+    arts = (ArtXp(art=art, xp=counted_art_xp(context, art)) for art in ARTS)
+    ledger = (
+        line
+        for line in who.creation_ledger
+        if not (isinstance(line, CreationSpend) and line.buys == "arts")
+    )
+    return replace(
+        who, arts=tuple(each for each in arts if each.xp), creation_ledger=(*ledger,)
+    )
+
+
 def _no_higher(context: RuleContext, subject: PlanSubject, most: int) -> Character:
     """They with the most experience in it that gives no score above `most`, whatever
-    they hold that has it count for more."""
+    they hold that has it count for more. A score of 0 is of something they had yet
+    to learn, and has none."""
     who = context.character
 
     def having(xp: int) -> Character:
@@ -88,6 +110,8 @@ def _no_higher(context: RuleContext, subject: PlanSubject, most: int) -> Charact
         had = next((each.xp for each in who.arts if each.art == subject.art), 0)
     if subject_score(context, subject) <= most:
         return who
+    if most == 0:
+        return having(0)
     return having(max(bisect_right(range(had + 1), most, key=score) - 1, 0))
 
 
@@ -103,6 +127,9 @@ class WeakYears:
     years: int
     #: Experience that the last years can't give, which the first then do.
     ahead: int = 0
+    #: How much of that the seasons of each year that wait for no lesson can give.
+    room: Mapping[int, int] = field(default_factory=dict[int, int])
+    _left: Counter[int] = field(default_factory=Counter[int])
     _xp_taken: int = 0
     _levels_taken: int = 0
 
@@ -132,24 +159,37 @@ class WeakYears:
         self, season: SeasonYear, gains: tuple[PlanGain, ...], *, waits: bool
     ) -> tuple[PlanGain, ...]:
         """What is left of a season's `gains`. One that `waits` for their master's
-        lesson later in the year gives only what other years couldn't."""
+        lesson later in the year gives only what that and other years couldn't."""
         if not self._has(season):
             return gains
-        owed = self._by(season.year + (not waits), self.xp) + self.ahead
+        ahead = max(self.ahead - waits * self.room.get(season.year, 0), 0)
+        owed = self._by(season.year + (not waits), self.xp) + ahead
         left: list[PlanGain] = []
         for each in gains:
             takes = min(each.xp, max(min(owed, self.xp) - self._xp_taken, 0))
             self._xp_taken += takes
             if each.xp > takes or not each.xp:
                 left.append(replace(each, xp=each.xp - takes))
+        if not waits:
+            self._left[season.year] += sum(each.xp for each in left)
         return tuple(left)
 
-    def short(self, now: int) -> int:
-        """How much experience the years before `now` were too few to give."""
-        return self._by(now, self.xp) - self._xp_taken
+    def short(self, now: SeasonYear) -> int:
+        """How much experience the years begun before `now` were too few to give."""
+        ended = now.year + (now.season != "Spring")
+        return self._by(ended, self.xp) - self._xp_taken
 
     def again(self, ahead: int) -> WeakYears:
-        return replace(self, ahead=ahead, _xp_taken=0, _levels_taken=0)
+        """The same years from the first, where they are to give `ahead` before it is
+        owed."""
+        return replace(
+            self,
+            ahead=ahead,
+            room=self._left,
+            _left=Counter[int](),
+            _xp_taken=0,
+            _levels_taken=0,
+        )
 
 
 def weak_years(context: RuleContext) -> WeakYears | None:

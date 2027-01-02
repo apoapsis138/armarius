@@ -113,9 +113,16 @@ class SeasonBefore:
     @property
     def is_from_master(self) -> bool:
         """Whether their master gave them it, and something came of it."""
-        return not self.problem and is_from_master(
+        return not self.is_wasted and is_from_master(
             self.plan, self.activity, self.context.lesson
         )
+
+    @property
+    def is_wasted(self) -> bool:
+        """Whether nothing came of what was planned, or had come of it once it was
+        lived."""
+        plan = self.plan
+        return bool(self.problem or (plan and plan.applied and plan.missed))
 
     @property
     def is_typed(self) -> bool:
@@ -137,6 +144,12 @@ class SeasonBefore:
         if isinstance(found, Hindrance):
             return found.told(knows_source=knows_source)
         return self.problem
+
+    def told_fewer(self, *, knows_source: bool) -> str:
+        """`fewer` for somebody who may, or may not, read those. Nobody is told it of
+        a lesson whose teacher is deleted, as who could read them isn't known."""
+        kept = self.plan is not None and self.plan.gains_kept is not None
+        return self.fewer if knows_source and not kept else ""
 
 
 def broken_seasons(seasons: Iterable[SeasonBefore]) -> tuple[BrokenSeason, ...]:
@@ -177,7 +190,7 @@ def _opens_arts(done: SeasonBefore) -> bool:
         doing
         and doing.name == "opening_the_arts"
         and doing.is_taken
-        and not done.problem
+        and not done.is_wasted
     )
 
 
@@ -282,7 +295,7 @@ def seasons_before(
         yield from spent
         return
     done = [*spent]
-    if (short := weak.short(now.year)) > 0:
+    if (short := weak.short(now)) > 0:
         done = [*_spend(context, planned, placing, season, weak.again(short))]
     yield from done
 

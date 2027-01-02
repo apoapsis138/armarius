@@ -162,7 +162,7 @@ def _arts_below(asking: Asking, had: tuple[Art, ...]) -> tuple[Art, ...]:
 
 
 def opening_says(asking: Asking, done: SeasonBefore) -> None:
-    """What it gives them, and the Arts their master was too weak in."""
+    """What having their Arts opened gives them."""
     name = done.context.character.name or UNNAMED
     asking.says.append(f"{name} gets 0 in all fifteen Arts. Nothing else is learned.")
 

@@ -10,6 +10,7 @@ Books cited:
 
 from __future__ import annotations
 
+import json
 from collections.abc import Iterator
 from dataclasses import replace
 from pathlib import Path
@@ -26,13 +27,14 @@ from conftest import (
 )
 from lesson_kit import scores, taught
 
-from armarius.calendarium import SeasonYear
+from armarius.calendarium import SeasonYear, first_morning
 from armarius.catalog import load_definitive_edition
 from armarius.commands import (
     Actor,
     Applied,
     Command,
     Delete,
+    Desk,
     FinishCreation,
     LowerTeacherScores,
     PlanSeasonBefore,
@@ -41,39 +43,51 @@ from armarius.commands import (
     Seat,
     SetSeasonsStartAge,
     SingleWriter,
+    SwitchRule,
     replay,
 )
 from armarius.port import Entry, StepView, character_worksheet
 from armarius.port.forms import ActForm, Answer, Ticked
 from armarius.port.plan_before import PlanBeforeForm, SeasonBySeasonForm
 from armarius.port.seasons_page import seasons_view
+from armarius.port.subject import subject
+from armarius.port.teacher_scores import lowered_by
 from armarius.records import (
     ARTS,
+    SEASONS,
     AbilityXp,
     Activity,
     ArtXp,
     Aura,
     Character,
     Chosen,
+    CreationSpend,
     Grant,
     Place,
     PlanGain,
     PlanSubject,
+    ScoresThen,
     ScoreThen,
+    Season,
     SeasonPlan,
     TakenEntry,
     TypedLabTotal,
     TypedTeacher,
 )
+from armarius.remote.protocol import LowerTeacherScoresMsg
 from armarius.rules import (
     NO_AURA,
     RuleContext,
     SeasonBefore,
+    as_lowered,
     experience_left,
+    seasons_before,
+    subject_score,
     without_gains,
 )
 from armarius.seats import Viewer
 from armarius.store import SagaReader
+from armarius.store.transfer import export_saga, import_saga
 
 CATALOG = load_definitive_edition()
 ANA, SG = Seat("ana"), Seat("sg")
@@ -205,12 +219,18 @@ def test_a_lesson_fills_in_both_their_seasons_and_each_uses_the_scores_of_its_ow
     _lessons(writer, path)
     assert _gains(path, "petra", SPRING, SUMMER) == [1 + 3 + 6, 2 + 3 + 6]
     his = _spent(path, "severinus")
-    assert [
-        (his[each].activity.name, [gain.xp for gain in his[each].gains])  # type: ignore[union-attr]
-        for each in (SPRING, SUMMER)
-    ] == [("teaching", [2])] * 2
+    for done in (his[SPRING], his[SUMMER]):
+        assert done.activity and done.activity.name == "teaching"
+        assert [gain.xp for gain in done.gains] == [2]
     # Hers are the only ones saved until one of them is finished.
     assert not _read(path, "severinus")[1]
+    _do(writer, _before(path, None, SPRING))
+    assert _gains(path, "petra", SUMMER) == [10]
+    teaching = Activity(
+        name="exposure", subjects=(PlanSubject(ability_id="ab_teaching"),)
+    )
+    _do(writer, _before(path, teaching, who="severinus"))
+    assert _gains(path, "petra", SUMMER) == [11]
 
 
 @pytest.mark.parametrize("first", ["petra", "severinus"])
@@ -488,14 +508,23 @@ def test_a_player_who_cant_plan_for_a_parens_they_read_keeps_or_drops_the_lesson
     new = PlanBeforeForm(character_id="petra", season=AUTUMN)
     offered = _asked(path, new, ANA_SEES).asked({"activity": "taught"})
     assert "severinus" not in repr(offered)
+    tried = _before(path, taught(THEORY), AUTUMN, actor=ANA, teacher_id="severinus")
+    assert_refused_unchanged(writer, path, tried, match="Only whoever plans")
 
 
 OPENING = Activity(name="opening_the_arts")
 CREO = PlanSubject(art="creo")
 WINTER = SeasonYear("Winter", 1215)
-PALM, PILUM, ARC = (
+PALM, PILUM, ARC, FLAMES, JUPITER, EYES = (
     TakenEntry(id=f"spell_{name}")
-    for name in ("palm_of_flame", "pilum_of_fire", "arc_of_fiery_ribbons")
+    for name in (
+        "palm_of_flame",
+        "pilum_of_fire",
+        "arc_of_fiery_ribbons",
+        "ball_of_abysmal_flame",
+        "jupiters_resounding_blow",
+        "eyes_of_the_cat",
+    )
 )
 
 
@@ -504,7 +533,7 @@ def _spells(*which: TakenEntry) -> Activity:
 
 
 def _arts(**xp: int) -> tuple[ArtXp, ...]:
-    return tuple(ArtXp(art=art, xp=amount) for art, amount in xp.items())  # type: ignore[arg-type]
+    return tuple(ArtXp(art=art, xp=xp[art]) for art in ARTS if art in xp)
 
 
 @pytest.fixture(name="magi")
@@ -550,6 +579,21 @@ def test_what_a_hidden_parens_opens_or_teaches_tells_none_of_his_scores(
 
 
 @pytest.mark.usefixtures("magi")
+def test_a_lesson_that_couldnt_be_given_teaches_nothing_once_lived(
+    writer: SingleWriter, path: Path
+) -> None:
+    _do(writer, _before(path, OPENING, teacher_id="severinus"))
+    _do(writer, _before(path, _spells(ARC), SUMMER, teacher_id="severinus"))
+    _put(writer, path, "severinus", arts=())
+    _finish(writer, path, "petra")
+    assert not _read(path, "petra")[0].spells
+    _put(writer, path, "petra", play_state="In Creation")
+    row = _row(_step(path, "petra", BEA, "stage_apprenticeship"), SUMMER)
+    assert row.cells[-1] == "-" and "Gives" not in repr(row.details)
+    assert not _spent(path, "petra")[SUMMER].is_from_master
+
+
+@pytest.mark.usefixtures("magi")
 def test_no_art_or_spell_is_learnt_before_the_season_that_opens_their_arts(
     writer: SingleWriter, path: Path
 ) -> None:
@@ -572,6 +616,8 @@ def test_no_art_or_spell_is_learnt_before_the_season_that_opens_their_arts(
     ]
     again = _before(path, OPENING, WINTER, teacher_id="severinus")
     assert_refused_unchanged(writer, path, again, match="open already")
+    twice = _before(path, _spells(PALM), WINTER, teacher_id="severinus", times=2)
+    assert_refused_unchanged(writer, path, twice, match="one season at a time")
 
 
 @pytest.mark.usefixtures("magi")
@@ -584,6 +630,13 @@ def test_spells_are_hers_once_taught_and_within_every_lab_total(
     learn = _before(path, _spells(PALM, ARC), SUMMER, teacher_id="severinus")
     over = replace(learn, activity=_spells(PALM, PILUM, ARC))
     assert_refused_unchanged(writer, path, over, match="50 levels of CrIg")
+    # Creo Auram 10 is within his 20 and her 15, as Creo Ignem 25 is within both.
+    for which, why in (
+        ((ARC, JUPITER), "35 levels are more than their teacher's highest Lab Total"),
+        ((FLAMES,), "level 35, and their own Lab Total for it is 25"),
+    ):
+        refused = replace(learn, activity=_spells(*which))
+        assert_refused_unchanged(writer, path, refused, match=why)
     _do(writer, learn)
     again = _before(path, _spells(PALM), AUTUMN, teacher_id="severinus")
     assert_refused_unchanged(writer, path, again, match="know Palm of Flame already")
@@ -647,7 +700,7 @@ def test_raw_vis_teaches_by_a_typed_die_and_only_an_aura_her_player_knows_of(
     assert asked.questions[-1].note == "1 botch die: a botch teaches nothing."
     assert asked.says.endswith("Expected gain: nothing, as the study botched.")
     assert _gains(path, "petra", SUMMER) == [0]
-    for odd in ("1", "x", "-2", "641"):
+    for odd in ("1", "x", "-2", "641", "0000000001"):
         assert _asked(path, form, ANA_SEES).asked({"stress_die": odd}).problem
 
     for viewer in (ANA_SEES, BEA):
@@ -727,11 +780,18 @@ def test_a_weak_parens_takes_from_what_each_year_teaches_his_lessons_first(
     assert sum(fewer.values()) == 5 * 4 and min(fewer.values()) == 0
 
     form = PlanBeforeForm(character_id="petra", season=SUMMER)
-    told = _asked(path, form, ANA_SEES).asked({})
-    assert told.says.endswith("Weak Parens: 4 less experience.")
+    told = [_asked(path, form, each).asked({}).says for each in (ANA_SEES, BEA)]
+    less = "Weak Parens: 4 less experience."
+    assert told[0] == f"Expected gain: {usual[SUMMER] - 4} experience."
+    assert told[1].endswith(less)
+    for viewer, is_told in ((ANA_SEES, False), (BEA, True)):
+        row = _row(_step(path, "petra", viewer, "stage_apprenticeship"), SUMMER)
+        assert (less in repr(row)) == is_told
 
     learn = _before(path, _spells(PALM, ARC), WINTER, teacher_id="severinus")
     assert_refused_unchanged(writer, path, learn, match="30, less 2 for Weak Parens")
+    later = _before(path, _spells(ARC, PALM), YEAR_AFTER, teacher_id="severinus")
+    assert_refused_unchanged(writer, path, later, match="30, less 4 for Weak Parens")
     _do(writer, replace(learn, activity=_spells(ARC)))
     _finish(writer, path, "petra")
 
@@ -747,6 +807,66 @@ def test_a_weak_parens_takes_from_what_each_year_teaches_his_lessons_first(
         ):
             budget = context.budget(stage)
             assert budget and experience_left(context, budget).total == left
+
+
+@pytest.mark.parametrize(
+    "now", [SeasonYear("Autumn", 1216), SeasonYear("Spring", 1217)], ids=str
+)
+def test_what_a_weak_parenss_last_year_is_short_of_comes_from_lessons_first(
+    now: SeasonYear,
+) -> None:
+    """Of a year that has begun too. The Exposure before a lesson gives only what the
+    lesson can't."""
+    context = RuleContext(
+        saga=replace(INFO, date=first_morning(now)),
+        character=replace(
+            PETRA,
+            apprenticed_at=10,
+            virtues_and_flaws=_with("vf_weak_parens"),
+            arts=_arts(creo=1),
+        ),
+        aura=NO_AURA,
+        catalog=CATALOG,
+    )
+    hugh = TypedTeacher(name="Hugh", score=5, communication=3, teaching=1)
+    plans = [
+        SeasonPlan(
+            id="lesson",
+            character_id="petra",
+            year=1215,
+            season="Summer",
+            activity=taught(THEORY),
+            typed_teacher=hugh,
+        ),
+        *(
+            SeasonPlan(
+                id=f"none-{each}",
+                character_id="petra",
+                year=1216,
+                season=each,
+                activity=_spells(PALM),
+                typed_teacher=TypedTeacher(
+                    name="Hugh",
+                    lab_totals=(
+                        TypedLabTotal(technique="creo", form="ignem", total=9),
+                    ),
+                ),
+            )
+            for each in SEASONS
+        ),
+    ]
+    usual = replace(
+        context, character=replace(context.character, virtues_and_flaws=MAY_CAST)
+    )
+    gave, had = (
+        {
+            each.season: sum(gain.xp for gain in each.gains)
+            for each in seasons_before(who, plans, lambda then, _: then)
+        }
+        for who in (context, usual)
+    )
+    assert gave[SPRING] == had[SPRING] == 2
+    assert gave[SUMMER] == had[SUMMER] - 2 * 4
 
 
 @pytest.mark.usefixtures("magi")
@@ -787,11 +907,13 @@ def test_an_apprenticeship_says_what_its_master_left_undone(
     assert low not in repr(step(BEA))
 
 
-def _start(writer: SingleWriter, path: Path, age: int | None) -> None:
+def _start(
+    writer: SingleWriter, path: Path, age: int | None, who: str = "severinus"
+) -> None:
     command = SetSeasonsStartAge(
         actor=SG,
-        read=_read(path, "severinus")[2],
-        character_id="severinus",
+        read=_read(path, who)[2],
+        character_id=who,
         start_age=age,
         replaces=True,
     )
@@ -840,6 +962,40 @@ def test_a_finished_masters_scores_are_lowered_for_one_year_by_who_runs_him(
         assert "Severinus" not in repr(diary_read(reader, ANA_SEES))
 
 
+def test_every_score_a_season_of_spells_turns_on_may_be_lowered_at_once(
+    writer: SingleWriter, path: Path
+) -> None:
+    """A requisite counts toward a Lab Total, so it is asked for (DE p. 251)."""
+    _in_play(writer, path)
+    his = _read(path, "severinus")[2]
+    each = [PlanSubject(art=art) for art in ARTS]
+    sent: dict[str, Any] = {
+        "type": "lower_teacher_scores",
+        "request_id": "r",
+        "as_role": "storyguide",
+        "read": {"severinus": his.versions["severinus"]},
+        "character_id": "severinus",
+        "year": 1215,
+        "scores": [{"subject": {"art": one.art}, "score": 0} for one in each]
+        + [{"subject": {"ability_id": "ab_magic_theory"}, "score": 0}],
+    }
+    LowerTeacherScoresMsg.model_validate_json(json.dumps(sent))
+    with SagaReader.open(path) as saga:
+        hers = subject(saga, BEA, "petra", CATALOG, "In Creation")
+        assert hers
+        by = lowered_by(saga, BEA, hers, SPRING, CATALOG)
+    assert by
+    context = RuleContext(saga=INFO, character=PETRA, aura=NO_AURA, catalog=CATALOG)
+    form = by.act(context, _spells(EYES), 1215).form
+    asked = _asked(path, form, BEA).asked({})
+    assert [one.label for one in asked.questions] == [
+        "Muto",
+        "Animal",
+        "Corpus",
+        "Magic Theory",
+    ]
+
+
 def _lower(path: Path, score: int, year: int = 1215, **said: Any) -> LowerTeacherScores:
     asked: dict[str, Any] = {"actor": SG, "character_id": "severinus", "year": year}
     his = _read(path, "severinus")[2].versions["severinus"]
@@ -867,6 +1023,105 @@ def test_who_may_lower_a_masters_scores_and_when(
     _start(writer, path, 60)
     _finish(writer, path, "severinus")
     assert_refused_unchanged(writer, path, _lower(path, 4), match="recorded")
+
+
+def test_a_lowered_score_is_all_that_is_left_of_it() -> None:
+    """One they had not yet learned has no experience for Puissant to add to, and no
+    Art shares another's (DE p. 77)."""
+    four = ("aquam", "auram", "ignem", "terram")
+    who = replace(
+        SEVERINUS,
+        virtues_and_flaws=_with("vf_elemental_magic"),
+        arts=_arts(**dict.fromkeys(four, 20)),
+        creation_ledger=tuple(
+            CreationSpend(
+                budget="stage_apprenticeship", buys="arts", target=art, amount=20
+            )
+            for art in four
+        ),
+    )
+    context = RuleContext(saga=INFO, character=who, aura=NO_AURA, catalog=CATALOG)
+    ignem, aquam = (PlanSubject(art=each) for each in ("ignem", "aquam"))
+    before = subject_score(context, aquam)
+    low = tuple(ScoreThen(subject=each, score=0) for each in (THEORY, ignem))
+    then = replace(
+        context, character=as_lowered(context, ScoresThen(year=1215, scores=low))
+    )
+    assert [subject_score(then, each) for each in (THEORY, ignem)] == [0, 0]
+    assert subject_score(then, aquam) == before > 5
+    held = {each.id: each.xp for each in then.character.abilities}
+    assert not held.get("ab_magic_theory")
+
+
+@pytest.mark.parametrize("begins", ["Spring", "Summer"])
+def test_scores_are_lowered_only_for_lessons_before_his_recorded_seasons(
+    tmp_path: Path, begins: Season
+) -> None:
+    lived = SeasonPlan(
+        id="lived",
+        character_id="severinus",
+        year=1215,
+        season=begins,
+        activity=Activity(name="exposure", subjects=(THEORY,)),
+        applied=True,
+    )
+    path = new_saga(tmp_path, replace(SEVERINUS, play_state="In Play"), PETRA, lived)
+    with writer_on(path) as writer:
+        writer.admit("sg", "storyguide")
+        for at in (SPRING, AUTUMN):
+            _do(writer, _before(path, taught(THEORY), at, teacher_id="severinus"))
+    asides = [
+        _asked(path, PlanBeforeForm(character_id="petra", season=at), BEA)
+        .asked({})
+        .aside
+        for at in (SPRING, AUTUMN)
+    ]
+    assert [each is not None for each in asides] == [begins == "Summer", False]
+
+
+@pytest.mark.parametrize("strict", [True, False])
+@pytest.mark.parametrize("by_seasons", [True, False])
+def test_arts_nobody_opened_stop_a_strict_creation(
+    writer: SingleWriter, path: Path, *, strict: bool, by_seasons: bool
+) -> None:
+    """One whose apprenticeship was bought with points had them opened in it."""
+    unopened = "No season opens their Arts."
+    _do(writer, SwitchRule(actor=Desk(), key="strict_creation", on=strict))
+    if not by_seasons:
+        _start(writer, path, None, "petra")
+    read = _read(path, "petra")[2]
+    finishing = FinishCreation(actor=SG, read=read, character_id="petra")
+    if strict:
+        result: Any = assert_refused_unchanged(writer, path, finishing)
+    else:
+        result = _do(writer, finishing)
+    assert (unopened in [each.words for each in result.checks]) == by_seasons
+
+
+@pytest.mark.usefixtures("magi")
+def test_what_their_seasons_before_play_keep_is_exported_and_imported(
+    writer: SingleWriter, path: Path, tmp_path: Path
+) -> None:
+    _in_play(writer, path)
+    _do(writer, _lower(path, 4))
+    opened = TypedTeacher(name="Hugh", below_five=("perdo",))
+    _do(writer, _before(path, OPENING, typed_teacher=opened))
+    most = TypedLabTotal(technique="creo", form="ignem", total=9)
+    hugh = TypedTeacher(name="Hugh", lab_totals=(most,))
+    _do(writer, _before(path, _spells(PALM), SUMMER, typed_teacher=hugh))
+    ignem = Activity(name="vis_study", subjects=(PlanSubject(art="ignem"),))
+    _do(writer, _before(path, ignem, AUTUMN, stress_die=0, botched=True))
+    _do(writer, _before(path, taught(THEORY), WINTER, teacher_id="severinus"))
+    with SagaReader.open(path) as saga:
+        text = export_saga(saga)
+    (tmp_path / "copy").mkdir()
+    copied = tmp_path / "copy" / path.name
+    with import_saga(text, copied) as copy:
+        assert export_saga(copy) == text
+    for who in ("severinus", "petra"):
+        assert _read(copied, who)[:2] == _read(path, who)[:2]
+    (lowered,) = _read(copied, "severinus")[0].scores_then
+    assert lowered.scores == (ScoreThen(subject=THEORY, score=4),)
 
 
 @pytest.mark.usefixtures("magi")

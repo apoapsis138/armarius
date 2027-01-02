@@ -274,8 +274,8 @@ def _season(found: Subject, read: SeasonsRead, done: SeasonBefore) -> Entry:
         said = f"{label}: {done.activity.what}"
     xp = sum(each.xp for each in done.gains)
     opens = done.activity and done.activity.name == "opening_the_arts" and not xp
-    lesson = done.context.lesson if opens and knows and not done.problem else None
-    gain = "0" if opens and not done.problem else _gain(xp, levels_learnt(done))
+    lesson = done.context.lesson if opens and knows and not done.is_wasted else None
+    gain = "0" if opens and not done.is_wasted else _gain(xp, levels_learnt(done))
     return Entry(
         key=str(at),
         group=str(at.year),
@@ -283,7 +283,7 @@ def _season(found: Subject, read: SeasonsRead, done: SeasonBefore) -> Entry:
         alone=str(at),
         is_broken=bool(done.problem),
         is_advised=bool(lesson and deficiencies(found.context, lesson)),
-        details=_details(found, done, said, done.told(knows_source=knows)),
+        details=_details(found, done, said, knows=knows),
         acts=_acts(found, done, at),
     )
 
@@ -314,8 +314,9 @@ def _source(read: SeasonsRead, plan: SeasonPlan | None) -> tuple[str, bool]:
     return ", ".join(named), knows
 
 
-def _details(found: Subject, done: SeasonBefore, said: str, problem: str) -> Summary:
-    context = found.context
+def _details(found: Subject, done: SeasonBefore, said: str, *, knows: bool) -> Summary:
+    """One who `knows` may read whatever it came from."""
+    context, problem = found.context, done.told(knows_source=knows)
     gained = ", ".join(
         f"{subject_label(context, each.subject)} +{each.xp} xp" for each in done.gains
     )
@@ -331,7 +332,7 @@ def _details(found: Subject, done: SeasonBefore, said: str, problem: str) -> Sum
         subtitle=said,
         facts=tuple(Fact(label=each, value=value) for each, value in facts if value),
         remarks=(Remark(mark="✘", words=problem),) if problem else (),
-        note=f"{note} {done.fewer}".strip(),
+        note=f"{note} {done.told_fewer(knows_source=knows)}".strip(),
     )
 
 

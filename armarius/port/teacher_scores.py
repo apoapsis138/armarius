@@ -9,6 +9,7 @@ from __future__ import annotations
 from collections.abc import Mapping
 from dataclasses import dataclass
 
+from ..calendarium import SeasonYear
 from ..catalog import Catalog, Spell
 from ..commands import Command, LowerTeacherScores
 from ..commands.creation_seasons import score_today, why_not_lowered
@@ -43,14 +44,18 @@ class LoweredBy:
 
 
 def lowered_by(
-    saga: SagaReads, viewer: Viewer, found: Subject, year: int, catalog: Catalog
+    saga: SagaReads,
+    viewer: Viewer,
+    found: Subject,
+    season: SeasonYear,
+    catalog: Catalog,
 ) -> LoweredBy | None:
     """The parens of the character `found`, if `viewer` runs them and their scores may
-    be lowered for that year."""
+    be lowered for a lesson in that season."""
     parens_id = found.character.parens_id
     with saga.snapshot():
         parens = run_by(saga, viewer, parens_id, catalog) if parens_id else None
-        if parens is None or why_not_lowered(saga, parens.context, year):
+        if parens is None or why_not_lowered(saga, parens.context, season):
             return None
     return LoweredBy(id=parens.character.id, name=called(parens.seen))
 
@@ -67,7 +72,7 @@ def _used_in(context: RuleContext, lesson: Activity) -> tuple[PlanSubject | None
             art
             for each in spells
             if isinstance(each, Spell)
-            for art in (each.technique, each.form)
+            for art in (each.technique, each.form, *each.requisites)
         }
         theory = dict.fromkeys(
             PlanSubject(ability_id=each.lab_ability)
@@ -95,7 +100,8 @@ class TeacherScoresForm:
     ) -> FormRequest | None:
         with saga.snapshot():
             found = run_by(saga, viewer, self.character_id, catalog)
-            if found is None or why_not_lowered(saga, found.context, self.year):
+            first = SeasonYear("Spring", self.year)
+            if found is None or why_not_lowered(saga, found.context, first):
                 return None
         name, context = called(found.seen), found.context
         then = {

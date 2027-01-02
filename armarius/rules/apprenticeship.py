@@ -11,7 +11,7 @@ from collections.abc import Iterator
 from dataclasses import dataclass
 from typing import Final, NamedTuple
 
-from ..catalog import DE_BOOK, Citation, Spell
+from ..catalog import DE_BOOK, Citation, Ratio, Spell
 from ..records import UNNAMED, Activity, Art, Form, PlanGain, TakenEntry, Technique
 from .arts import ARTS
 from .casting import short_arts
@@ -21,7 +21,7 @@ from .experience import apprenticeship_stage
 from .exposure import exposure, unexposed
 from .ledger import label_of
 from .lessons import NO_LESSON, not_given, teacher_hindrance
-from .modifiers import has_the_gift
+from .modifiers import has_the_gift, held_entries, names_art
 from .stage_years import step_at
 from .starting_spells import learning_limit
 from .time_lost import TimeLost
@@ -93,10 +93,19 @@ def below_five(lesson: Lesson) -> tuple[Art, ...]:
 
 def deficiencies(context: RuleContext, lesson: Lesson) -> tuple[Art, ...]:
     """Those of `below_five` whose Deficiency they don't hold yet."""
-    who = context.character
-    held = {context.catalog.label(each) for each in who.virtues_and_flaws}
-    return tuple(
-        art for art in below_five(lesson) if f"Deficient {art.capitalize()}" not in held
+    return tuple(art for art in below_five(lesson) if not _is_deficient(context, art))
+
+
+def _is_deficient(context: RuleContext, art: Art) -> bool:
+    """Whether they hold what halves every Lab Total with an Art it names, and it
+    names that one (DE p. 125)."""
+    return any(
+        ratio.chosen
+        and ratio.total == "lab_total"
+        and ratio.numerator < ratio.denominator
+        and names_art(context, entry, taken, ratio, (art,))
+        for entry, taken in held_entries(context)[0]
+        for ratio in entry.modifiers_of(taken, Ratio)
     )
 
 

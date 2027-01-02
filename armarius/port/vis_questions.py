@@ -302,8 +302,10 @@ def _die_typed(asking: Asking, was: int | None) -> int | None:
     said = text(asking.given, _DIE, now).strip()
     if not said:
         return None
-    if said.isascii() and said.isdigit() and int(said[:9]) <= MOST_STRESS_DIE:
-        return int(said[:9])
+    # Nobody types one so long, and turning it into a number could take for ever.
+    is_short = len(said) <= len(str(MOST_STRESS_DIE))
+    if is_short and said.isascii() and said.isdigit() and int(said) <= MOST_STRESS_DIE:
+        return int(said)
     asking.wrong(f"Stress die: type a whole number, 0 to {MOST_STRESS_DIE}.")
     return None
 
