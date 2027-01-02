@@ -58,6 +58,7 @@ from armarius.gui.widgets import Codex
 from armarius.gui.widgets.switches import StateSwitch
 from armarius.gui.window import MainWindow
 from armarius.port import saga_view
+from armarius.port.saga_defaults import DEFAULT_PLANS_SAID
 from armarius.records import MEDALLION_SETS, MEDALLION_STYLES, AuraChange, Character
 from armarius.rules import OPTIONS, is_on
 from armarius.seats import Viewer
@@ -661,7 +662,9 @@ def test_a_default_plan_is_picked_from_its_card_and_set_back(
     shown = _open_settings(window, path)
     title, by_rule = "Default for Grogs", "As the rules suggest"
     QTest.mouseClick(_card(shown, title), Qt.MouseButton.LeftButton)
-    assert title in _inspector_text(window)
+    inspected = _inspector_text(window)
+    for said in (title, DEFAULT_PLANS_SAID, "A season with nothing planned: Exposure."):
+        assert said in inspected
 
     def exposed(box: QDialog) -> None:
         assert isinstance(box, FormWindow)
