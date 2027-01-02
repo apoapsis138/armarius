@@ -73,7 +73,7 @@ class WaitingRead:
     plans: Mapping[str, SeasonPlan]
     #: Everyone the viewer may know of, by id.
     known: Mapping[str, SeenCharacter]
-    #: Every request to be taught that the viewer may read.
+    #: Every request to be taught that waits and that the viewer may read.
     requests: tuple[TeachingRequest, ...]
     catalog: Catalog
 
@@ -150,8 +150,6 @@ def _teaching_requests(read: WaitingRead) -> NeedsYouGroup:
             if (student := read.known.get(each.student_id))
             and (teacher := read.known.get(each.teacher_id or ""))
             and _is_theirs(teacher)
-            and status_between(each, read.season, student.character, teacher.character)
-            == "waiting"
         ),
     )
 
@@ -295,6 +293,17 @@ def _read(
             each.record.character_id: each.record
             for each in saga.season_plans(in_season=(now.year, now.season))
         }
+    # Judged by the whole record, since a viewer's own copy of one may leave out
+    # whether the players know of them.
+    whole = {each.id: each for each in characters}
+    requests = [
+        each
+        for each in requests
+        if status_between(
+            each, now, whole.get(each.student_id), whole.get(each.teacher_id or "")
+        )
+        == "waiting"
+    ]
     seen = characters_by_name(characters, viewer, {each.id for each in characters})
     people = tuple(each for each in seen if _is_theirs(each))
     theirs = {each.character.id for each in people}

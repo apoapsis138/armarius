@@ -28,8 +28,10 @@ from lesson_kit import (
     done,
     give,
     join,
+    planning_for,
     request,
     scores,
+    table,
     taught,
     trained,
 )
@@ -190,6 +192,57 @@ def test_accepting_warns_of_a_hidden_name_only_whoever_knows_of_them(
     assert request(path, row.acts[1].form, STORYGUIDE).confirm == "Decline"
     told = "☞ Marcus's player will know Tytalus by name. Nothing else of theirs is"
     press(writer, path, row.acts[0], STORYGUIDE, f"{told} shown.")
+
+
+def test_a_teacher_somebody_else_runs_is_asked_from_plan_season(
+    path: Path, writer: SingleWriter
+):
+    """The same subject waits however it would be taught, and another season or
+    subject can still be asked for. Nobody is asked for a season already planned, or
+    for somebody the players don't know of."""
+
+    def last(who: str = "marcus", viewer: Viewer = PLAYER, **said: str) -> list[object]:
+        form = request(path, planning_for(who), viewer)
+        listed = table(form.asked({"activity": "taught"} | said), "could_teach")
+        return [
+            (*each.cells[:2], *each.cells[4:], *(x.label for x in each.acts))
+            for each in listed.entries
+        ]
+
+    about, otto = "Awareness", ("Otto", "Awareness", "Ask")
+    latin = ("Julia", "Dead Language: Latin", "Ask")
+    assert last() == [("Julia", about, "Ask"), latin, otto]
+    asked = request(path, planning_for()).asked({"activity": "taught"})
+    act = table(asked, "could_teach").entries[0].acts[0]
+    press(writer, path, act, PLAYER)
+    assert (made(path)[0].cells, plans(path)) == (
+        ("Spring 1220", "Julia", about, "Waiting"),
+        [],
+    )
+    assert last() == [("Julia", about, "Waiting"), latin, otto]
+    assert ("Julia", about, "Waiting") in last(activity="trained")
+    assert last(season="1220 Summer")[0] == ("Julia", about, "Ask")
+    with SagaReader.open(path) as saga:
+        for other in (OTHERS, TABLE):
+            assert act.form.request(saga, other, CATALOG) is None
+    change(writer, path, "veiled", abilities=scores())
+    assert {each[2:] for each in last("veiled", STORYGUIDE)} <= {(), ("Plan",)}
+
+
+def test_a_player_is_asked_by_a_character_only_a_storyguide_runs(
+    path: Path, writer: SingleWriter
+):
+    sent(
+        writer,
+        AskForLesson(
+            actor=SG,
+            character_id="otto",
+            teacher_id="julia",
+            season=SPRING,
+            activity=taught(LATIN),
+        ),
+    )
+    assert [each.cells[0] for each in waiting(path)] == ["Otto"]
 
 
 def test_a_teacher_hidden_since_is_not_named_on_the_sheet_of_who_asked(

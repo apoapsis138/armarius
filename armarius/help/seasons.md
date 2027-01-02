@@ -195,14 +195,14 @@ Someone who plans for both the teacher and a student can plan both at once, from
 Choose Taught or Trained on [Plan Season](help:plan-season) and pick a row from one of two lists:
 
 - **Lessons you can join** has the places left in each and what it would give them, those at their own covenant first. A full one is still listed, and can't be picked.
-- **Could teach you** has the characters who could teach them, with what each is to do that season as it is. Pick one whom you plan for too, and saving plans the lesson for both.
+- **Could teach you** has the characters who could teach them, with what each is to do that season as it is. **Plan** is there for someone you plan for too, and saving plans the lesson for both. **Ask** sends a [request](help:lessons-requests) to anyone else at once.
 
 Only teachers and Places you know of are listed.
 
 ### Asking for a lesson
 <!-- help: lessons-requests -->
 
-A character whose teacher belongs to another player can ask for a lesson in one Ability or Art in one season. Asking plans nothing. The teacher's player finds the request in [Needs You](help:needs-you), and so does a storyguide who runs the teacher.
+A character whose teacher belongs to another player can ask for a lesson in one Ability or Art in one season. Choose Taught or Trained on [Plan Season](help:plan-season) and press **Ask** on a teacher's row in **Could teach you**, which then says **Waiting**. Asking plans nothing, and a season that has a plan already can't be asked for. The teacher's player finds the request in [Needs You](help:needs-you), and so does a storyguide who runs the teacher.
 
 - **Accept** plans the lesson for the teacher and puts the student in it. If the teacher is to give that lesson already, the student joins it. Nothing is planned if either has other plans for that season or the lesson can't be given, and the request goes on waiting.
 - **Decline** says no. The student can ask again.

@@ -74,15 +74,21 @@ def status_between(
     student: Character | None,
     teacher: Character | None,
 ) -> ShownStatus:
-    """As `status_now`, where the two characters have been read already."""
+    """As `status_now`, where the two characters have been read already, whole: a
+    viewer's copy may leave out whether the players know of one."""
     if request.status != "waiting":
         return request.status
     if order_of(asked_for(request)) < order_of(now):
         return "lapsed"
     if student is None or teacher is None or is_dead(student) or is_dead(teacher):
         return "closed"
-    knows = can_read(TABLE, student) and _may_know_of(student, teacher)
-    return "waiting" if knows else "closed"
+    return "waiting" if may_ask(student, teacher) else "closed"
+
+
+def may_ask(student: Character, teacher: Character) -> bool:
+    """Whether each may know of the other, as one who asks and one who is asked
+    have to. Both are whole, as `status_between` has them."""
+    return can_read(TABLE, student) and _may_know_of(student, teacher)
 
 
 def _may_know_of(student: Character, teacher: Character) -> bool:

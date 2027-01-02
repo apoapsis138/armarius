@@ -10,10 +10,13 @@ import pytest
 from gui_kit import (
     answers,
     app_fixture,  # noqa: F401
+    buttons_of,
     menu_of,
     open_chapter,
+    picks_in_a_list,
     press,
     press_on,
+    rows,
     sagas_fixture,  # noqa: F401
     tables,
     wait_until,
@@ -23,7 +26,7 @@ from gui_kit import (
 from lesson_kit import MARCUS, OTTO, VEILED, a_saga, scores, taught, teaching
 from PySide6.QtCore import Qt
 from PySide6.QtTest import QTest
-from PySide6.QtWidgets import QDialog, QPushButton, QWidget
+from PySide6.QtWidgets import QDialog, QPushButton, QTableView, QWidget
 from season_kit import plans
 
 from armarius.gui.form_window import FormWindow
@@ -85,6 +88,44 @@ def press_in_full(page: QWidget, name: str) -> None:
 def statuses(path: Path) -> dict[str, str]:
     with SagaReader.open(path) as saga:
         return {x.record.id: x.record.status for x in saga.teaching_requests()}
+
+
+def test_a_teacher_is_asked_by_a_button_and_plan_season_stays_open(
+    window: MainWindow, sagas: Path
+):
+    otto = replace(OTTO, storyguide_id="other")
+    path = a_saga(sagas, MARCUS, otto, replace(otto, id="julia", name="Julia"))
+    window.open_saga(path)
+    window.open_character("marcus")
+    open_chapter(window, "Planning")
+
+    def asks(box: QDialog) -> None:
+        assert isinstance(box, FormWindow)
+        picks_in_a_list(window, box, "Activity", "Taught")
+        assert menu_of(box, "Julia") == ["Ask"]
+        press_in_full(box, "Ask: Julia, Awareness")
+        assert box.isVisible()
+        assert menu_of(box, "Julia") == []
+        (left,) = buttons_of(box, "could_teach")["Ask"]
+        rows(box)["Subject"].setFocus(Qt.FocusReason.TabFocusReason)
+        for _ in range(20):
+            if left.hasFocus():
+                break
+            QTest.keyClick(box.focusWidget(), Qt.Key.Key_Tab)
+        QTest.keyClick(left, Qt.Key.Key_Space)
+        assert buttons_of(box, "could_teach") == {}
+        (could,) = [
+            x
+            for x in box.findChildren(QTableView)
+            if x.accessibleName() == "Could teach you"
+        ]
+        assert [could.model().index(x, 4).data() for x in (0, 1)] == ["Waiting"] * 2
+        press(box, "Cancel")
+
+    titles = answers(window, asks)
+    press_on(window.page(), "Plan", "this_season")
+    assert sorted(statuses(path).values()) == ["waiting"] * 2 and plans(path) == []
+    assert titles == ["Plan Season: Marcus"]
 
 
 @pytest.mark.shows("tab/seasons/Needs You | Teaching requests: Accept and Decline")

@@ -17,10 +17,13 @@ from ..catalog import Catalog
 from ..commands import (
     RecordsRead,
     Students,
+    asked_for,
     known_to,
     lesson_among,
     lesson_of,
+    may_ask,
     revealed_among,
+    status_now,
     students_by_teacher,
 )
 from ..commands.season_plans import home_place
@@ -28,6 +31,7 @@ from ..commands.season_work import when
 from ..records import (
     TROUPE,
     UNNAMED,
+    AbilityKey,
     Activity,
     Character,
     Covenant,
@@ -91,6 +95,8 @@ class CouldGive:
     #: The experience it would give the character, with whoever is left of one they
     #: gave before.
     xp: int
+    #: Whether the character has asked for it, and waits for an answer.
+    waits: bool
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -105,6 +111,8 @@ class CouldTeach:
     their_season: str
     #: Whether the viewer may plan for them too, and nothing is planned.
     is_open: bool
+    #: Whether the character may ask them, where the viewer can't plan for them.
+    may_be_asked: bool
 
     @property
     def activities(self) -> tuple[Activity, ...]:
@@ -132,6 +140,8 @@ class Other:
     plans: Mapping[SeasonYear, Stored[SeasonPlan]]
     #: Where a new plan of theirs is if none is said.
     home_place: str | None
+    #: Whether they and the character may know of each other.
+    may_be_asked: bool
 
     @property
     def context(self) -> RuleContext:
@@ -170,6 +180,10 @@ class Lessons:
     students: Mapping[str, Students]
     #: The Players who know each hidden character by name, by their id.
     known_to: Mapping[str, frozenset[str]]
+    #: Every season the character is to do something.
+    busy: frozenset[SeasonYear]
+    #: The lessons they have asked for and wait on: of whom, when and in what.
+    asked: frozenset[tuple[str, SeasonYear, AbilityKey | str]]
 
     def if_away(self, season: SeasonYear, days: int | None) -> Lessons:
         """As they would be if the character were away so much of that season; None
@@ -386,8 +400,12 @@ class Lessons:
                 # It may be given elsewhere, where nobody is left over.
                 gains = self._learns(replace(lesson, students=()), takes)
             if gains is not None:
-                xp = sum(each.xp for each in gains)
-                found[takes] = CouldGive(gives=gives, xp=xp)
+                about = (context.character.id, season, takes.subjects[0].key)
+                found[takes] = CouldGive(
+                    gives=gives,
+                    xp=sum(each.xp for each in gains),
+                    waits=about in self.asked,
+                )
         if not found:
             return None
         return CouldTeach(
@@ -396,6 +414,9 @@ class Lessons:
             lessons=tuple(found.values()),
             their_season=season_label(context, theirs) if theirs else "",
             is_open=teacher.is_run and theirs is None,
+            may_be_asked=not teacher.is_run
+            and season not in self.busy
+            and teacher.may_be_asked,
         )
 
 
@@ -448,6 +469,7 @@ def read_lessons(
             for theirs in plans.values()
             for stored in theirs.values()
         )
+        student = saga.get(Character, character_id).record
         home_id = context.character.covenant_id
         home = seen(viewer, saga, home_id) if home_id else None
         return Lessons(
@@ -457,7 +479,10 @@ def read_lessons(
             given=tuple(each for each in given if each),
             others={
                 who.id: Other(
-                    *read, plans.get(who.id, {}), home_place(viewer, saga, who)
+                    *read,
+                    plans.get(who.id, {}),
+                    home_place(viewer, saga, who),
+                    may_ask(student, who),
                 )
                 for who in (stored.record for stored in saga.find(Character))
                 if who.id != character_id
@@ -466,6 +491,15 @@ def read_lessons(
             },
             students=students_by_teacher(saga, context),
             known_to=known_to(saga),
+            busy=frozenset(at for at, each in own.items() if each.record.activity),
+            asked=frozenset(
+                (each.teacher_id, asked_for(each), each.activity.subjects[0].key)
+                for each in (
+                    stored.record
+                    for stored in saga.teaching_requests(student_id=character_id)
+                )
+                if each.teacher_id and status_now(saga, each) == "waiting"
+            ),
         )
 
 

@@ -14,6 +14,7 @@ from ..calendarium import SeasonYear, next_season, season_of
 from ..catalog import Catalog
 from ..commands import (
     AcceptRequest,
+    AskForLesson,
     DeclineRequest,
     RecordsRead,
     ShownStatus,
@@ -45,8 +46,46 @@ _ANSWERS: Final[dict[ShownStatus, str]] = {
     "lapsed": "Lapsed",
     "closed": "Closed",
 }
+WAITING: Final = _ANSWERS["waiting"]
 _BLOCKED: Final = "☞ Your own plan blocks it"
 _NOBODY: Final = "—"
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class AskForLessonForm:
+    """Ask a teacher for one lesson in one season."""
+
+    character_id: str
+    teacher_id: str
+    season: SeasonYear
+    #: What the student would do.
+    activity: Activity
+
+    def request(
+        self, saga: SagaReads, viewer: Viewer, catalog: Catalog
+    ) -> FormRequest | None:
+        with saga.snapshot():
+            student = seen(viewer, saga, self.character_id)
+            teacher = seen(viewer, saga, self.teacher_id)
+        if (
+            student is None
+            or teacher is None
+            or viewer.standing(student.record) == "anyone"
+        ):
+            return None
+        command = AskForLesson(
+            actor=actor_for(viewer),
+            character_id=self.character_id,
+            teacher_id=self.teacher_id,
+            season=self.season,
+            activity=self.activity,
+        )
+        return FormRequest(
+            title="Ask for a Lesson",
+            asks=lambda _: Asked(questions=()),
+            build=lambda _: command,
+            confirm="Ask",
+        )
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)

@@ -155,12 +155,12 @@ class FormWindow[Built = Command, Done = Applied](Window):
     def _settle(self, act: Act) -> None:
         if self._run_aside_act is not None:
             self._run_aside_act(act)
-            self.look_again()
+            self.look_again(now=True)
 
-    def look_again(self) -> None:
-        """Ask afresh what is to be settled first, where the form opened on
-        that. All of it may be settled by now, and some of it not again."""
-        if self._closed or not self._settles:
+    def look_again(self, *, now: bool = False) -> None:
+        """Ask it all afresh, unless neither `now` nor because it opened on what is
+        to be settled first. All of that may be settled, and some not again."""
+        if self._closed or not (now or self._settles):
             return
         self.error.hide()
         self._ask_afresh(newer) if (newer := self.again()) else self.reject()
