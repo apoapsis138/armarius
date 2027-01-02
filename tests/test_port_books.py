@@ -53,7 +53,7 @@ FORCES = replace(
     corrupted=True,
 )
 #: Being written by Ben's character, for Ana's to have.
-DRAFT = replace(FIRE, id="draft", title="Sparks", author_id="bens", points=3)
+DRAFT = replace(FIRE, id="draft", title="Sparks", maker_id="bens", points=3)
 ROWS = [
     ("Of Fire", "Summa", "Ignem", "12", "9", "Latin", "Bonisagus", ""),
     (
@@ -134,7 +134,8 @@ def test_a_book_being_written_keeps_its_author_in_the_form(path: Path):
     request = _asked(path, form, RUNS)
     assert request.asked({}).problem == ""
     assert "keeps its author" in request.asked({"author": "Another"}).problem
-    assert "written by points" in request.asked({"kind": "tractatus"}).problem
+    for other in ({"kind": "tractatus"}, {"level": 2}, {"language": "Greek"}):
+        assert "keeps its kind" in request.asked(other).problem
 
 
 def test_a_form_asks_a_level_of_a_summa_alone_and_says_what_is_missing(path: Path):

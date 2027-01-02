@@ -14,7 +14,6 @@ from ..calendarium import SeasonYear
 from ..records import Book, Character, SeasonPlan
 from ..rules import NO_AURA, Reading, RuleContext, has_days, is_same_text
 from ..store import SagaReads
-from .lessons import in_their_lesson
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -119,13 +118,3 @@ def with_their_book(
         (found,) = opened(saga, context, (had[plan.book_id],))
     season = SeasonYear(plan.season, plan.year)
     return replace(context, reading=found.reading(season, shared=plan.book_shared))
-
-
-def in_their_season(
-    saga: SagaReads, context: RuleContext, plan: SeasonPlan
-) -> RuleContext:
-    """`context` with what others bring to what its character is to do by `plan`:
-    the lesson they give or are in, or the book they read."""
-    if plan.activity and plan.activity.is_reading:
-        return with_their_book(saga, context, plan)
-    return in_their_lesson(saga, context, plan)

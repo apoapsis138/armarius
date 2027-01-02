@@ -29,6 +29,7 @@ from ..records import (
     MOST_YEARS_AHEAD,
     SEASONS,
     UNNAMED,
+    Book,
     Character,
     DaysHurt,
     Record,
@@ -104,6 +105,7 @@ class _Mover:
             change.catalog,
             plan=self._plan,
             drop=self._drop,
+            add=self._add,
             tell=self._enter,
         )
         #: Whether anything was put since the last Diary entry.
@@ -134,6 +136,10 @@ class _Mover:
     def _drop(self, plan: SeasonPlan) -> None:
         self._change.write.delete(SeasonPlan, plan.id)
         self._untold = True
+
+    def _add(self, book: Book) -> str:
+        self._untold = True
+        return self._change.write.create(book)
 
     def _pass_to(self, date: SagaDate) -> None:
         """Rest on `date`, having counted the nights on the way for whoever is

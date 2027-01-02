@@ -2,18 +2,20 @@
 
 from __future__ import annotations
 
+import secrets
+from collections import Counter
 from collections.abc import Callable, Iterable
 from dataclasses import dataclass, replace
 from functools import partial
 
-from ..calendarium import SeasonYear, last_night, next_season, season_of
+from ..calendarium import SeasonYear, last_night, next_season, order_of, season_of
 from ..catalog import Catalog
 from ..records import (
     LAST_YEAR,
     MOST_YEARS_AHEAD,
-    SEASONS,
     UNNAMED,
     Activity,
+    Book,
     Character,
     Covenant,
     Place,
@@ -25,12 +27,15 @@ from ..rules import (
     RuleContext,
     TimeLost,
     activity_label,
+    books_made,
     days_hurt_after,
     default_activity,
     gains_label,
     has_days,
     has_reached,
     is_incapacitated,
+    joined,
+    points_needed,
     season_gains,
     season_hindrance,
     season_label,
@@ -43,15 +48,11 @@ from ..seats import TABLE, can_read
 from ..store import SagaReads
 from .due import SeasonWorking
 from .lessons import lesson_given
-from .reading import in_their_season
+from .making import in_their_season
 
 
 def when(plan: SeasonPlan) -> SeasonYear:
     return SeasonYear(plan.season, plan.year)
-
-
-def order_of(season: SeasonYear) -> tuple[int, int]:
-    return season.year, SEASONS.index(season.season)
 
 
 def spent_in(year: int, plans: Iterable[SeasonPlan]) -> list[Activity]:
@@ -147,8 +148,8 @@ def season_problem(
     knows_source: bool = False,
 ) -> str:
     """Why they can't spend that season so, as they are now, for somebody who may
-    or may not read their teacher or their book. Being Incapacitated says nothing of a later
-    one, as they may be well again."""
+    or may not read their teacher or the book they read or work on. Being
+    Incapacitated says nothing of a later one, as they may be well again."""
     now = season_of(context.saga.date)
     if season == now and is_incapacitated(context.character):
         return "They are Incapacitated."
@@ -255,21 +256,150 @@ def _outcome(
         )
     spent = replace(spent, applied=True, missed=activity is None, gains=gains)
     words = _told(spending, activity, gains, now)
+    carries_out = spending.planned is not None and not spending.problem
+    made = books_made(context, spending.lost) if carries_out else ()
 
     def save() -> None:
         if after != who:
             working.put(after)
+        kept = [_keep(working, book) for book in made]
+        done = spent
+        if kept:
+            # Time lost may have left some of the copies unmade.
+            copied = spent.source_ids[: len(kept)]
+            done = replace(spent, making_id=kept[0].id, source_ids=copied)
         if spending.plan is None:
-            working.plan(spent)
+            working.plan(done)
         else:
-            working.put(spent)
-        if not spending.problem:
-            more = _carry_on(working, replace(context, character=after), spent)
+            working.put(done)
+        then = replace(context, character=after)
+        if kept:
+            more = _made_words(done, kept) + _go_on_with(working, then, done, kept[0])
+        elif not spending.problem:
+            more = _carry_on(working, then, done)
         else:
             more = ""
         working.tell(f"{words}{more}", (who.id,))
 
     return save
+
+
+def _keep(working: SeasonWorking, book: Book) -> Book:
+    if book.id:
+        working.put(book)
+        return book
+    return replace(book, id=working.add(book))
+
+
+def _made_words(spent: SeasonPlan, books: list[Book]) -> str:
+    """What the Diary says of the work on `books`. It names no book but these,
+    and whoever may read what their maker does may read of each."""
+    first = books[0]
+    copies = bool(spent.source_ids)
+    if first.points is not None:
+        assert first.level is not None
+        called = f"Their copy of {first.title}" if copies else first.title
+        takes = points_needed(first.level, first.subject)
+        said = f" {called} has {first.points} of the {takes} points it takes."
+    elif not copies:
+        said = f" They finished {first.title}."
+    else:
+        each = Counter(book.title for book in books)
+        named = [
+            f"{'a copy' if many == 1 else f'{many} copies'} of {title}"
+            for title, many in each.items()
+        ]
+        said = f" They finished {joined(named)}."
+    if any(book.corrupted for book in books):
+        said += " Nobody can learn from a corrupted copy."
+    return said
+
+
+def _go_on_with(
+    working: SeasonWorking, context: RuleContext, spent: SeasonPlan, book: Book
+) -> str:
+    """Have what is left of the run go on with `book`, or drop it if that is
+    finished, and plan another season of one made "until done". What the Diary
+    adds of it."""
+    work, activity = spent.work, spent.activity
+    assert work is not None
+    assert activity is not None
+    plans = _plans_of(working.saga, spent)
+    left = _left_of_run(plans, spent)
+    again = _begun_again(plans, spent, left)
+    # One run from here on, so that whichever season finishes it drops the rest.
+    runs = (spent.run_id, *(each.run_id for each in again))
+    run_id = next(filter(None, runs), None) or secrets.token_hex(12)
+    for each in [*left, *again]:
+        if book.points is None:
+            _leave(working, each)
+        elif each.work and not each.work.goes_on:
+            lasts = each.work.until_done or (each in again and work.until_done)
+            going_on = replace(each.work, begins=None, goes_on=True, until_done=lasts)
+            working.put(replace(each, work=going_on, making_id=book.id, run_id=run_id))
+    if book.points is None:
+        return ""
+    if left or again or not work.until_done:
+        return ""
+    further = replace(spent, work=replace(work, begins=None, goes_on=True))
+    more = _next_to_spend(working.saga, context, further, activity, plans)
+    if more is None:
+        return " They have no season free to go on with it."
+    working.plan(more)
+    return f" They are to go on with it in {when(more)}."
+
+
+def _plans_of(saga: SagaReads, spent: SeasonPlan) -> list[SeasonPlan]:
+    return [
+        stored.record for stored in saga.season_plans(character_id=spent.character_id)
+    ]
+
+
+def _left_of_run(plans: list[SeasonPlan], spent: SeasonPlan) -> list[SeasonPlan]:
+    return [
+        each
+        for each in plans
+        if spent.run_id
+        and each.run_id == spent.run_id
+        and not each.applied
+        and order_of(when(each)) > order_of(when(spent))
+    ]
+
+
+def _begun_again(
+    plans: list[SeasonPlan], spent: SeasonPlan, left: list[SeasonPlan]
+) -> list[SeasonPlan]:
+    """The later plans outside its run that begin the summa begun in `spent`, by
+    the same title and to the same Level: the one book, planned twice."""
+    begins = spent.work.begins if spent.work else None
+    if begins is None or begins.kind != "summa":
+        return []
+    return [
+        each
+        for each in plans
+        if each.work
+        and each.work.begins == begins
+        and not each.applied
+        and each not in left
+        and order_of(when(each)) > order_of(when(spent))
+    ]
+
+
+def _leave(working: SeasonWorking, plan: SeasonPlan) -> None:
+    """Drop a plan that has nothing left to do. Only their storyguide says that
+    they aren't away after all."""
+    if not plan.days_away:
+        working.drop(plan)
+        return
+    days_only = SeasonPlan(
+        id=plan.id,
+        character_id=plan.character_id,
+        year=plan.year,
+        season=plan.season,
+        activity=None,
+        days_away=plan.days_away,
+    )
+    working.put(days_only)
 
 
 def known_home(saga: SagaReads, who: Character) -> str | None:
@@ -311,32 +441,11 @@ def _carry_on(working: SeasonWorking, context: RuleContext, spent: SeasonPlan) -
     activity = spent.activity
     if spent.goal is None or activity is None:
         return ""
-    plans = [
-        stored.record
-        for stored in working.saga.season_plans(character_id=spent.character_id)
-    ]
-    left = [
-        each
-        for each in plans
-        if each.run_id == spent.run_id
-        and not each.applied
-        and order_of(when(each)) > order_of(when(spent))
-    ]
+    plans = _plans_of(working.saga, spent)
+    left = _left_of_run(plans, spent)
     if has_reached(context, activity, spent.goal):
         for each in left:
-            # Only their storyguide says that they aren't away after all.
-            if each.days_away:
-                days_only = SeasonPlan(
-                    id=each.id,
-                    character_id=each.character_id,
-                    year=each.year,
-                    season=each.season,
-                    activity=None,
-                    days_away=each.days_away,
-                )
-                working.put(days_only)
-            else:
-                working.drop(each)
+            _leave(working, each)
         return " That is as far as they meant to go."
     if left:
         return ""

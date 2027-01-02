@@ -12,8 +12,8 @@ from dataclasses import dataclass, replace
 from functools import partial
 from typing import Final
 
-from ..calendarium import SeasonYear, next_season, season_of
-from ..commands.season_work import order_of, plans_their_own, when
+from ..calendarium import SeasonYear, next_season, order_of, season_of
+from ..commands.season_work import plans_their_own, when
 from ..records import (
     LAST_YEAR,
     MOST_YEARS_AHEAD,
@@ -185,8 +185,9 @@ def _this_season(all_of: _Seasons, _: Subject, view: SectionView) -> SectionView
     if spent := season.spent:
         gained = gains_named(context, spent.gained, named=not season.default)
         gives = "Gave" if spent.applied else "Would give"
+        about = _subjects(context, spent.activity)
         facts += [
-            ("Subject", _subjects(context, spent.activity)),
+            *([("Subject", about)] if about else []),
             (gives, f"✘ {spent.problem}" if spent.problem else gained or _NOWHERE),
             ("Place", spent.place or _NOWHERE),
         ]
@@ -274,8 +275,12 @@ def _seasons_ahead(all_of: _Seasons, _: Subject, view: SectionView) -> SectionVi
                 str(season.at),
                 _called(season),
                 f"✘ {spent.problem}" if spent.problem else subjects,
-                # One who teaches learns something else than what they teach.
-                gains_named(context, spent.gained, named=bool(spent.activity.exposure)),
+                # Who teaches or makes a book learns something else than that is on.
+                gains_named(
+                    context,
+                    spent.gained,
+                    named=bool(spent.activity.exposure) or spent.activity.makes_book,
+                ),
                 spent.place or _NOWHERE,
             )
         listed.append(

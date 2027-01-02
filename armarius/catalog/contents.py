@@ -11,10 +11,12 @@ from types import MappingProxyType
 
 from ..records import (
     MAX_CHOICE_LENGTH,
+    AbilityKey,
     AbilityXp,
     Art,
     CharacterType,
     Chosen,
+    SupernaturalRealm,
     WoundCause,
     check_int,
     check_pack_name,
@@ -354,6 +356,28 @@ class Catalog:
                 e
                 for e in self.entries.values()
                 if isinstance(e, Ability) and e.is_literacy
+            ),
+            None,
+        )
+
+    def lore_of(self, realm: SupernaturalRealm) -> Ability | None:
+        """The Realm Lore of that realm, the first loaded if several are."""
+        return next(
+            (
+                e
+                for e in self.entries.values()
+                if isinstance(e, Ability) and e.lore_of == realm
+            ),
+            None,
+        )
+
+    def copying(self) -> AbilityKey | None:
+        """The Ability that copying a book uses, the first loaded if several are."""
+        return next(
+            (
+                AbilityKey(e.id, e.copying_detail)
+                for e in self.entries.values()
+                if isinstance(e, Ability) and e.copying_detail
             ),
             None,
         )

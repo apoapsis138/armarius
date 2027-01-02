@@ -19,7 +19,7 @@ from ..commands import (
     RecordsRead,
     opened,
 )
-from ..commands.books import KEEPS_AUTHOR
+from ..commands.books import why_kept
 from ..records import (
     ARTS,
     UNNAMED,
@@ -65,7 +65,7 @@ BOOK_FIGURES: Final = ("Level", "Quality")
 #: What the author of a book is called while nobody has said.
 NO_AUTHOR: Final = "Unknown"
 #: What most books are written in.
-_MOSTLY: Final = "Latin"
+USUAL_LANGUAGE: Final = "Latin"
 #: What a new book starts at: the Quality most authors manage, and the lowest
 #: Level there is.
 _QUALITY, _LEVEL = 6, 1
@@ -235,7 +235,7 @@ def _asks(
         language = asking.words(
             "language",
             "Language",
-            was.language if was else _MOSTLY,
+            was.language if was else USUAL_LANGUAGE,
             "Say what language it is in.",
         )
         author = asking.words("author", "Author", was.author if was else "")
@@ -251,8 +251,18 @@ def _asks(
         if what is None or asking.problem or asking.unmade:
             return None
         by_character = isinstance(holders[holder], Character)
-        if was and was.points is not None and one_line(author) != was.author:
-            asking.wrong(KEEPS_AUTHOR)
+        if was and (
+            why := why_kept(
+                was,
+                kind=cast("BookKind", kind),
+                subject=what,
+                level=level,
+                language=language,
+                author=author,
+                holder_id=holder,
+            )
+        ):
+            asking.wrong(why)
             return None
         try:
             return Book(
