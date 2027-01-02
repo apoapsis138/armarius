@@ -111,10 +111,10 @@ class _Placed:
 
 @dataclass(frozen=True, slots=True)
 class _Said:
-    """What somebody is to do, after "to spend Spring 1221 in"."""
+    """What somebody is to do. A saved book that `words` names is in `books`, so
+    that only a reader who knows of it is told."""
 
     words: str
-    #: The same for a reader who doesn't know the books it names.
     unnamed: str
     books: frozenset[str] = frozenset()
 

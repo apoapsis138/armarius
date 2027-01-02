@@ -16,6 +16,7 @@ from conftest import (
     assert_refused_unchanged,
     diary_read,
     drop_books,
+    enrol,
     new_saga,
     watching,
     without_diary_kinds,
@@ -322,11 +323,19 @@ def test_a_player_is_told_that_a_book_their_character_was_writing_was_deleted(
     tmp_path: Path,
 ):
     sparks = replace(DRAFT, author_id=None, maker_id="anas")
-    path = new_saga(tmp_path, HOME, ANAS, sparks)
+    path = new_saga(tmp_path, HOME, replace(ANAS, storyguide_id="sg"), sparks)
+    enrol(path, sg="storyguide", other="storyguide")
     with writer_on(path) as writer:
-        _apply(writer, _delete(Desk(), "draft"))
-    assert _diary(path, ANA) == ["Tytalus's book Sparks was deleted."]
-    assert _diary(path, BEN) == []
+        writer.admit("sg", "storyguide")
+        _apply(writer, _delete(SG_SEAT, "draft"))
+    told = ["Tytalus's book Sparks was deleted."]
+    assert _diary(path, ANA) == _diary(path, SG) == told
+    assert _diary(path, BEN) == _diary(path, OTHER_SG) == []
+    # Whoever runs them next wasn't to know of the draft.
+    with SagaStore.open(path) as saga, saga.write() as tx:
+        tx.put(replace(ANAS, storyguide_id="other"))
+    assert _diary(path, OTHER_SG) == ["Tytalus's book was deleted."]
+    assert _diary(path, ANA) == told
 
 
 def test_nobody_is_told_of_an_author_they_cant_read(seated: SingleWriter, path: Path):

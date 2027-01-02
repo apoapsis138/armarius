@@ -36,13 +36,14 @@ an entry outlives the records it names.
   the change wrote, never forgotten. An entry kept from an export holds `[]`
   and 0, since the change it describes was made elsewhere.
 
-An entry of a season, or of a plan for one, keeps the teacher or books it names
-in `source_ids`, apart from `about`, so that it outlives them. `unnamed_words` are
-its words for somebody who doesn't know of them all, NULL if it names none. Once
-one is gone, `player_knew` says whether the character's player knew it as it went,
-and `source_known_to` which storyguides did, as `named_known_to` does. `undone`
-marks an entry whose change Undo Advance took back. `longer_text`, `version`,
-`edited` and the `removed_` columns are for an entry somebody typed.
+An entry of a season, a plan for one or a book's deletion keeps the teacher or
+books it names in `source_ids`, apart from `about`, so that it outlives them.
+`unnamed_words` are its words for somebody who doesn't know of them all, NULL if it
+names none. Once one is gone, `player_knew` says whether the character's player
+knew it as it went, and `source_known_to` which storyguides did, as
+`named_known_to` does. `undone` marks an entry whose change Undo Advance took
+back. `longer_text`, `version`, `edited` and the `removed_` columns are for an
+entry somebody typed.
 
 `diary_about` and `diary_record_id` hold the ids in those lists again, for a
 write to look one up by. Triggers fill them from `diary`, so nothing else

@@ -10,7 +10,7 @@ from dataclasses import dataclass, field
 from typing import Final
 
 from ..catalog import Ability
-from ..diary_lines import DiaryLine
+from ..diary_lines import DiaryLine, DiarySource
 from ..records import (
     MOST_BOOKS,
     UNNAMED,
@@ -170,8 +170,12 @@ class DeleteBook(Command):
         # A player reads no line that names what is gone, so it is named only if
         # somebody else was still writing it.
         unknown = frozenset[str]() if known else frozenset({old.id})
-        words = f"{holder.name or UNNAMED}'s book {old.title} was deleted."
-        return DiaryLine(words, "book", named=unknown)
+        whose = f"{holder.name or UNNAMED}'s book"
+        source = DiarySource(
+            record_ids=frozenset({old.id}), unnamed=f"{whose} was deleted."
+        )
+        words = f"{whose} {old.title} was deleted."
+        return DiaryLine(words, "book", named=unknown, source=source)
 
 
 def delete_book(change: Change, book: Book) -> None:
