@@ -10,7 +10,7 @@ from pathlib import Path
 from typing import Any
 
 import pytest
-from conftest import JSON_VALUES, drop_places
+from conftest import JSON_VALUES, drop_places, keep_line
 from hypothesis import given
 from hypothesis import strategies as st
 
@@ -93,7 +93,8 @@ def saga(tmp_path: Path):
     with store.write() as tx:
         tx.set_info(SagaInfo(name="Durenmar", date=WINTER))
         tx.write_diary("", "The date was set by hand.", read_by_all=True)
-        tx.keep_diary(
+        keep_line(
+            tx,
             WINTER,
             "seat-1",
             "Bonisagus read the Lamp.",
@@ -106,7 +107,7 @@ def saga(tmp_path: Path):
         )
     with store.write() as tx:
         tx.mark_undone(store.change_counter)
-        tx.keep_diary(WINTER, "", "The date was put back.", kind="a later kind")
+        keep_line(tx, WINTER, "", "The date was put back.", kind="a later kind")
     yield store
     store.close()
 
@@ -450,7 +451,7 @@ def test_unplaced_values_whose_words_run_together_both_import(
 
 
 def test_the_export_carries_its_format_version(saga: SagaStore):
-    assert json.loads(export_saga(saga))["format_version"] == 14
+    assert json.loads(export_saga(saga))["format_version"] == 15
 
 
 def test_an_empty_saga_round_trips(tmp_path: Path):

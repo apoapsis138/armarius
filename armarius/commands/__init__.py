@@ -70,6 +70,14 @@ from .dates import (
 from .decided_rolls import ConfirmDecidedRoll
 from .deeds import NoteDeed
 from .deleting import Delete, sigils_held, trained_by
+from .diary_entries import (
+    AddDiaryEntry,
+    EditDiaryEntry,
+    PutBackDiaryEntry,
+    RemoveDiaryEntry,
+    as_typed,
+    diary_is_full,
+)
 from .disclosing import (
     AgreedNames,
     ForgetName,
@@ -289,6 +297,7 @@ __all__ = [
     "AddBook",
     "AddCalendarEntry",
     "AddCondition",
+    "AddDiaryEntry",
     "AddEmptySource",
     "AddEventsSource",
     "AddGoal",
@@ -344,6 +353,7 @@ __all__ = [
     "EditBook",
     "EditCalendarEntry",
     "EditCondition",
+    "EditDiaryEntry",
     "EditGoal",
     "EditHermeticBackground",
     "EditPlace",
@@ -384,6 +394,7 @@ __all__ = [
     "Parens",
     "PlanSeason",
     "Put",
+    "PutBackDiaryEntry",
     "RaiseConfidenceScore",
     "Read",
     "RecordWound",
@@ -393,6 +404,7 @@ __all__ = [
     "Refusal",
     "Refused",
     "RefusedFor",
+    "RemoveDiaryEntry",
     "RemoveGoal",
     "RemoveSource",
     "RemoveWound",
@@ -465,6 +477,7 @@ __all__ = [
     "WorkedOut",
     "XpSpend",
     "agreed_names",
+    "as_typed",
     "ask",
     "asked_for",
     "auras_today",
@@ -474,6 +487,7 @@ __all__ = [
     "copied_for",
     "current_saga_details",
     "current_settings_state",
+    "diary_is_full",
     "draft_of",
     "draft_rules_changed",
     "entered_roll_probe",

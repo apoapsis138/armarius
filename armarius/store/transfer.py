@@ -11,13 +11,31 @@ then made whole or not at all (workshop.py).
 from __future__ import annotations
 
 import base64
+from collections import defaultdict
+from collections.abc import Iterable
 from pathlib import Path
 from typing import Annotated, Final, Literal
 
-from pydantic import AfterValidator, Field, TypeAdapter, ValidationError
+from pydantic import (
+    AfterValidator,
+    Field,
+    TypeAdapter,
+    ValidationError,
+    model_validator,
+)
 
-from ..diary_lines import Activity, DiarySource
-from ..records import TROUPE, Character, Disclosure, Role, SagaDate
+from ..diary_lines import (
+    MOST_REMOVED,
+    MOST_TYPED_IN_USE,
+    Activity,
+    Brief,
+    DiarySource,
+    Removal,
+    TypedMarks,
+    TypedText,
+    refuse_sentinel,
+)
+from ..records import TROUPE, Character, Disclosure, Record, Role, SagaDate
 from . import boundary, pictures
 from .errors import InvalidRecord, NewerSaga
 from .game_state import (
@@ -33,7 +51,7 @@ from .game_state import (
     refuse_unknown_kinds,
     upgraded,
 )
-from .repository import SagaReads, SagaStore
+from .repository import DiaryEntry, SagaReads, SagaStore
 from .seats import SavedPlayer
 from .workshop import make_at
 
@@ -62,6 +80,32 @@ class SeasonSource(Strict):
     known_to: list[str] | None
 
 
+class SeasonBrief(Strict):
+    did: _Words
+    unnamed: _Words
+    gained: _Words
+    titles: list[_Words]
+
+
+class RemovedLine(Strict):
+    by: str
+    as_player: bool
+    at: Annotated[int, Field(ge=1)]
+
+    @model_validator(mode="after")
+    def _by_somebody(self) -> RemovedLine:
+        refuse_sentinel(self.by, as_player=self.as_player)
+        return self
+
+
+class TypedLine(Strict):
+    """What a line somebody typed has that no other does."""
+
+    longer_text: str
+    edited: bool
+    removed: RemovedLine | None
+
+
 class DiaryLine(Strict):
     date: SagaDate
     actor: str
@@ -77,7 +121,40 @@ class DiaryLine(Strict):
     named_known_to: list[str] | None = None
     source: SeasonSource | None = None
     activity: Activity | None = None
+    brief: SeasonBrief | None = None
     undone: bool = False
+    typed: TypedLine | None = None
+
+    @model_validator(mode="after")
+    def _names_its_titles(self) -> DiaryLine:
+        if self.brief and not all(each in self.words for each in self.brief.titles):
+            raise ValueError("a Diary entry has the titles its words name")
+        return self
+
+    @model_validator(mode="after")
+    def _as_it_was_typed(self) -> DiaryLine:
+        if (self.kind == "typed") is (self.typed is None):
+            raise ValueError("only a typed entry has the marks of one")
+        if self.typed is None:
+            return self
+        if (
+            (self.about is not None and (len(self.about) != 1 or not self.about[0]))
+            or self.named
+            or self.named_known_to is not None
+            or self.source is not None
+            or self.brief is not None
+            or self.read_by_all
+            or self.undone
+        ):
+            raise ValueError("a typed entry is about one character alone")
+        refuse_sentinel(self.actor, as_player=self.as_player)
+        TypedText(
+            date=self.date,
+            words=self.words,
+            activity=self.activity,
+            longer_text=self.typed.longer_text,
+        )
+        return self
 
 
 def _listed(ids: frozenset[str] | None) -> list[str] | None:
@@ -155,7 +232,25 @@ def _document_of(saga: SagaReads) -> SagaDocument:
                     known_to=_listed(e.source.known_to),
                 ),
                 activity=e.activity,
+                brief=e.brief
+                and SeasonBrief(
+                    did=e.brief.did,
+                    unnamed=e.brief.unnamed,
+                    gained=e.brief.gained,
+                    titles=list(e.brief.titles),
+                ),
                 undone=e.undone,
+                typed=e.typed
+                and TypedLine(
+                    longer_text=e.longer_text,
+                    edited=e.typed.edited,
+                    removed=e.typed.removed
+                    and RemovedLine(
+                        by=e.typed.removed.by,
+                        as_player=e.typed.removed.as_player,
+                        at=e.typed.removed.at,
+                    ),
+                ),
             )
             for e in saga.diary()
         ],
@@ -232,6 +327,79 @@ def _disclosed(document: SagaDocument, state: GameState) -> list[Disclosure]:
         ) from None
 
 
+def _entry_of(line: DiaryLine, removed: Removal | None) -> DiaryEntry:
+    """`line` for the store to keep, which gives it its own change counter and id."""
+    source = line.source
+    return DiaryEntry(
+        change_counter=0,
+        date=line.date,
+        actor=line.actor,
+        words=line.words,
+        about=_ids(line.about),
+        as_player=line.as_player,
+        read_by_all=line.read_by_all,
+        kind=line.kind,
+        named=frozenset(line.named),
+        named_known_to=_ids(line.named_known_to),
+        source=source
+        and DiarySource(
+            record_ids=frozenset(source.record_ids),
+            unnamed=source.unnamed,
+            player_knew=source.player_knew,
+            known_to=_ids(source.known_to),
+        ),
+        activity=line.activity,
+        brief=line.brief
+        and Brief(
+            did=line.brief.did,
+            unnamed=line.brief.unnamed,
+            gained=line.brief.gained,
+            titles=tuple(line.brief.titles),
+        ),
+        undone=line.undone,
+        longer_text=line.typed.longer_text if line.typed else "",
+        typed=line.typed
+        and TypedMarks(id="", edited=line.typed.edited, removed=removed),
+    )
+
+
+def _removals(
+    lines: Iterable[DiaryLine], records: Iterable[Record]
+) -> dict[int, Removal]:
+    """Each Removed line's mark by its place in `lines`, those of one character
+    numbered from 1 in the order they were Removed. InvalidRecord if a character has
+    more typed entries than a Diary keeps, or anything else has one."""
+    others = {each.id for each in records if not isinstance(each, Character)}
+    in_use: dict[str | int, int] = defaultdict(int)
+    taken_out: dict[str | int, list[tuple[int, int, RemovedLine]]] = defaultdict(list)
+    for place, line in enumerate(lines):
+        if line.typed is None:
+            continue
+        # A line that is about nobody now is in no Diary, and is counted by itself.
+        whose = line.about[0] if line.about else place
+        if whose in others:
+            raise InvalidRecord("The import has a typed entry about no character.")
+        if line.typed.removed is None:
+            in_use[whose] += 1
+        else:
+            removed = line.typed.removed
+            taken_out[whose].append((removed.at, place, removed))
+    if max(in_use.values(), default=0) > MOST_TYPED_IN_USE:
+        raise InvalidRecord(
+            f"A Diary in the import has more than {MOST_TYPED_IN_USE:,} typed entries "
+            "in use."
+        )
+    if max(map(len, taken_out.values()), default=0) > MOST_REMOVED:
+        raise InvalidRecord(
+            f"A Diary in the import has more than {MOST_REMOVED} Removed entries."
+        )
+    return {
+        place: Removal(by=mark.by, as_player=mark.as_player, at=number)
+        for each in taken_out.values()
+        for number, (_, place, mark) in enumerate(sorted(each, key=lambda m: m[:2]), 1)
+    }
+
+
 def _build(path: Path, document: SagaDocument) -> None:
     state = checked(document, _HELD_IN)
     players = [
@@ -240,6 +408,7 @@ def _build(path: Path, document: SagaDocument) -> None:
     ]
     once("player", ((p.id,) for p in players), _HELD_IN)
     disclosed = _disclosed(document, state)
+    removals = _removals(document.diary, state.records)
     kept = [(entry, _picture_bytes(entry)) for entry in document.pictures]
     with SagaStore.create(path, state.info) as saga:
         with saga.write() as tx:
@@ -255,27 +424,8 @@ def _build(path: Path, document: SagaDocument) -> None:
                 tx.keep_overflow(left.record_id, left.book, left.path, left.value)
             for told in disclosed:
                 tx.disclose(told)
-            for line in document.diary:
-                tx.keep_diary(
-                    line.date,
-                    line.actor,
-                    line.words,
-                    line.about,
-                    as_player=line.as_player,
-                    read_by_all=line.read_by_all,
-                    kind=line.kind,
-                    named=line.named,
-                    named_known_to=line.named_known_to,
-                    source=line.source
-                    and DiarySource(
-                        record_ids=frozenset(line.source.record_ids),
-                        unnamed=line.source.unnamed,
-                        player_knew=line.source.player_knew,
-                        known_to=_ids(line.source.known_to),
-                    ),
-                    activity=line.activity,
-                    undone=line.undone,
-                )
+            for place, line in enumerate(document.diary):
+                tx.keep_entry(_entry_of(line, removals.get(place)))
         seats = saga.seats()
         for player in players:
             seats.add_player(player)

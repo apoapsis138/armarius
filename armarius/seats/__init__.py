@@ -9,6 +9,7 @@ from .seat_view import (
     SeenCharacter,
     SeenEntry,
     SeenRecord,
+    SeenTyped,
     as_read_by,
     as_seen,
     can_name,
@@ -34,6 +35,7 @@ from .viewer import (
     Standing,
     Viewer,
     may_take,
+    typed_acts,
 )
 
 __all__ = [
@@ -49,6 +51,7 @@ __all__ = [
     "SeenCharacter",
     "SeenEntry",
     "SeenRecord",
+    "SeenTyped",
     "Shape",
     "Standing",
     "Viewer",
@@ -71,5 +74,6 @@ __all__ = [
     "seen",
     "seen_diary_of",
     "seen_entries",
+    "typed_acts",
     "with_parens_told",
 ]
