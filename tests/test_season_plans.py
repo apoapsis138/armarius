@@ -388,7 +388,7 @@ def test_a_season_gives_exposure_and_undoing_it_restores_the_saga(
     )
     marcus = (
         "Marcus spent Spring 1220 in Exposure to Magic Theory and Awareness. "
-        "They gained 1 experience in Magic Theory and 1 in Awareness."
+        "They gained 2 experience in all: 1 in Magic Theory and 1 in Awareness."
     )
     hugo = (
         "Hugo had no plan for Spring 1220, and spent it in Exposure to Awareness. "

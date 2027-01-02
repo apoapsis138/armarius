@@ -13,6 +13,7 @@ from conftest import (
     MAY_CAST,
     Falls,
     assert_refused_unchanged,
+    diary_read,
     new_saga,
     writer_on,
 )
@@ -169,7 +170,12 @@ def test_elemental_magic_shares_half_the_source_quality_and_undo_takes_it_back(
         assert gained(path) == {"ignem": 13} | the_same(("aquam", "auram", "terram"), 7)
         with SagaReader.open(path) as saga:
             arts = saga.get(Character, "marcus").record.arts
+            told = diary_read(saga, Viewer("other", "storyguide"))
         assert {each.art: each.xp for each in arts}["terram"] == 7
+        assert (
+            "Marcus spent Spring 1220 in Reading about Ignem. They gained 34 experience "
+            "in all: 13 in Ignem, 7 in Aquam, 7 in Auram and 7 in Terram."
+        ) in [entry.words for entry in told]
         done(writer, UndoAdvance(actor=Desk()))
     with SagaReader.open(path) as saga:
         assert saga.get(Character, "marcus").record == who

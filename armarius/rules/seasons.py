@@ -239,13 +239,21 @@ def gains_label(context: RuleContext, gains: tuple[PlanGain, ...]) -> str:
     Awareness". Empty if it gave nothing."""
     if not gains:
         return ""
-    return joined(
-        [
-            f"{gain.xp}{' experience' if not at else ''} in "
-            f"{subject_label(context, gain.subject)}"
-            for at, gain in enumerate(gains)
-        ]
-    )
+    first, *rest = _each_gain(context, gains)
+    return joined([first.replace(" ", " experience ", 1), *rest])
+
+
+def gains_in_all(context: RuleContext, gains: tuple[PlanGain, ...]) -> str:
+    """As `gains_label`, with what several come to first: "2 experience in all: 1
+    in Magic Theory and 1 in Awareness"."""
+    if len(gains) < 2:
+        return gains_label(context, gains)
+    total = sum(gain.xp for gain in gains)
+    return f"{total} experience in all: {joined(_each_gain(context, gains))}"
+
+
+def _each_gain(context: RuleContext, gains: tuple[PlanGain, ...]) -> list[str]:
+    return [f"{gain.xp} in {subject_label(context, gain.subject)}" for gain in gains]
 
 
 def activity_label(name: ActivityName) -> str:

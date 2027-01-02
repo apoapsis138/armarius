@@ -68,7 +68,7 @@ Someone whose wounds take the whole season never holds it up. If they were away 
 ### When the season ends
 <!-- help: planning-seasons-end -->
 
-Every plan for the season is worked out as it ends, all of them from how the saga stood before any was. The plan then stays as the record of what the character did and gained, and is never worked out again. Undoing the move to the next season puts back every character and every plan.
+Every plan for the season is worked out as it ends, all of them from how the saga stood before any was. The plan then stays as the record of what the character did and gained, and is never worked out again. The Diary says what the season gave them in all, and in each subject. Undoing the move to the next season puts back every character and every plan.
 
 A season can't end while a player's magus or companion has no plan, or has one that they can no longer carry out. [Each of them is listed](help:advance-season-confirm), with what is wrong. What is wrong with a lesson is only said to be that it can't be given as planned, since not everyone may know who teaches it. What is wrong with a book is said in the same way. A lesson that nobody joined is waited for in the same way. Someone who can't do what was planned, and has nothing to do by default, gains nothing that season. A grog, a character no player has, one In Creation, one who has died, one who is Incapacitated and one whose wounds take the whole season never hold it up.
 

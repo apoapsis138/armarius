@@ -27,7 +27,7 @@ from ..rules import (
     activity_label,
     days_hurt_after,
     default_activity,
-    gains_label,
+    gains_in_all,
     has_days,
     has_reached,
     insight_hindrance,
@@ -304,7 +304,7 @@ def _told(
         begins = f"{name} couldn't do what was planned for {now}, and spent it in {did}"
     else:
         begins = f"{name} had no plan for {now}, and spent it in {did}"
-    gained = f"{begins}. They gained {gains_label(context, gains) or 'nothing'}."
+    gained = f"{begins}. They gained {gains_in_all(context, gains) or 'nothing'}."
     return f"{gained} {spending.lost.words}".rstrip()
 
 
