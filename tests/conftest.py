@@ -7,6 +7,7 @@ import re
 import sqlite3
 import sys
 import threading
+import zlib
 from collections.abc import Callable, Iterable, Iterator, Mapping
 from contextlib import closing, contextmanager
 from dataclasses import dataclass, field, replace
@@ -511,24 +512,32 @@ def pytest_addoption(parser):
 
 
 @functools.cache
-def _left_to_others(number: int, count: int) -> frozenset[Path]:
-    """The test files the other shards run, a whole file at a time: screen
-    tests largest first, each to the shard with fewest bytes of them, then the
-    rest round the shards."""
-    files = sorted({*TESTS.rglob("test_*.py"), *TESTS.rglob("*_test.py")})
-    screens = [path for path in files if path.name.startswith("test_gui_")]
-    shards: list[list[Path]] = [[] for _ in range(count)]
-    for path in sorted(screens, key=lambda path: -path.stat().st_size):
-        min(shards, key=lambda shard: sum(p.stat().st_size for p in shard)).append(path)
-    for at, path in enumerate(path for path in files if path not in screens):
-        shards[at % count].append(path)
-    return frozenset(files) - frozenset(shards[number - 1])
+def left_to_others(number: int, count: int) -> frozenset[Path]:
+    """The test files the other shards run, a whole file at a time. The files
+    in `shard_seconds.json` (the seconds each that takes 5 or more, from
+    `pytest --junitxml`) go longest first, each to the shard with the fewest
+    seconds; any other goes by its own name, so adding a file moves no other."""
+    seconds: dict[str, int] = json.loads(
+        (TESTS / "shard_seconds.json").read_text(encoding="utf-8")
+    )
+    loads = [0] * count
+    listed: dict[str, int] = {}
+    for name, took in sorted(seconds.items(), key=lambda item: (-item[1], item[0])):
+        listed[name] = loads.index(min(loads))
+        loads[listed[name]] += took
+
+    def shard_of(path: Path) -> int:
+        name = path.relative_to(TESTS).as_posix()
+        return listed.get(name, zlib.crc32(name.encode()) % count)
+
+    files = {*TESTS.rglob("test_*.py"), *TESTS.rglob("*_test.py")}
+    return frozenset(path for path in files if shard_of(path) != number - 1)
 
 
 def pytest_ignore_collect(collection_path: Path, config: pytest.Config) -> bool | None:
     """Under `--shard`, never import another shard's files."""
     shard = config.getoption("shard")
-    if shard is None or collection_path not in _left_to_others(*shard):
+    if shard is None or collection_path not in left_to_others(*shard):
         return None
     return True
 
