@@ -134,7 +134,9 @@ def _parse_activity(raw: str | None, path: Path) -> Activity | None:
     return cast("Activity | None", raw)
 
 
-def _parse_source(columns: Sequence[Any], path: Path) -> DiarySource | None:
+def _parse_source(
+    columns: tuple[str | None, str | None, int, int], path: Path
+) -> DiarySource | None:
     """What `_SOURCE_COLUMNS` hold. One without its other words is damage, as the
     line would name it to everyone."""
     record_id, unnamed, player_knew, storyguide_knew = columns

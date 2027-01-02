@@ -22,7 +22,7 @@ from ..records import (
     one_line,
 )
 from ..rules.abilities import blank_problem
-from ..seats import readable
+from ..seats import Viewer, readable, reads
 from ..store import SagaReads
 from .command import Change, Command, RecordsRead, Refusal, refuse_unread
 
@@ -121,14 +121,17 @@ class DeleteBook(Command):
 
     def apply(self, change: Change) -> DiaryLine:
         old = _book(change, self.read, self.book_id)
-        had = _holder(change.saga, old.holder_id).name or UNNAMED
-        delete_book(change, old)
-        # Its holder's player knew of it, unless somebody was still writing it. A
-        # player reads no line that names what is gone.
-        unknown = frozenset[str]() if old.points is None else frozenset({old.id})
-        return DiaryLine(
-            f"{had}'s book {old.title} was deleted.", "book", named=unknown
+        holder = _holder(change.saga, old.holder_id)
+        known = old.points is None or (
+            isinstance(holder, Character)
+            and reads(Viewer(holder.owner, "player"), change.saga, old)
         )
+        delete_book(change, old)
+        # A player reads no line that names what is gone, so it is named only if
+        # somebody else was still writing it.
+        unknown = frozenset[str]() if known else frozenset({old.id})
+        words = f"{holder.name or UNNAMED}'s book {old.title} was deleted."
+        return DiaryLine(words, "book", named=unknown)
 
 
 def delete_book(change: Change, book: Book) -> None:

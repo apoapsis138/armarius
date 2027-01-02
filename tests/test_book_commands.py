@@ -309,6 +309,23 @@ def test_a_books_line_is_read_only_by_who_may_read_the_book(
     _apply(seated, _edit(SG_SEAT, HELD, _version(path, "held"), holder_id="hermit"))
     assert _diary(path, ANA) == []
 
+    made = _apply(seated, AddBook(actor=ANA_SEAT, **_said(HELD))).created_id
+    assert made
+    assert _diary(path, ANA) == ["The book On Fire was added. Tytalus has it."]
+    new = _books(path)[made]
+    _apply(seated, _edit(SG_SEAT, new, _version(path, made), holder_id="hermit"))
+    assert _diary(path, ANA) == []
+
+
+def test_a_player_is_told_that_a_book_their_character_was_writing_was_deleted(
+    tmp_path: Path,
+):
+    path = new_saga(tmp_path, HOME, ANAS, replace(DRAFT, author_id="anas"))
+    with writer_on(path) as writer:
+        _apply(writer, _delete(Desk(), "draft"))
+    assert _diary(path, ANA) == ["Tytalus's book Sparks was deleted."]
+    assert _diary(path, BEN) == []
+
 
 def test_nobody_is_told_of_an_author_they_cant_read(seated: SingleWriter, path: Path):
     hidden = {"author": "Hermit"}
