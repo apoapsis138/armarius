@@ -33,7 +33,7 @@ from ..store import SagaReads
 from .command import Change, Command, Desk, RecordsRead, Refusal, refuse_unread
 from .disclosing import Reveal, revealed_by_lesson
 from .lessons import lesson_among, lesson_given, lesson_of, lessons_giving
-from .season_plans import PlanSeason, plans_of
+from .season_plans import PlanSeason, home_place, plans_of
 from .season_work import order_of
 
 #: How a request stands as anyone is shown it: as it is saved, `lapsed` once its
@@ -288,8 +288,8 @@ class AcceptRequest(RequestCommand):
 
     becomes: ClassVar[RequestStatus] = "accepted"
 
-    #: Who is hidden and who would know of them, by their ids, of each name that
-    #: whoever accepts was told it tells.
+    #: The hidden character and the Player who would know of them, by their ids, of
+    #: each name that whoever accepts was told it tells.
     agreed: frozenset[tuple[str, str]] = frozenset()
 
     def done(
@@ -298,9 +298,9 @@ class AcceptRequest(RequestCommand):
         assert request.teacher_id is not None
         season, saga = asked_for(request), change.saga
         _refuse_planned(student, plans_of(saga, request.student_id), season)
-        _, teaches = _lesson(saga, change.catalog, request, student)
+        _, teaches = _lesson(saga, change.catalog, request, student, change.viewer)
         told = revealed_by_accepting(saga, change.catalog, request, change.viewer)
-        if not {(each.hidden.id, each.shared_with.id) for each in told} <= self.agreed:
+        if not {each.told_to for each in told} <= self.agreed:
             raise Refusal(_TELLS_MORE)
         return PlanSeason(
             actor=self.actor,
@@ -325,15 +325,15 @@ def revealed_by_accepting(
     plans, season = plans_of(saga, request.student_id), asked_for(request)
     try:
         _refuse_planned(student, plans, season)
-        joins, teaches = _lesson(saga, catalog, request, student)
+        joins, teaches = _lesson(saga, catalog, request, student, viewer)
     except Refusal:
         return ()
-    if teaches is None:
-        given = lesson_given(saga, joins)
-        lesson = lesson_of(saga, student, given) if given else None
-        if _why_not(request, student, plans, lesson):
-            return ()
-    elif (held := plans_of(saga, teaches.character_id).get(season)) and held.activity:
+    given = teaches or lesson_given(saga, joins)
+    assert given is not None
+    if _why_not(request, student, plans, lesson_of(saga, student, given)):
+        return ()
+    held = plans_of(saga, given.character_id).get(season)
+    if teaches and held and held.activity:
         return ()
     return tuple(
         each
@@ -343,10 +343,15 @@ def revealed_by_accepting(
 
 
 def _lesson(
-    saga: SagaReads, catalog: Catalog, request: TeachingRequest, student: RuleContext
+    saga: SagaReads,
+    catalog: Catalog,
+    request: TeachingRequest,
+    student: RuleContext,
+    viewer: Viewer,
 ) -> tuple[SeasonPlan, SeasonPlan | None]:
-    """The student's plan for what `request` asks, and the teacher's to give it,
-    which is None if they are to give it already. Refusal if they can't."""
+    """The student's plan for what `request` asks, and the teacher's to give it
+    where `viewer` would have it, which is None if they are to give it already.
+    Refusal if they can't."""
     joins = SeasonPlan(
         id="",
         character_id=request.student_id,
@@ -358,8 +363,11 @@ def _lesson(
     if request.teacher_id is None or lesson_given(saga, joins):
         return joins, None
     by = request.teacher_id
-    gives = _given_by(saga, student, _context(saga, catalog, by), request)
-    return joins, replace(joins, character_id=by, activity=gives, teacher_id=None)
+    teacher = _context(saga, catalog, by)
+    gives = _given_by(saga, student, teacher, request)
+    place_id = home_place(viewer, saga, teacher.character)
+    given = replace(joins, character_id=by, activity=gives, place_id=place_id)
+    return joins, replace(given, teacher_id=None)
 
 
 def _context(saga: SagaReads, catalog: Catalog, character_id: str) -> RuleContext:

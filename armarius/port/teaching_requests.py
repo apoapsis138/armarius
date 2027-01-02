@@ -114,7 +114,7 @@ class LessonRequestForm:
             lesson_request_id=stored.record.id,
         )
         if isinstance(command, AcceptRequest):
-            agreed = frozenset((x.hidden.id, x.shared_with.id) for x in reveals)
+            agreed = frozenset(each.told_to for each in reveals)
             command = replace(command, agreed=agreed)
         return FormRequest(
             title=f"{self.answer} a Teaching Request",
@@ -151,7 +151,7 @@ def requests_made(
     saga: SagaReads, viewer: Viewer, viewed: SeenContext
 ) -> tuple[ShownRequest, ...]:
     """Those the character waits on, and those that came to nothing until the season
-    each was for is over, or for one that lapsed until the next one is. The first
+    each was for is over, or for one nobody answered until the next one is. The first
     season comes first. None to anyone who doesn't play or run them."""
     if viewed.standing == "anyone":
         return ()
@@ -171,7 +171,7 @@ def requests_made(
                 subject=to_teach(viewed.rules, each.activity),
             )
             for each in found
-            if (status := status_now(saga, each)) == "lapsed"
+            if (status := status_now(saga, each)) in ("lapsed", "closed")
             or (status in _ANSWERS and order_of(asked_for(each)) >= now)
         )
 

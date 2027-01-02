@@ -213,7 +213,7 @@ A character whose teacher belongs to another player can ask for a lesson in one 
 - **Waiting:** nobody has answered yet. **☞ Your own plan blocks it** means that the student has planned something else for that season, so drop that plan or withdraw the request.
 - **✘ Declined:** the teacher's side said no. It stays until its season is over.
 - **Lapsed:** the season ended with no answer. It stays for one more season.
-- **Closed:** the teacher can't be asked any more, for instance because they died.
+- **Closed:** the teacher can't be asked any more, for instance because they died. It stays for one more season too.
 
 Undoing the end of a season has the requests that lapsed with it wait again. A character can have up to 20 requests waiting.
 

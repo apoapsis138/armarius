@@ -225,6 +225,25 @@ def test_accepting_is_refused_if_it_would_tell_more_than_was_agreed_to(
     sent(writer, again.build({}))
 
 
+def test_accepting_warns_of_one_who_waits_for_the_lesson_where_it_would_be(
+    path: Path, writer: SingleWriter
+):
+    """Their own plan is left from when the lesson was given there before. Agreeing
+    that one player is told isn't agreeing to whoever plays the student since."""
+    change(writer, path, "otto", covenant_id="home")
+    change(writer, path, "veiled", abilities=scores())
+    give(writer, path, "otto", SG)
+    join(writer, path, "veiled", SG)
+    done(writer, planning(path, SG, who="otto", activity=None))
+    asked(writer, of="otto")
+    (row,) = waiting(path, STORYGUIDE)
+    form = request(path, row.acts[0].form, STORYGUIDE)
+    assert "Tytalus" in form.asked().advice
+    change(writer, path, "marcus", owner="ben")
+    assert_refused_unchanged(writer, path, form.build({}), match="of someone hidden")
+    sent(writer, request(path, row.acts[0].form, STORYGUIDE).build({}))
+
+
 def test_nobody_is_warned_of_a_name_that_accepting_would_not_tell(
     path: Path, writer: SingleWriter
 ):
@@ -304,6 +323,10 @@ def test_a_teacher_hidden_since_is_not_named_on_the_sheet_of_who_asked(
     change(writer, path, "otto", known=False, storyguide_id="sg")
     (row,) = made(path)
     assert (row.cells, row.acts) == (("Spring 1220", "—", "Awareness", "Closed"), ())
+    for who, actor in (("marcus", ANA), ("julia", BEN)):
+        done(writer, planning(path, actor, who=who))
+    assert isinstance(advance(writer, path, SG), Applied)
+    assert made(path) == (row,)
     with SagaReader.open(path) as saga:
         (kept,) = saga.find(TeachingRequest)
     assert kept.record.status == "waiting"

@@ -36,6 +36,11 @@ class Reveal:
     def told(self) -> Disclosure:
         return Disclosure(record_id=self.hidden.id, player_id=self.shared_with.owner)
 
+    @property
+    def told_to(self) -> tuple[str, str]:
+        """The same, by the two ids alone."""
+        return self.hidden.id, self.shared_with.owner
+
 
 def revealed_by_lesson(
     saga: SagaReads, plan: SeasonPlan, teaches: SeasonPlan | None = None
