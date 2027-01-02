@@ -19,7 +19,7 @@ from ..commands import (
     RecordsRead,
     opened,
 )
-from ..commands.books import KEEPS_AUTHOR, KEEPS_HOLDER
+from ..commands.books import why_kept
 from ..records import (
     ARTS,
     UNNAMED,
@@ -251,11 +251,18 @@ def _asks(
         if what is None or asking.problem or asking.unmade:
             return None
         by_character = isinstance(holders[holder], Character)
-        if was and was.points is not None and one_line(author) != was.author:
-            asking.wrong(KEEPS_AUTHOR)
-            return None
-        if was and was.points is not None and holder != was.holder_id:
-            asking.wrong(KEEPS_HOLDER)
+        if was and (
+            why := why_kept(
+                was,
+                kind=cast("BookKind", kind),
+                subject=what,
+                level=level,
+                language=language,
+                author=author,
+                holder_id=holder,
+            )
+        ):
+            asking.wrong(why)
             return None
         try:
             return Book(

@@ -25,9 +25,9 @@ from ..seats import readable
 from ..store import SagaReads
 from .command import Change, Command, RecordsRead, Refusal, refuse_unread
 
-KEEPS_AUTHOR: Final = "A book still being written keeps its author."
-KEEPS_HOLDER: Final = "A book still being written stays with whoever has it."
-KEEPS_WORK: Final = (
+_KEEPS_AUTHOR: Final = "A book still being written keeps its author."
+_KEEPS_HOLDER: Final = "A book still being written stays with whoever has it."
+_KEEPS_WORK: Final = (
     "A book still being written keeps its kind, subject, Level and language."
 )
 
@@ -57,17 +57,18 @@ class _SaidBook(Command):
         if old is None or old.holder_id != self.holder_id:
             refuse_too_many(change, holder)
         author = one_line(self.author)
-        if old and old.points is not None and author != old.author:
-            raise Refusal(KEEPS_AUTHOR)
-        if old and old.points is not None:
-            # What is put toward it was counted for these.
-            work = old.kind, old.subject.key, old.level, old.language
-            language = one_line(self.language)
-            if work != (self.kind, self.subject.key, self.level, language):
-                raise Refusal(KEEPS_WORK)
-            # Its maker would go on with one they may no longer know of.
-            if old.holder_id != self.holder_id:
-                raise Refusal(KEEPS_HOLDER)
+        if old and (
+            why := why_kept(
+                old,
+                kind=self.kind,
+                subject=self.subject,
+                level=self.level,
+                language=self.language,
+                author=author,
+                holder_id=self.holder_id,
+            )
+        ):
+            raise Refusal(why)
         try:
             return Book(
                 id=old.id if old else "",
@@ -90,6 +91,30 @@ class _SaidBook(Command):
             )
         except ValueError as error:
             raise Refusal(str(error)) from error
+
+
+def why_kept(
+    old: Book,
+    *,
+    kind: BookKind,
+    subject: PlanSubject,
+    level: int | None,
+    language: str,
+    author: str,
+    holder_id: str,
+) -> str:
+    """Why `old` can't be changed to that while it is unfinished; empty if it
+    can."""
+    if old.points is None:
+        return ""
+    if one_line(author) != old.author:
+        return _KEEPS_AUTHOR
+    # What is put toward it was counted for these.
+    work = old.kind, old.subject.key, old.level, old.language
+    if work != (kind, subject.key, level, one_line(language)):
+        return _KEEPS_WORK
+    # Its maker would go on with one they may no longer know of.
+    return _KEEPS_HOLDER if holder_id != old.holder_id else ""
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
