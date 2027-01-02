@@ -34,7 +34,7 @@ from .waiting import Deliver, later, waited, when_free
 if TYPE_CHECKING:
     from ..port.diary import DiaryAsk, DiaryPage
     from ..port.pages import Page
-    from .diary_list import ReadDiary
+    from .character_sheet import ReadDiary
     from .hosting_session import HostSession
     from .saga_page import SagaPage
     from .source import Source

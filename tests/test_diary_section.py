@@ -188,6 +188,21 @@ def test_each_mark_is_said_once_in_the_list_and_in_full(path: Path):
     ]
 
 
+def test_an_entry_ahead_of_today_says_so_once_removed_too(path: Path):
+    _type(path, ANA, "Will meet Gunnar", date=SagaDate(year=1220, month=3, day=18))
+    (ahead,) = _listed(path, ANA)
+    assert isinstance(_do(path, ANA, ahead.acts[1]), Applied)
+    bare = diary_section([_page(path, ANA)], show_all=False)
+    assert bare.empty == (
+        "Nothing has happened to Hugo yet. Show all lists edits to the sheet, plans, "
+        "and what was Undone or Removed."
+    )
+    (gone,) = _listed(path, ANA, show_all=True)
+    assert gone.details and gone.cells[3] == "Removed"
+    opens = [each.opens for each in gone.details.remarks]
+    assert opens == ["Removed", "Ahead of today"]
+
+
 def test_who_removed_an_entry_is_offered_to_put_it_back(path: Path):
     _type(path, ANA, "Hers")
     (hers,) = _listed(path, SG)
@@ -255,9 +270,12 @@ def test_an_entry_is_added_and_edited_through_its_forms(path: Path):
         ({"words": "  "}, "Entry: "),
         ({"words": "x" * 201}, "An entry has at most 200 letters."),
         ({"longer_text": "x" * 2_001}, "A longer text has at most 2,000 letters."),
+        ({"activity": "Brewing"}, "Activity: choose one."),
     ):
         given: Given = {"date": "1 March 1220", "words": "Said.", **wrong}
         assert request.asked(given).problem.startswith(said)
+    with pytest.raises(ValueError, match="an answer to each"):
+        _do(path, ANA, add, words="Said.", activity="Brewing")
     said = {"words": "Fell ill", "activity": "Adventure", "longer_text": "At sea."}
     assert isinstance(_do(path, ANA, add, **said), Applied)
     (line,) = _listed(path, ANA)

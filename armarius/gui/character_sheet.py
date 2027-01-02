@@ -18,6 +18,8 @@ from PySide6.QtWidgets import QGridLayout, QPushButton, QVBoxLayout, QWidget
 
 from ..artwork import Concept, art_symbol
 from ..port import Act, Entry, PortraitEdits, SectionView, SheetView
+from ..port.diary import DiaryAsk, DiaryPage, asked_by
+from ..port.filters import Narrowing
 from ..records import UNNAMED
 from .acts import table_section, wire_listed_view
 from .cards import edit_button
@@ -39,7 +41,7 @@ from .description_chapter import (
     known_parts,
     secrets_parts,
 )
-from .diary_list import DiaryList, DiaryListing, ReadDiary, diary_shown
+from .diary_list import DiaryList, DiaryListing, diary_shown
 from .health_chapter import HEALTH, health_parts
 from .inventory_chapter import LISTS, inventory_parts
 from .picks import Pick, Picks, Shown, mark_among
@@ -54,11 +56,15 @@ from .style.tokens import HEADING, VALUE, XS, L, M, S
 from .themes import Palette
 from .tradition_chapter import tradition_parts
 from .virtue_cards import virtue_parts
+from .waiting import Deliver
 from .widgets import Codex, Symbol
 from .widgets.inspector import Manner
 from .widgets.layouts import rule
 from .widgets.ledgers import mark_key
 from .xp_table import ability_mark, ability_view
+
+#: Reads a page of a character's Diary; None if it can't be had.
+type ReadDiary = Callable[[DiaryAsk, Deliver[DiaryPage | None]], None]
 
 
 class CharacterSheet(QWidget):
@@ -298,8 +304,12 @@ def _planning(page: CharacterSheet) -> list[QWidget]:
 
 
 def _diary(page: CharacterSheet) -> list[QWidget]:
-    who, left = page.sheet.id, page.diary_left
-    page.diary = DiaryList(who, page.p, page.picks, page.ask, page.read_diary, left)
+    def read(asked: Narrowing, older: int | None, deliver: Deliver[DiaryPage | None]):
+        page.read_diary(asked_by(asked, page.sheet.id, older=older), deliver)
+
+    page.diary = DiaryList(
+        "character_diary", page.p, page.picks, page.ask, read, page.diary_left
+    )
     return [page.diary]
 
 

@@ -15,14 +15,7 @@ from PySide6.QtWidgets import QHBoxLayout, QPushButton, QVBoxLayout, QWidget
 from shiboken6 import isValid
 
 from ..port import Entry, SectionView
-from ..port.diary import (
-    MOST_SEARCHED,
-    DiaryAsk,
-    DiaryPage,
-    asked_by,
-    diary_section,
-    narrowed_by,
-)
+from ..port.diary import MOST_SEARCHED, DiaryPage, diary_section, narrowed_by
 from ..port.filters import Narrowing
 from .acts import Ask, act_button, act_buttons
 from .filter_bar import FilterBar
@@ -38,20 +31,23 @@ from .waiting import Deliver
 from .widgets.inspector import Manner
 from .widgets.layouts import discard
 
-#: Reads a page of a Diary; None if it can't be had.
-type ReadDiary = Callable[[DiaryAsk, Deliver[DiaryPage | None]], None]
+#: Reads a page of whichever Diary is listed, narrowed so and starting from that
+#: `older` of the page before, None for the newest; None if it can't be had.
+type ReadPage = Callable[[Narrowing, int | None, Deliver[DiaryPage | None]], None]
 
 KEY: Final = "Diary"
-_OUT_OF_REACH: Final = "The Diary can't be read while the host is out of reach."
+_UNREAD: Final = "The Diary can't be read from the host now."
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
 class DiaryListing:
     """How the reader left the list while the page stays open."""
 
+    #: What the bar asks for.
     asked: Narrowing = field(default_factory=Narrowing)
-    #: The pages listed, which answered `asked`.
+    #: The pages listed, and what they answered: not yet `asked` while that is read.
     pages: tuple[DiaryPage, ...] = ()
+    answered: Narrowing = field(default_factory=Narrowing)
     #: The key of the entry chosen; empty for none.
     chosen: str = ""
 
@@ -76,19 +72,20 @@ def diary_shown(p: Palette, ask: Ask) -> Shown:
 
 
 class DiaryList(QWidget):
-    """The Diary of `character_id`, as `left` to start with."""
+    """A Diary, and whose it is only `read` knows. Its filters are kept as
+    `kept_as`."""
 
     def __init__(
         self,
-        character_id: str,
+        kept_as: str,
         p: Palette,
         picks: Picks,
         ask: Ask,
-        read: ReadDiary,
+        read: ReadPage,
         left: DiaryListing,
     ) -> None:
         super().__init__()
-        self.character_id, self.p, self.picks, self.ask = character_id, p, picks, ask
+        self.kept_as, self.p, self.picks, self.ask = kept_as, p, picks, ask
         self._read, self._left = read, left
         #: How many times it was asked for: only the newest answer is wanted.
         self._turn = 0
@@ -109,7 +106,8 @@ class DiaryList(QWidget):
         self.older.hide()
         if left.pages:
             self._give_bar(left.pages[0], left.asked)
-        self._fetch(max(len(left.pages), 1))
+        same = self._asked() == left.answered
+        self._fetch(max(len(left.pages), 1) if same else 1)
         if self._said is None:
             self._draw()
 
@@ -124,21 +122,22 @@ class DiaryList(QWidget):
     def _give_bar(self, page: DiaryPage, asked: Narrowing) -> None:
         self.bar = FilterBar(
             SectionView(key=KEY, title=KEY, columns=(), entries=()),
-            "character_diary",
+            self.kept_as,
             self.p,
             partial(self._fetch, 1),
             words=asked.words,
             show_all=asked.show_all,
-            facets=narrowed_by(page),
+            facets=_offered(page, asked),
             search_delay_ms=TYPING_RESTS,
         )
         self.bar.search.setMaxLength(MOST_SEARCHED)
         self._column.insertWidget(1, self.bar)
 
-    # Reading it
-
     def _add_older(self) -> None:
-        self._fetch(len(self._left.pages) + 1, self._left.pages)
+        if self._asked() == self._left.answered:
+            self._fetch(len(self._left.pages) + 1, self._left.pages)
+        else:
+            self._fetch(1)
 
     def _fetch(self, wanted: int, so_far: tuple[DiaryPage, ...] = ()) -> None:
         """Read on from `so_far` until there are `wanted` pages, or no more."""
@@ -151,6 +150,10 @@ class DiaryList(QWidget):
             if page is None:
                 self._lose(asked)
                 return
+            if so_far and page.count != so_far[0].count:
+                # Entries came or went between the two, and they don't meet.
+                self._fetch(wanted)
+                return
             pages = (*so_far, page)
             if page.older and len(pages) < wanted:
                 go_on(pages)
@@ -159,8 +162,7 @@ class DiaryList(QWidget):
 
         def go_on(so_far: tuple[DiaryPage, ...]) -> None:
             older = so_far[-1].older if so_far else None
-            ask = asked_by(asked, self.character_id, older=older)
-            self._read(ask, partial(came, so_far))
+            self._read(asked, older, partial(came, so_far))
 
         go_on(so_far)
 
@@ -171,22 +173,23 @@ class DiaryList(QWidget):
                 # The filters last kept, which the page doesn't answer.
                 self._fetch(1)
                 return
-        left = self._left
-        if self._said is None or (left.asked, left.pages) != (asked, pages):
-            self._left = replace(left, asked=asked, pages=pages)
-            self._draw()
+        left, held = self._left, self._said
+        if held is None or (left.answered, left.pages) != (asked, pages):
+            self._left = replace(left, asked=asked, answered=asked, pages=pages)
+            more = left.answered == asked and pages[: len(left.pages)] == left.pages
+            self._draw(held=held if more else None)
 
     def _lose(self, asked: Narrowing) -> None:
         """Keep what is listed, unless it answers something else."""
-        if self._left.pages and self._left.asked == asked:
+        if self._left.pages and self._left.answered == asked:
             return
-        self._left = replace(self._left, asked=asked, pages=())
-        self._draw(_OUT_OF_REACH)
+        self._left = replace(self._left, asked=asked, answered=asked, pages=())
+        self._draw(_UNREAD)
 
-    # Drawing it
-
-    def _draw(self, instead: str = "") -> None:
-        pages, asked = self._left.pages, self._left.asked
+    def _draw(self, instead: str = "", *, held: SectionView | None = None) -> None:
+        """List the pages, or say something `instead`. Those of `held` are still
+        the first of them, if it is given."""
+        pages, asked = self._left.pages, self._left.answered
         listed = (
             diary_section(pages, show_all=asked.show_all)
             if pages
@@ -202,22 +205,26 @@ class DiaryList(QWidget):
             if pages:
                 self.bar.offer(narrowed_by(pages[0]))
                 self.bar.show_count(pages[0].count, pages[0].total)
-        self._listed = self._put(self._rows(listed), self._listed)
+        self._listed = self._put(self._rows(listed, held), self._listed)
         self.older.setVisible(bool(pages and pages[-1].older))
 
-    def _rows(self, listed: SectionView) -> QWidget:
+    def _rows(self, listed: SectionView, held: SectionView | None) -> QWidget:
         """Its rows, with the one chosen still so: the first if that is gone."""
         picks, keys = self.picks, [entry.key for entry in listed.entries]
         chosen = picks.chosen
         ours = chosen is not None and chosen.section == KEY
         key = chosen.key if chosen and ours else self._left.chosen
         self._left = replace(self._left, chosen="")
+        if held is not None:
+            # By its place, as older lines that read the same take its key.
+            was = [entry.key for entry in held.entries]
+            key = keys[was.index(key)] if key in was else key
         picks.clear_listed(KEY)
         picks.add({Pick(KEY, each.key): each for each in listed.entries})
         if not listed.columns:
             rows: QWidget = dim_line(listed.empty, self.p)
         else:
-            rows = row_table(listed, self.p, picks, self.ask, adds=(), stretch=2)
+            rows = row_table(listed, self.p, picks, self.ask, stretch=2)
         if key and keys:
             picks.choose(KEY, key if key in keys else keys[0], quietly=True)
         elif ours:
@@ -232,3 +239,14 @@ class DiaryList(QWidget):
         if place is not None:
             refocus(self, place)
         return new
+
+
+def _offered(page: DiaryPage, asked: Narrowing) -> dict[str, tuple[str, ...]]:
+    """What the bar offers over `page`, with what is chosen already though no entry
+    has it any more."""
+    return {
+        name: values
+        if (chosen := asked.chosen.get(name)) in (None, *values)
+        else (*values, chosen)
+        for name, values in narrowed_by(page).items()
+    }

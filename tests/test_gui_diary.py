@@ -6,6 +6,7 @@ from __future__ import annotations
 from collections.abc import Callable
 from html import unescape
 from pathlib import Path
+from typing import Any
 
 import pytest
 from conftest import damage_saga, keep_line
@@ -47,6 +48,7 @@ from armarius.gui.form_window import FormWindow
 from armarius.gui.widgets import codex_of
 from armarius.gui.widgets.rows import ENDS_APART
 from armarius.gui.window import MainWindow
+from armarius.port.diary import DiaryAsk
 from armarius.records import SagaDate
 from armarius.store import SagaStore
 
@@ -213,12 +215,18 @@ def test_an_entry_is_typed_edited_removed_and_put_back(
 
         return fill
 
+    def leaves(box: QDialog) -> None:
+        typed(box, "Entry", "Never mind")
+        press(box, "Cancel")
+
+    answers(window, leaves)
+    press_on(_diary(window), "Add")
+    assert not _listed(window)
     titles = answers(window, types("Swore an oath"), types("Swore it twice"))
     press_on(_diary(window), "Add")
     assert wait_until(lambda: _listed(window) == ["Swore an oath"])
-    # Nothing is made by leaving the form.
     row = "Swore an oath"
-    assert menu_of(_diary(window), row) == ["Edit", "Remove"]
+    assert menu_of(_diary(window), row) == ["Edit", "Remove", "---", "Add"]
     click_row(_diary(window), row)
     assert "Written by you" in _told(window)
     press_on(window.page(), "Edit", "Inspector")
@@ -256,7 +264,7 @@ def test_a_row_is_reached_and_its_menu_opened_by_keyboard(
     QTest.keyClick(table, Qt.Key.Key_F10, Qt.KeyboardModifier.ShiftModifier)
     menu = QApplication.activePopupWidget()
     assert isinstance(menu, QMenu)
-    assert [each.text() for each in menu.actions()] == ["Edit", "Remove"]
+    assert [each.text() for each in menu.actions()] == ["Edit", "Remove", "", "Add"]
     answers(window)
     QTest.keyClick(menu, Qt.Key.Key_Down)
     QTest.keyClick(menu, Qt.Key.Key_Down)
@@ -265,12 +273,7 @@ def test_a_row_is_reached_and_its_menu_opened_by_keyboard(
 
 
 def test_older_entries_come_under_those_listed(window: MainWindow, opened: Opens):
-    def write(store: SagaStore) -> None:
-        with store.write() as tx:
-            for number in range(1, 251):
-                keep_line(tx, TODAY, "", f"Entry {number}", {WHO}, kind="day")
-
-    opened(write)
+    opened(_many)
     newest = [f"Entry {number}" for number in range(250, 0, -1)]
     assert _listed(window) == newest[:100]
     click_row(_diary(window), "Entry 250")
@@ -283,6 +286,97 @@ def test_older_entries_come_under_those_listed(window: MainWindow, opened: Opens
     press_on(_diary(window), "Older Entries")
     assert _listed(window) == newest
     assert _diary(window).older.isHidden()
+
+
+def _from_afar(
+    window: MainWindow, monkeypatch: pytest.MonkeyPatch
+) -> list[Callable[[bool], None]]:
+    """Has each page of the Diary come only once asked to here: as read then, or not
+    at all if told False."""
+    source = window.changes.source
+    assert source is not None
+    at_once, waiting = type(source).diary, list[Callable[[bool], None]]()
+
+    def diary(source: Any, ask: DiaryAsk, deliver: Any) -> None:
+        def come(found: bool) -> None:
+            if found:
+                at_once(source, ask, deliver)
+            else:
+                deliver(None)
+
+        waiting.append(come)
+
+    monkeypatch.setattr(type(source), "diary", diary)
+    return waiting
+
+
+def _many(store: SagaStore) -> None:
+    with store.write() as tx:
+        for number in range(1, 251):
+            study = {"activity": "Study"} if number % 2 else {}
+            keep_line(tx, TODAY, "", f"Entry {number}", {WHO}, kind="day", **study)
+
+
+def test_a_page_still_to_come_is_never_mixed_with_what_it_answers(
+    window: MainWindow, opened: Opens, monkeypatch: pytest.MonkeyPatch
+):
+    opened(_many)
+    waiting = _from_afar(window, monkeypatch)
+    odd = [f"Entry {number}" for number in range(249, 0, -2)]
+    _choose(window, "Activity", "Study")
+    press_on(_diary(window), "Older Entries")
+    for come in waiting:
+        come(True)
+    assert _listed(window) == odd[:100] and "125 of 250" in words(_diary(window))
+    waiting.clear()
+    # Drawn again while it waits, and then the host is lost: none of it is odd.
+    _choose(window, "Activity", "")
+    window.redraw_in_place()
+    for come in waiting:
+        come(False)
+    assert not _listed(window)
+    assert "The Diary can't be read from the host now." in words(_diary(window))
+
+
+def test_pages_that_no_longer_meet_are_read_again(
+    window: MainWindow, opened: Opens, monkeypatch: pytest.MonkeyPatch
+):
+    path = opened(_many)
+    waiting = _from_afar(window, monkeypatch)
+    press_on(_diary(window), "Older Entries")
+    damage_saga(path, "DELETE FROM diary WHERE words IN ('Entry 1', 'Entry 2')")
+    while waiting:
+        waiting.pop(0)(True)
+    assert _listed(window) == [f"Entry {number}" for number in range(250, 50, -1)]
+
+
+def test_what_is_chosen_stays_so_as_others_come_or_go(
+    window: MainWindow, opened: Opens
+):
+    def write(store: SagaStore) -> None:
+        with store.write() as tx:
+            keep_line(tx, TODAY, "", "Was hurt.", {WHO}, kind="wound")
+        with store.write() as tx:
+            keep_line(tx, TODAY, "", "Was hurt.", {WHO}, kind="wound")
+            for number in range(99):
+                keep_line(tx, TODAY, "", f"Entry {number}", {WHO}, kind="day")
+
+    opened(write)
+    (table,) = tables(_diary(window))
+    table.selectRow(99)
+    press_on(_diary(window), "Older Entries")
+    (table,) = tables(_diary(window))
+    assert table.model().rowCount() == 101 and table.currentIndex().row() == 99
+
+
+def test_a_filter_stays_chosen_once_nothing_has_it(window: MainWindow, opened: Opens):
+    path = opened(_a_few)
+    _choose(window, "Activity", "Study")
+    damage_saga(path, "UPDATE diary SET undone = 1 WHERE activity = 'Study'")
+    for _ in range(2):
+        window.redraw_in_place()
+        assert _listed(window) == []
+        assert "No entry matches the search and filters." in words(_diary(window))
 
 
 @pytest.mark.parametrize("on_show", [True, False])

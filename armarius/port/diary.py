@@ -223,8 +223,8 @@ def _nothing_listed(page: DiaryPage) -> str:
         )
     if not page.total:
         return (
-            f"Nothing has happened to {page.name} yet. Show all lists the edits to "
-            "the sheet and the plans."
+            f"Nothing has happened to {page.name} yet. Show all lists edits to the "
+            "sheet, plans, and what was Undone or Removed."
         )
     return "No entry matches the search and filters."
 
@@ -267,7 +267,7 @@ def _listed(
             facts=(Fact(label="Activity", value=entry.activity),)
             if entry.activity
             else (),
-            remarks=_remarks(mark, typed, today),
+            remarks=_remarks(entry, today),
             description=entry.words if brief else entry.longer_text,
             titles=brief.titles if brief else (),
             note=_written(typed),
@@ -276,17 +276,19 @@ def _listed(
     )
 
 
-def _remarks(
-    mark: str, typed: SeenTyped | None, today: SagaDate | None
-) -> tuple[Remark, ...]:
-    if mark == _REMOVED and typed is not None:
-        return (Remark(mark="✘", opens=mark, words=f" by {typed.removed_by}."),)
-    if mark == _UNDONE:
-        return (Remark(mark="✘", opens=mark, words=" when the season was taken back."),)
-    if mark == _AHEAD and today is not None:
+def _remarks(entry: SeenEntry, today: SagaDate | None) -> tuple[Remark, ...]:
+    """All that there is to beware of, where a list marks the first alone."""
+    told: list[Remark] = []
+    if entry.typed is not None and entry.removed:
+        words = f" by {entry.typed.removed_by}."
+        told.append(Remark(mark="✘", opens=_REMOVED, words=words))
+    if entry.undone:
+        words = " when the season was taken back."
+        told.append(Remark(mark="✘", opens=_UNDONE, words=words))
+    if today is not None and entry.date > today:
         words = f": the saga is at {day_in_words(today)}."
-        return (Remark(mark="☞", opens=mark, words=words),)
-    return ()
+        told.append(Remark(mark="☞", opens=_AHEAD, words=words))
+    return tuple(told)
 
 
 def _written(typed: SeenTyped | None) -> str:
