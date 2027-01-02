@@ -52,7 +52,15 @@ from armarius.commands import (
 from armarius.port import SectionView, character_sheet
 from armarius.port.care_form import EditCareForm
 from armarius.port.known_names import ForgetNameForm
-from armarius.records import TROUPE, Character, Disclosure, Medic, SeasonPlan
+from armarius.records import (
+    TROUPE,
+    Character,
+    Disclosure,
+    MagicalAid,
+    Medic,
+    SagaDate,
+    SeasonPlan,
+)
 from armarius.remote.protocol import (
     ForgetNameMsg,
     build_command,
@@ -268,6 +276,22 @@ def test_a_players_diary_says_nothing_of_a_medic_they_dont_know_of(
     before = read_by(PLAYER)
     done(writer, of_mine)
     assert read_by(PLAYER) == [*before, changed]
+    # Nor does a storyguide's, which they see the outcome of.
+    tend(writer, path, chirurgeon=Medic(character_id="isolde"))
+    done(writer, forget(path))
+    before = read_by(PLAYER)
+    tend(writer, path, chirurgeon=Medic(character_id="otto"))
+    assert read_by(PLAYER) == [*before, changed]
+    # What else a change did is told without the medic.
+    tend(writer, path, chirurgeon=Medic(character_id="isolde"))
+    done(writer, forget(path))
+    before, all_before = read_by(PLAYER), read_by(STORYGUIDE)
+    day = SagaDate(year=1220, month=7, day=1)
+    aid = MagicalAid(name="A charm", bonus=2, first_day=day, last_day=day)
+    tend(writer, path, chirurgeon=None, aid=aid)
+    aided = "Marcus has magical aid to recover: A charm, +2."
+    assert read_by(PLAYER) == [*before, aided]
+    assert sorted(read_by(STORYGUIDE)) == sorted([*all_before, aided, changed])
 
 
 def _chirurgeon(path: Path) -> Medic | None:

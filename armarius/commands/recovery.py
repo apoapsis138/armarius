@@ -203,10 +203,10 @@ class SetMedics(Command):
         )
         aid = character.magical_aid if self.aid == "keep" else self.aid
         aids = aid != character.magical_aid or self.restart_interval
-        told: list[str] = []
+        tends = f"Who tends {_name(after)}'s wounds was changed."
         before = character.chirurgeon, character.physician
-        if (after.chirurgeon, after.physician) != before or not aids:
-            told.append(f"Who tends {_name(after)}'s wounds was changed.")
+        changed = (after.chirurgeon, after.physician) != before
+        aided = ""
         if aids:
             try:
                 after = _aided(
@@ -214,14 +214,19 @@ class SetMedics(Command):
                 )
             except ValueError as error:
                 raise Refusal(str(error)) from error
-            told.append(_aid_said(after, self.restart_interval))
+            aided = _aid_said(after, self.restart_interval)
         change.write.put(after)
         causes: tuple[WoundCause, ...] = ("injury", "disease")
         for cause in causes:
             medic = medic_for(after, cause)
             reveal(change, revealed_by_medic(change.saga, character, medic, cause))
         unknown = _unknown_to_player(change, character, after)
-        return DiaryLine(" ".join(told), "wound", named=unknown)
+        if not aided:
+            return DiaryLine(tends, "wound", named=unknown)
+        if unknown:
+            change.for_storyguide.append(tends)
+        words = f"{tends} {aided}" if changed and not unknown else aided
+        return DiaryLine(words, "wound")
 
     def _medic(
         self,
@@ -420,23 +425,27 @@ def _knows(change: Change, medic: Medic) -> bool:
 def _unknown_to_player(
     change: Change, before: Character, after: Character
 ) -> frozenset[str]:
-    """The medics a change was made to whom the patient's player doesn't know of,
-    so that its Diary line isn't for them. Not one whoever asked can't read, as
-    the line missing would tell a player that somebody was there."""
+    """The medics a change was made to, if the patient's player is shown the same
+    after it as before, so that its Diary line isn't for them. None if they are
+    shown any of it, as the line missing would tell them that somebody was there."""
     player = Viewer(before.owner, "player")
-    slots = (
-        (before.chirurgeon, after.chirurgeon),
-        (before.physician, after.physician),
-    )
+
+    def shown(medic: Medic | None) -> Medic | None:
+        if medic is None or medic.character_id is None:
+            return medic
+        named = can_name(player, change.saga, medic.character_id)
+        return medic if named else None
+
+    was = before.chirurgeon, before.physician
+    now = after.chirurgeon, after.physician
+    if [shown(each) for each in was] != [shown(each) for each in now]:
+        return frozenset()
     return frozenset(
         medic.character_id
-        for was, now in slots
-        if was != now
-        for medic in (was, now)
-        if medic is not None
-        and medic.character_id is not None
-        and _knows(change, medic)
-        and not can_name(player, change.saga, medic.character_id)
+        for pair in zip(was, now, strict=True)
+        if pair[0] != pair[1]
+        for medic in pair
+        if medic is not None and medic.character_id is not None
     )
 
 
