@@ -117,14 +117,14 @@ def is_theirs(context: RuleContext, stage: CreationStage) -> bool:
     return is_open_to(context, stage) and not replacement_of(context, stage)
 
 
-def _begins_at(context: RuleContext, stage: CreationStage) -> int | None:
+def begins_at(context: RuleContext, stage: CreationStage) -> int | None:
     """The age the stage begins at; None for one no age is given for, or while
     theirs isn't known."""
     apprenticed = context.character.apprenticed_at
     if before := _stage(context, stage.follows):
         return None if apprenticed is None else apprenticed + before.years
     if during := _stage(context, stage.during):
-        return _begins_at(context, during)
+        return begins_at(context, during)
     if stage.years:
         return apprenticed
     return stage.after_age if stage.yearly_xp else None
@@ -137,7 +137,7 @@ def start_ages(context: RuleContext) -> frozenset[int]:
         begins
         for stage in context.catalog.creation_stages
         if is_theirs(context, stage)
-        and (begins := _begins_at(context, stage)) is not None
+        and (begins := begins_at(context, stage)) is not None
     )
 
 
@@ -145,7 +145,7 @@ def is_by_seasons(context: RuleContext, stage: CreationStage) -> bool:
     """Whether the whole of the stage is planned season by season, and so gives no
     points to spend."""
     start = context.character.seasons_start_age
-    begins = _begins_at(context, stage)
+    begins = begins_at(context, stage)
     return start is not None and begins is not None and begins >= start
 
 
@@ -156,7 +156,7 @@ def step_at(context: RuleContext, at_age: int) -> CreationStage | None:
         for stage in context.catalog.creation_stages
         if stage.during is None
         and is_open_to(context, stage)
-        and (begins := _begins_at(context, stage)) is not None
+        and (begins := begins_at(context, stage)) is not None
         and begins <= at_age
         and (not stage.years or at_age < begins + stage.years)
     ]

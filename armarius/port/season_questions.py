@@ -13,7 +13,15 @@ from typing import Final
 
 from ..calendarium import SeasonYear
 from ..catalog import Ability, Citation, StudySource
-from ..commands import OpenBook, PlanSeason, RecordsRead, Refusal, books_had, opened
+from ..commands import (
+    OpenBook,
+    PlanSeason,
+    RecordsRead,
+    Refusal,
+    SourcesBefore,
+    books_had,
+    opened,
+)
 from ..commands.season_work import when
 from ..records import (
     ARTS,
@@ -30,6 +38,8 @@ from ..records import (
     Covenant,
     PlanSubject,
     SeasonPlan,
+    TypedBook,
+    TypedTeacher,
     is_same_activity,
     is_whole_number,
 )
@@ -81,6 +91,8 @@ class Planner:
     #: What there is to join and who could teach them; None for what they do by
     #: default, which is never a lesson.
     lessons: Lessons | None = None
+    #: What they had to learn from before play; None for a season in play.
+    before: SourcesBefore | None = None
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -100,6 +112,9 @@ class Began:
     #: Where they spent it, and the Source Quality their storyguide gave it.
     place_id: str | None = None
     source_quality: int | None = None
+    #: The teacher or the book that isn't in the saga, for a season before play.
+    typed_teacher: TypedTeacher | None = None
+    typed_book: TypedBook | None = None
     #: The plans being changed, whatever they are of: that season's, and those of
     #: its run if they change too. Empty for a season with nothing planned.
     changes: tuple[SeasonPlan, ...] = ()
@@ -183,6 +198,9 @@ class Doing:
     knows_source: bool = True
     #: Whom they join; None for somebody they are with already.
     teacher_id: str | None = None
+    #: The teacher or the book that isn't in the saga, for a season before play.
+    typed_teacher: TypedTeacher | None = None
+    typed_book: TypedBook | None = None
     #: Whether it may be planned until done, which for a teacher or a Place that
     #: not everyone knows of would tell how long they go on.
     may_last: bool = True
@@ -535,7 +553,7 @@ def _reading(saga: SagaReads, planner: Planner, began: Began) -> Asks:
             doing = kept
         elif picked in shelf.books:
             book = shelf.books[picked]
-            learnt = _learnt_from(asking, book.book, was)
+            learnt = learnt_from(asking, book.book, was)
             activity = Activity(name="reading", subjects=(learnt,)) if learnt else None
             doing = Doing(activity=activity, book=book)
         else:
@@ -549,7 +567,7 @@ def _reading(saga: SagaReads, planner: Planner, began: Began) -> Asks:
     return asks
 
 
-def _learnt_from(asking: Asking, book: Book, was: str) -> PlanSubject | None:
+def learnt_from(asking: Asking, book: Book, was: str) -> PlanSubject | None:
     """What they are to learn from it: what it is about, unless they can't read
     it and learn of something else for that."""
     instead = {
@@ -662,12 +680,15 @@ def which_subject(
 
 
 def learnable(
-    context: RuleContext, began: tuple[PlanSubject, ...]
+    context: RuleContext,
+    began: tuple[PlanSubject, ...],
+    *,
+    taught: bool = False,
 ) -> dict[str, PlanSubject]:
-    """All they could put a season's experience into, by what it is picked by:
-    what they know first, then the Arts, then any other Ability open to them.
-    What they `began` with is among them even if it isn't open any more, so that
-    the form can say why."""
+    """All they could put a season's experience into, `taught` by somebody or not,
+    by what it is picked by: what they know first, then the Arts, then any other
+    Ability open to them. What they `began` with is among them even if it isn't
+    open any more, so that the form can say why."""
     who = context.character
     known = [
         PlanSubject(ability_id=each.id, detail=each.detail)
@@ -681,20 +702,21 @@ def learnable(
         for each in context.catalog.entries.values()
         if isinstance(each, Ability)
     ]
-    abilities = [each for each in (*known, *more) if is_open(context, each)]
-    return {subject_key(each): each for each in (*began, *abilities, *arts)}
+    open_to = (each for each in (*known, *more) if is_open(context, each, taught))
+    return {subject_key(each): each for each in (*began, *open_to, *arts)}
 
 
-def is_open(context: RuleContext, subject: PlanSubject) -> bool:
-    """Whether they may learn it with no teacher. One whose kind is still to be
-    said counts as open, since only some kinds may be closed."""
+def is_open(context: RuleContext, subject: PlanSubject, taught: bool = False) -> bool:
+    """Whether they may learn it, from a teacher if `taught`. One whose kind is
+    still to be said counts as open, since only some kinds may be closed."""
     ability = context.catalog.get(subject.ability_id or "")
     if not isinstance(ability, Ability):
         return False
     if not ability_access(context, ability, "in_play", subject.detail or None).allowed:
         return False
-    is_unsaid = ability.has_blank and not subject.detail
-    return is_unsaid or not untaught_closer(context, ability, subject.detail)
+    if taught or (ability.has_blank and not subject.detail):
+        return True
+    return not untaught_closer(context, ability, subject.detail)
 
 
 def subjects_listed(

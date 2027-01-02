@@ -31,6 +31,7 @@ from armarius.catalog import load_definitive_edition
 from armarius.commands import (
     Actor,
     Applied,
+    Delete,
     Desk,
     FinishCreation,
     PlanSeasonBefore,
@@ -54,12 +55,20 @@ from armarius.records import (
     PlanSubject,
     Record,
     SeasonPlan,
+    TakenEntry,
     TypedBook,
     TypedTeacher,
 )
-from armarius.rules import NO_AURA, RuleContext, broken_seasons
+from armarius.rules import (
+    NO_AURA,
+    RuleContext,
+    broken_seasons,
+    creation_ability_cap,
+    experience_left,
+)
 from armarius.store import SagaReader
 
+CATALOG = load_definitive_edition()
 ANA = Seat("ana")
 BEA = Seat("bea")
 LATER_LIFE = "stage_later_life"
@@ -137,6 +146,10 @@ def _do(writer: SingleWriter, command: Any) -> None:
 
 def _xp(path: Path, ability: str) -> int:
     return sum(each.xp for each in _held(path)[0].abilities if each.id == ability)
+
+
+def _context(who: Character) -> RuleContext:
+    return RuleContext(saga=INFO, character=who, aura=NO_AURA, catalog=CATALOG)
 
 
 def _gained(plan: SeasonPlan) -> tuple[PlanGain, ...]:
@@ -511,3 +524,63 @@ def test_a_typed_teacher_of_teaching_has_one_score_in_it(tmp_path: Path) -> None
         assert isinstance(_finish(writer, path), Applied)
         (told,) = (each for each in _held(path)[1] if each.typed_teacher)
         assert [each.xp for each in told.gains] == [5 + 6 + 3 + 6]
+
+
+def test_a_season_whose_teacher_is_gone_names_nobody(tmp_path: Path) -> None:
+    who = Character(
+        id="ch",
+        name="Jocosa",
+        type="companion",
+        play_state="In Creation",
+        year_of_birth=1214,
+        seasons_start_age=5,
+    )
+    wat = Character(
+        id="wat", name="Wat", known=True, abilities=(AbilityXp(id="ab_brawl", xp=75),)
+    )
+    subject = PlanSubject(ability_id="ab_brawl")
+    plan = SeasonPlan(
+        id="plan",
+        character_id="ch",
+        year=1219,
+        season="Spring",
+        activity=Activity(name="trained", subjects=(subject,)),
+        teacher_id="wat",
+    )
+    path = new_saga(tmp_path, who, wat, plan)
+    with SagaReader.open(path) as saga:
+        assert not broken_seasons(replay(saga, _context(who)))
+        version = saga.get(Character, "wat").version
+    with writer_on(path) as writer:
+        gone = Delete(
+            actor=Desk(), read=RecordsRead({"wat": version}), character_id="wat"
+        )
+        assert isinstance(writer.submit(gone).result(10), Applied)
+    with SagaReader.open(path) as saga:
+        (broken,) = broken_seasons(replay(saga, _context(who)))
+    assert broken.words and "Wat" not in broken.words
+
+
+def test_a_step_planned_by_seasons_gives_no_experience_to_spend() -> None:
+    """Later Life's 15 a year are the seasons' own then. What Educated gives to
+    spend stays beside them, and no age limits an Ability (DE pp. 49 and 55)."""
+    who = Character(
+        id="ch",
+        name="Jocosa",
+        type="companion",
+        year_of_birth=1200,
+        virtues_and_flaws=(TakenEntry(id="vf_educated"),),
+    )
+    later = CATALOG.budget("stage_later_life")
+    educated = CATALOG.budget("vf_educated")
+    assert later and educated
+    budgets = (later, educated)
+
+    def given_from(start: int | None) -> tuple[int, int, bool]:
+        context = _context(replace(who, seasons_start_age=start))
+        cap = creation_ability_cap(context, "ab_brawl")
+        stage, gift = (experience_left(context, each).total for each in budgets)
+        return stage, gift, cap is not None
+
+    assert given_from(None) == (15 * 15, 50, True)
+    assert given_from(5) == (0, 50, False)

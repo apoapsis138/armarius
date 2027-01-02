@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from collections.abc import Callable, Mapping, Sequence
+from typing import Final
 
 from PySide6.QtCore import QEvent, QObject, QRectF, Qt
 from PySide6.QtGui import QColor, QKeyEvent, QMouseEvent, QPainter, QPaintEvent, QPen
@@ -13,6 +14,11 @@ from ..themes import Palette
 
 #: A read-only switch's tooltip: what it stands at, and who changes it.
 READ_ONLY_SWITCH = "{}: only the storyguide changes it."
+
+#: The stops of a switch that is only on or off, and their tones.
+ON: Final = "On"
+OFF: Final = "Off"
+ON_OFF_TONES: Final[Mapping[str, str]] = {OFF: "label", ON: "text-success"}
 
 
 class StateSwitch(QWidget):

@@ -1,10 +1,16 @@
 """The Planning chapter and its forms at the port: what a sheet shows of a
-character's seasons, what Plan Season asks, and what its answers change
-(DE p. 376)."""
+character's seasons, what Plan Season asks, and what its answers change, in play
+and before it.
+
+Books cited:
+- Seasons: Ars Magica Fifth Edition: Definitive Edition, p. 376
+- Training, Teaching and Reading: the same, pp. 377-380
+- Creation season by season: the same, p. 55
+"""
 
 from __future__ import annotations
 
-from collections.abc import Iterator
+from collections.abc import Iterator, Mapping
 from dataclasses import replace
 from pathlib import Path
 from typing import Any, Literal
@@ -24,8 +30,26 @@ from season_kit import SPRING, STUDY, THEORY, planning, plans
 from armarius import rules
 from armarius.calendarium import SeasonYear
 from armarius.catalog import load_definitive_edition
-from armarius.commands import Applied, Desk, SeasonRuling, SingleWriter
-from armarius.port import Act, Asked, SectionView, SheetView, character_sheet
+from armarius.commands import (
+    Applied,
+    Desk,
+    Put,
+    RecordsRead,
+    SeasonRuling,
+    Seat,
+    SingleWriter,
+)
+from armarius.port import (
+    Act,
+    Asked,
+    Entry,
+    SectionView,
+    SheetView,
+    StepSeasons,
+    StepView,
+    character_sheet,
+    character_worksheet,
+)
 from armarius.port.forms import (
     OUT_OF_DATE,
     ActForm,
@@ -34,6 +58,7 @@ from armarius.port.forms import (
     PreparedForm,
     prepare_next,
 )
+from armarius.port.plan_before import PlanBeforeForm, SeasonBySeasonForm
 from armarius.port.plan_season import (
     DefaultPlanForm,
     DropSeasonForm,
@@ -46,6 +71,7 @@ from armarius.records import (
     Aura,
     Character,
     Covenant,
+    CreationSpend,
     Place,
     PlanGain,
     PlanSubject,
@@ -58,6 +84,7 @@ from armarius.store import SagaReader
 CATALOG = load_definitive_edition()
 ANA = Viewer(id="ana", role="player")
 BEN = Viewer(id="ben", role="player")
+BEA = Viewer(id="bea", role="storyguide")
 SUMMER, AUTUMN = SeasonYear("Summer", 1220), SeasonYear("Autumn", 1220)
 SPRING_AFTER = SeasonYear("Spring", 1221)
 AWARENESS = PlanSubject(ability_id="ab_awareness")
@@ -554,3 +581,243 @@ def test_nobody_plans_for_the_dead_or_for_one_being_made(tmp_path: Path):
         assert [s.key for s in sheet.sections if s.key in keys] == shown
         assert _asked(path, _plan(who=who)) is None
         assert _asked(path, DefaultPlanForm(character_id=who)) is None
+
+
+JOCOSA = Character(
+    id="ch",
+    name="Jocosa",
+    owner="ana",
+    storyguide_id="bea",
+    type="companion",
+    play_state="In Creation",
+    year_of_birth=1210,
+    abilities=(AbilityXp(id="ab_brawl", xp=15),),
+    creation_ledger=(
+        CreationSpend(
+            budget="stage_later_life", buys="abilities", target="ab_brawl", amount=15
+        ),
+    ),
+)
+#: Known to her storyguide alone.
+SECRET = Character(
+    id="secret",
+    name="The Veiled One",
+    storyguide_id="bea",
+    play_state="In Play",
+    abilities=(AbilityXp(id="ab_brawl", xp=75),),
+)
+ODO = Character(
+    id="smith",
+    name="Odo",
+    known=True,
+    storyguide_id="bea",
+    play_state="In Play",
+    abilities=(AbilityXp(id="ab_brawl", xp=75),),
+)
+ON = SeasonBySeasonForm(character_id="ch", start_age=5)
+OFF = SeasonBySeasonForm(character_id="ch", start_age=None)
+FIRST = PlanBeforeForm(character_id="ch", season=SeasonYear("Spring", 1215))
+#: Training from someone typed in.
+WAT = {
+    "activity": "trained",
+    "teacher": "(typed)",
+    "teacher_name": "Old Wat, miller",
+    "teacher_score": 5,
+    "about:(typed)": "ab_brawl",
+}
+
+
+@pytest.fixture(name="early")
+def early_fixture(tmp_path: Path) -> Path:
+    return new_saga(tmp_path, JOCOSA, SECRET, ODO)
+
+
+@pytest.fixture(name="maker")
+def maker_fixture(early: Path) -> Iterator[SingleWriter]:
+    with writer_on(early) as single:
+        single.admit("ana", "player")
+        single.admit("bea", "storyguide")
+        yield single
+
+
+def _hers(early: Path, form: ActForm, viewer: Viewer = ANA) -> Any:
+    with SagaReader.open(early) as saga:
+        return form.request(saga, viewer, CATALOG)
+
+
+def _agree(
+    maker: SingleWriter,
+    early: Path,
+    form: ActForm,
+    given: Mapping[str, Answer] | None = None,
+    viewer: Viewer = ANA,
+) -> None:
+    """Agree to just what is asked, as the window does."""
+    request = _hers(early, form, viewer)
+    asked = request.asked(given or {})
+    assert not asked.problem, asked.problem
+    answers = {each.key: each.now for each in asked.questions}
+    result = maker.submit(request.command(answers)).result(10)
+    assert isinstance(result, Applied), result
+
+
+def _later_life(early: Path, viewer: Viewer = ANA) -> StepView:
+    with SagaReader.open(early) as saga:
+        sheet = character_worksheet(saga, viewer, "ch", CATALOG)
+    assert sheet
+    return next(each for each in sheet.steps if each.key == "stage_later_life")
+
+
+def _seasons(early: Path, viewer: Viewer = ANA) -> StepSeasons:
+    made = _later_life(early, viewer).seasons
+    assert made
+    return made
+
+
+def _row(early: Path, key: str, viewer: Viewer = ANA) -> Entry:
+    listed = _seasons(early, viewer).listed
+    assert listed
+    return next(each for each in listed.entries if each.key == key)
+
+
+def _asks(asked: Asked) -> list[str]:
+    return [each.label for each in asked.questions]
+
+
+def _forms(acts: tuple[Act, ...]) -> dict[str, ActForm]:
+    return {act.label: act.form for act in acts}
+
+
+def test_the_switch_asks_only_where_something_is_lost(maker: SingleWriter, early: Path):
+    before = _later_life(early)
+    assert before.table and before.meters and before.seasons
+    assert not before.seasons.is_on
+    assert before.seasons.switch.form == ON
+    assert before.seasons.cited == "DE p. 55"
+
+    request = _hers(early, ON)
+    assert (request.title, request.confirm) == ("Plan season by season?", "Replace")
+    assert request.asked({}).says == (
+        "Jocosa has 15 experience spent in Later Life. Planning season by season "
+        "replaces it.\nLater stages will also be calculated season by season.\n"
+        "This can't be undone."
+    )
+    _agree(maker, early, ON)
+    step = _later_life(early)
+    assert step.seasons and step.seasons.is_on and step.seasons.switch.form == OFF
+    assert not step.table and not step.meters and not step.facts
+    assert step.seasons.span == "Age 5 in Spring 1215 to Spring 1220: 20 seasons."
+    # Nothing is planned and nothing spent, so nothing is asked either way.
+    assert _hers(early, OFF).asked({}).is_silent
+    _agree(maker, early, OFF)
+    assert _hers(early, ON).asked({}).is_silent
+    _agree(maker, early, ON)
+
+    _agree(maker, early, FIRST, WAT | {"times": 2})
+    request = _hers(early, OFF)
+    assert (request.title, request.confirm) == ("Drop the planned seasons?", "Drop")
+    assert request.asked({}).says == (
+        "Jocosa has 2 seasons planned. Going back to experience by stage drops them."
+        "\nThis can't be undone."
+    )
+    _agree(maker, early, OFF)
+    with SagaReader.open(early) as saga:
+        assert not saga.season_plans(character_id="ch")
+
+
+def test_each_season_is_listed_under_its_year(maker: SingleWriter, early: Path):
+    _agree(maker, early, ON)
+    _agree(maker, early, FIRST, WAT)
+    spring, year = _row(early, "Spring 1215"), _row(early, "1215")
+    assert spring.cells == (
+        "Spring",
+        "",
+        "Trained: Old Wat, miller (typed)",
+        "Brawl",
+        "8",
+    )
+    assert spring.group == year.key and not year.group
+    assert year.cells[:3] == ("1215", "5", "Trained x1, Exposure x3")
+    assert [*_forms(spring.acts)] == ["Edit", "Drop"]
+    summer = _row(early, "Summer 1215")
+    assert summer.cells[2] == "Exposure (default)"
+    assert [*_forms(summer.acts)] == ["Edit"]
+
+    drop = _forms(spring.acts)["Drop"]
+    request = _hers(early, drop)
+    assert (request.title, request.confirm) == ("Drop Spring 1215?", "Drop")
+    assert request.asked({}).says == (
+        "Training in Brawl won't be planned for Spring 1215 any more."
+    )
+    _agree(maker, early, drop)
+    # With no Ability there is nothing to be exposed to.
+    assert _row(early, "Spring 1215").cells[2:] == ("Nothing", "", "-")
+
+
+def test_what_isnt_in_the_saga_is_typed(maker: SingleWriter, early: Path):
+    _agree(maker, early, ON)
+    book = {
+        "activity": "reading",
+        "book": "(typed)",
+        "book_title": "Ars Minor",
+        "about:(typed)": "ab_artes_liberales",
+    }
+    asked = _hers(early, FIRST).asked(book)
+    assert asked.problem == "Reading Artes Liberales needs a language at 4."
+    about = ["Activity", "Book", "Title", "Kind", "Quality", "Ability"]
+    assert _asks(asked) == [*about, "Seasons in a row"]
+    assert "Level" in _asks(_hers(early, FIRST).asked(book | {"book_kind": "summa"}))
+
+    taught = _hers(early, FIRST).asked(WAT | {"activity": "taught"})
+    assert {"Communication", "Teaching"} <= {*_asks(taught)}
+    assert not {"Communication", "Teaching"} & {*_asks(_hers(early, FIRST).asked(WAT))}
+
+
+def test_a_hidden_teacher_is_offered_to_nobody_and_told_to_no_player(
+    maker: SingleWriter, early: Path
+):
+    """The storyguide reads the Veiled One, but plans what her player would."""
+    _agree(maker, early, ON)
+    for viewer in (ANA, BEA):
+        asked = _hers(early, FIRST, viewer).asked({"activity": "trained"})
+        (who,) = [each for each in asked.questions if each.key == "teacher"]
+        assert [each.label for each in who.choices] == [
+            "Not in this saga: type below",
+            "Odo",
+        ]
+    learns = {"activity": "trained", "teacher": "smith", "about:smith": "ab_brawl"}
+    _agree(maker, early, FIRST, learns)
+    assert _row(early, "Spring 1215").cells[2:] == ("Trained: Odo", "Brawl", "8")
+
+    with SagaReader.open(early) as saga:
+        held = saga.get(Character, "smith")
+    hides = Put(
+        actor=Seat("bea"),
+        read=RecordsRead({"smith": held.version}),
+        record=replace(held.record, known=False),
+        words="Odo was hidden.",
+    )
+    assert isinstance(maker.submit(hides).result(10), Applied)
+    hers, theirs = (_row(early, "Spring 1215", viewer) for viewer in (ANA, BEA))
+    assert hers.is_broken and _row(early, "1215").is_broken
+    assert hers.cells[2:] == ("Trained", "Brawl", "-")
+    assert theirs.cells[2] == "Trained: Odo"
+    assert "Odo" not in repr(_later_life(early))
+    assert [each.mark for each in _later_life(early).checks].count("✘") == 1
+    assert _later_life(early).mark == "✘"
+
+
+def test_only_a_storyguide_rules_on_a_season_before_play(
+    maker: SingleWriter, early: Path
+):
+    """She owes two seasons of work a year, so a third to herself is ruled on."""
+    _agree(maker, early, ON)
+    away = WAT | {"times": 4}
+    refused = _hers(early, FIRST).asked(away)
+    assert refused.problem and "Allow too few seasons of work" not in _asks(refused)
+    asks = _hers(early, FIRST, BEA)
+    asked = asks.asked(away)
+    assert asked.problem == refused.problem
+    assert _asks(asked)[-1] == "Allow too few seasons of work"
+    _agree(maker, early, FIRST, away | {"excused": True}, BEA)
+    assert _row(early, "1215").cells[2] == "Trained x4"

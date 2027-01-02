@@ -12,11 +12,17 @@ from gui_kit import (
     answers,
     app_fixture,  # noqa: F401
     click_rail,
+    click_row,
+    menu_of,
+    pick_in_menu,
+    picks_in_a_list,
     press,
     press_on,
     saga,
     sagas_fixture,  # noqa: F401
+    typed,
     window_fixture,  # noqa: F401
+    words,
 )
 from PySide6.QtCore import QPoint, QPointF, Qt, QTimer
 from PySide6.QtGui import QContextMenuEvent
@@ -46,7 +52,9 @@ from armarius.commands import (
 from armarius.gui.form_window import FormWindow
 from armarius.gui.notice import Notice
 from armarius.gui.step_abilities import AbilitiesTable
+from armarius.gui.step_seasons import SeasonsTree
 from armarius.gui.widgets import scroll_area_of
+from armarius.gui.widgets.switches import StateSwitch
 from armarius.gui.window import MainWindow
 from armarius.gui.worksheet import WorksheetPage
 from armarius.records import (
@@ -586,3 +594,73 @@ def test_the_wheel_over_a_box_scrolls_the_page_and_changes_nothing(
     _wheel(box)
     assert page.verticalScrollBar().value() > 0
     assert box.value() == 5 and not box.hasFocus()
+
+
+def _years(window: MainWindow) -> SeasonsTree:
+    tree = _step(window).findChild(SeasonsTree)
+    assert tree is not None
+    return tree
+
+
+def _open_years(window: MainWindow) -> list[str]:
+    tree = _years(window)
+    top = [tree.model().index(row, 0) for row in range(tree.model().rowCount())]
+    return [year.data() for year in top if tree.isExpanded(year)]
+
+
+def _flip(window: MainWindow) -> None:
+    (switch,) = _step(window).findChildren(StateSwitch)
+    assert switch.isEnabled()
+    QTest.mouseClick(switch, Qt.MouseButton.LeftButton)
+    QApplication.processEvents()
+
+
+def test_a_step_is_switched_to_seasons_and_each_is_edited_and_dropped(
+    window: MainWindow, sagas: Path
+):
+    """Later Life is then planned a season at a time (DE p. 55)."""
+    path = _sheet_of(window, sagas)
+    window.open_worksheet("ch-nova")
+    click_rail(_worksheet(window).codex, "Later Life")
+    assert _table(window)
+    replaces = answers(window, lambda box: press(_form(box), "Replace"))
+    _flip(window)
+    assert replaces == ["Plan season by season?"]
+    assert _saved(path).seasons_start_age == 5
+    step = _step(window)
+    assert not step.findChildren(AbilitiesTable)
+    assert "Age 5 in Spring 1205 to Spring 1220: 60 seasons." in words(step)
+    assert _open_years(window) == []
+
+    click_row(step, "1205")
+    QTest.keyClick(_years(window), Qt.Key.Key_Right)
+    assert _open_years(window) == ["1205"]
+    assert menu_of(step, "Spring") == ["Edit…"]
+
+    def trains(box: QDialog) -> None:
+        form = _form(box)
+        picks_in_a_list(window, box, "Activity", "Trained")
+        typed(form, "Teacher's name", "Old Wat")
+        picks_in_a_list(window, box, "Ability", "Brawl")
+        press(form, "Save")
+
+    edits = answers(window, trains)
+    click_row(step, "Spring")
+    press_on(step, "Edit")
+    assert edits == ["Plan Season"]
+    assert _open_years(window) == ["1205"]
+    step = _step(window)
+    assert "Trained: Old Wat (typed)" in words(step)
+    assert menu_of(step, "Spring") == ["Edit…", "Drop"]
+    drops = answers(window, lambda box: press(_form(box), "Drop"))
+    pick_in_menu(step, "Spring", "Drop")
+    assert drops == ["Drop Spring 1205?"]
+    assert "Trained: Old Wat (typed)" not in words(_step(window))
+
+    _flip(window)
+    assert _saved(path).seasons_start_age is None and _table(window)
+
+
+def _form(box: QDialog) -> FormWindow:
+    assert isinstance(box, FormWindow)
+    return box

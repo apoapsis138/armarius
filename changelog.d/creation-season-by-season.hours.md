@@ -1,0 +1,1 @@
+**Season by season creation for companions and grogs.** Switch it on at a step of the Creation Worksheet to plan each season before play, and change any of them later. Learn from teachers and books in the saga, or type in ones that aren't. Moving the character to In Play keeps every season on their Planning chapter (DE p. 55).

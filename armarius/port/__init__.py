@@ -164,6 +164,7 @@ from .stage_years import (
     lab_seasons_command,
 )
 from .starting_spells import AddSpellsForm, DeleteSpellForm
+from .step_seasons import StepSeasons
 from .tradition_form import AddTraditionForm, EditTraditionForm, WriteTraditionForm
 from .views import SECTIONS, character_sheet
 from .worksheet import (
@@ -316,6 +317,7 @@ __all__ = [
     "SmallMonth",
     "SourceView",
     "StateLabel",
+    "StepSeasons",
     "StepView",
     "Summary",
     "SwitchSourceForm",

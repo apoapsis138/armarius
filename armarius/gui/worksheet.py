@@ -58,6 +58,7 @@ from .sheet_parts import TextBlock
 from .step_abilities import AbilitiesTable
 from .step_edits import TableActions
 from .step_lab_years import LabYearsSection, lab_entries, lab_section_key
+from .step_seasons import season_parts
 from .step_spells import spells_part
 from .step_years import (
     YearStrip,
@@ -98,6 +99,8 @@ class WorksheetPage(QWidget):
         entries: dict[Pick, Entry] = {}
         shown: dict[str, Shown] = {}
         self._tables: dict[str, XpRows] = {}
+        #: The years whose seasons are open.
+        self.opened: set[str] = set()
         for step in sheet.steps:
             fact_section = f"fact:{step.key}"
             for fact in step.facts:
@@ -109,7 +112,7 @@ class WorksheetPage(QWidget):
                         citation=fact.citation,
                         details=fact.details,
                     )
-            for listed in (*step.sections, *step.spells):
+            for listed in step.lists:
                 shown[listed.key] = Shown(manner=Manner(bold=True))
                 for entry in listed.entries:
                     entries[Pick(listed.key, entry.key)] = entry
@@ -131,12 +134,10 @@ class WorksheetPage(QWidget):
                 )
         self._has_bars = window_height >= BARS_FROM
         self.picks = Picks(self.codex, entries, shown)
-        if (
-            isinstance(before, WorksheetPage)
-            and before.sheet.id == sheet.id
-            and (chosen := before.picks.chosen) is not None
-        ):
-            self.picks.choose(*chosen, quietly=True)
+        if isinstance(before, WorksheetPage) and before.sheet.id == sheet.id:
+            self.opened = before.opened
+            if before.picks.chosen is not None:
+                self.picks.choose(*before.picks.chosen, quietly=True)
         for step in sheet.steps:
             self.codex.add(
                 step.title, step_mark(step.mark, p), partial(self._step, step)
@@ -192,8 +193,11 @@ class WorksheetPage(QWidget):
             step = self.sheet.steps[old]
             if step.table is not None:
                 table.detach()
-                tables = (each.key for each in (*step.sections, *step.spells))
-                for listed in (step.key, arts_key(step.key), *tables):
+                for listed in (
+                    step.key,
+                    arts_key(step.key),
+                    *(s.key for s in step.lists),
+                ):
                     self.picks.clear_listed(listed)
                 self._tables[step.table.stage_id] = step.table.initial_rows()
                 self.codex.rebuild_later(old, partial(self._step, step))
@@ -272,7 +276,7 @@ class WorksheetPage(QWidget):
         # Empty, it would leave a gap over the table.
         points = (
             BudgetView(p, self.picks.chooser(f"fact:{step.key}"))
-            if strip is None or step.facts or step.phrases
+            if step.facts or step.phrases or not (strip or step.seasons)
             else None
         )
 
@@ -323,6 +327,13 @@ class WorksheetPage(QWidget):
                     section("Arts", p, table.arts),
                     section("Abilities", p, table, buttons=for_rows),
                 ]
+        lived: list[QWidget] = []
+        if (seasons := step.seasons) is not None:
+            shown = season_parts(
+                step.key, seasons, p, self.picks, self.ask, self.opened
+            )
+            parts, lived = [*shown.top, *parts, *shown.table], shown.apart
+            buttons += shown.buttons
         head = [strip] if strip is not None else parts
         heading = section(step.title, p, *head, buttons=buttons)
         lab_parts = (
@@ -337,6 +348,7 @@ class WorksheetPage(QWidget):
         area = scrolling_page(
             p,
             *(parts if strip is not None else [heading]),
+            *lived,
             *(
                 table_section(
                     each,

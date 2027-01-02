@@ -19,13 +19,11 @@ from .plain_text import set_plain_tooltip
 from .style.pieces import serif, set_ink, text
 from .style.tokens import LABEL, VALUE, L, S
 from .themes import Palette
-from .widgets.switches import StateSwitch
+from .widgets.switches import OFF, ON, ON_OFF_TONES, StateSwitch
 
 #: How many a sheet has room for.
 MOST = 3
 QUICK_HINT = "Up to three Quick toggles show on the card."
-_ON, _OFF = "On", "Off"
-_TONES = {_OFF: "label", _ON: "text-success"}
 
 
 class QuickTick(QCheckBox):
@@ -55,7 +53,7 @@ class ToggleSwitch(QWidget):
         self.p, self.name = p, name
         #: Its tick in the form, which goes in a column of its own.
         self.quick: QuickTick | None = None
-        self.switch = StateSwitch([_OFF, _ON], state, _TONES, p, on_pick)
+        self.switch = StateSwitch([OFF, ON], state, ON_OFF_TONES, p, on_pick)
         set_plain_tooltip(self.switch, "")
         self.word = text(state, p["foreground"], serif(VALUE))
         self.switch.beside(self.word)
@@ -88,12 +86,12 @@ def switch_field(question: Question, said: Said, p: Palette) -> Field:
 
     def pick(state: str) -> None:
         toggle.stand(state)
-        said(state == _ON)
+        said(state == ON)
 
     def show(now: Question) -> None:
-        toggle.stand(_ON if now.now else _OFF, now.fixed)
+        toggle.stand(ON if now.now else OFF, now.fixed)
 
-    toggle = ToggleSwitch(question.of, _OFF, p, pick)
+    toggle = ToggleSwitch(question.of, OFF, p, pick)
     toggle.quick = QuickTick(question.quick, question.of)
     return Field(toggle, show)
 

@@ -106,6 +106,10 @@ OFFERED: Final[Mapping[ActivityName, Offered]] = {
     **LESSONS_OFFERED,
     **BOOKS_OFFERED,
 }
+#: Those somebody may do by default.
+DEFAULTS_OFFERED: Final[Mapping[ActivityName, Offered]] = {
+    name: each for name, each in OFFERED.items() if each.usual
+}
 
 RULING: Final = "Storyguide's Ruling"
 _ONCE, _SEVERAL, _UNTIL, _REST = "once", "several", "until", "rest"
@@ -214,7 +218,7 @@ class PlanSeasonForm:
             was = starts.activity if starts else None
             if was and was.name not in OFFERED:
                 was = None
-            began = _began(was, starts, changing if held and held.activity else ())
+            began = began_from(was, starts, changing if held and held.activity else ())
             # A lesson was where its teacher was, which anything else isn't.
             stays, starts = (
                 None if each and _has_no_place(each) else each
@@ -223,7 +227,7 @@ class PlanSeasonForm:
             places, place = _places(saga, viewer, catalog, found, starts, stays)
             lessons = read_lessons(saga, viewer, self.character_id, catalog)
             plans_it = Planner(viewer=viewer, found=found, lessons=lessons)
-            asks = _asks(saga, plans_it, began)
+            asks = asks_of(saga, plans_it, began, OFFERED)
         planning = _Planning(
             found=found,
             plans=plans,
@@ -240,16 +244,10 @@ class PlanSeasonForm:
             asks=asks,
         )
 
-        def build(answers: Mapping[str, Answer]) -> PlanSeason:
-            command = planning.worked_out(answers)[1]
-            if command is None:
-                raise ValueError("Something is still to be answered.")
-            return command
-
         return FormRequest(
             title=f"{self.title}: {called(found.seen)}",
             asks=lambda given: planning.worked_out(given)[0],
-            build=build,
+            build=lambda given: answered(planning.worked_out(given)[1]),
             confirm="Save",
         )
 
@@ -262,7 +260,14 @@ def _from(now: SeasonYear) -> list[SeasonYear]:
     return seasons
 
 
-def _began(
+def answered[C](command: C | None) -> C:
+    """What a form's answers ask for, once every one of them is given."""
+    if command is None:
+        raise ValueError("Something is still to be answered.")
+    return command
+
+
+def began_from(
     was: Activity | None, starts: SeasonPlan | None, changes: tuple[SeasonPlan, ...]
 ) -> Began:
     """What each question begins with: what `was` done in the plan it `starts` from,
@@ -279,22 +284,27 @@ def _began(
         source_ids=starts.source_ids,
         place_id=starts.place_id,
         source_quality=starts.source_quality,
+        typed_teacher=starts.typed_teacher,
+        typed_book=starts.typed_book,
         changes=changes,
     )
 
 
-def _asks(
-    saga: SagaReads, planner: Planner, began: Began, *, by_default: bool = False
+def asks_of(
+    saga: SagaReads,
+    planner: Planner,
+    began: Began,
+    offered: Mapping[ActivityName, Offered],
 ) -> Mapping[ActivityName, Asks]:
-    """What each activity asks, or each there is `by_default`, the one they
-    `began` with starting from that."""
+    """What each activity `offered` asks, the one they `began` with starting from
+    that."""
     was = began.activity.name if began.activity else None
     other = Began(changes=began.changes)
-    return {
-        name: each.reads(saga, planner, began if was == name else other)
-        for name, each in OFFERED.items()
-        if each.usual or not by_default
-    }
+    with saga.snapshot():
+        return {
+            name: each.reads(saga, planner, began if was == name else other)
+            for name, each in offered.items()
+        }
 
 
 def _places(
@@ -309,18 +319,22 @@ def _places(
     from: where it `was` spent, or where it is saved if none is said. One they
     don't know of is as if none was said."""
     with saga.snapshot():
-        known = {
-            each.place.record.id: with_aura(each)
-            for each in auras_today(saga, catalog, viewer).values()
-        }
+        named = places_known(saga, viewer, catalog)
         saved = held.place_id if held else None
         if held is None:
             saved = home_place(viewer, saga, found.character)
-    named = dict(sorted(known.items(), key=lambda each: each[1].casefold()))
     for place_id in (was.place_id if was else None, saved):
-        if place_id in known:
+        if place_id in named:
             return named, str(place_id)
     return {_UNSAID: "Not said", **named}, _UNSAID
+
+
+def places_known(saga: SagaReads, viewer: Viewer, catalog: Catalog) -> dict[str, str]:
+    """Each Place `viewer` knows of, by id, said with its aura."""
+    with saga.snapshot():
+        auras = auras_today(saga, catalog, viewer).values()
+    known = {each.place.record.id: with_aura(each) for each in auras}
+    return dict(sorted(known.items(), key=lambda each: each[1].casefold()))
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -471,18 +485,8 @@ class _Planning:
         lost = time_lost(context.character, season, days)
         if season_hindrance(context, activity, lost):
             return None
-        stop = next(iter(stopped(context, activity, lost)), None)
-        if stop is None:
-            return None
-        name, most = subject_label(context, stop.subject), stop.line.amount
         before = context.limit_lifted
-        allowed = asking.yes("lifted", f"Allow {name} above {most}", "", before)
-        cite = context.catalog.cite(stop.line.citation)
-        note = (
-            f"{'☞' if allowed else '✘'} {name} stops at {most} ({stop.by}, {cite}). "
-            f"Allow more {stop.unless}."
-        )
-        asking.questions[-1] = replace(asking.questions[-1], note=note)
+        allowed = ask_to_lift(asking, context, activity, lost)
         # Left as it was, it would be for none of the seasons a new run adds.
         return None if allowed and before and command.later else allowed
 
@@ -697,6 +701,29 @@ WORK_OWED: Final = "Work owed"
 _COUNTED: Final = ("no", "one", "two", "three", "four")
 
 
+def ask_to_lift(
+    asking: Asking,
+    context: RuleContext,
+    activity: Activity,
+    lost: TimeLost = NO_TIME_LOST,
+) -> bool | None:
+    """Ask whether the one in `context` passes the score the season would stop them
+    at, starting from whether they do there; None if it stops them at none."""
+    stop = next(iter(stopped(context, activity, lost)), None)
+    if stop is None:
+        return None
+    name, most = subject_label(context, stop.subject), stop.line.amount
+    asked = f"Allow {name} above {most}"
+    allowed = asking.yes("lifted", asked, "", context.limit_lifted)
+    cite = context.catalog.cite(stop.line.citation)
+    note = (
+        f"{'☞' if allowed else '✘'} {name} stops at {most} ({stop.by}, {cite}). "
+        f"Allow more {stop.unless}."
+    )
+    asking.questions[-1] = replace(asking.questions[-1], note=note)
+    return allowed
+
+
 def _value(season: SeasonYear) -> str:
     return f"{season.year} {season.season}"
 
@@ -728,14 +755,11 @@ def pick_activity(
     plans: tuple[SeasonPlan, ...],
     now: str,
     *extra: Entry,
-    by_default: bool = False,
+    offered: Mapping[ActivityName, Offered] = OFFERED,
 ) -> ActivityName | None:
-    """Ask for what to spend a season at, from `extra` and then all there is, or
-    only what may be done `by_default`, the ones they last did first. It starts
-    from `now`, or else from the first of all."""
-    offered: list[ActivityName] = [
-        name for name, each in OFFERED.items() if each.usual or not by_default
-    ]
+    """Ask for what to spend a season at, from `extra` and then all `offered`, the
+    ones they last did first. It starts from `now`, or else from the first of
+    all."""
     last = dict.fromkeys(
         str(each.activity.name) for each in reversed(plans) if each.activity
     )
@@ -746,7 +770,10 @@ def pick_activity(
         columns=("Activity", "Kind"),
         entries=(
             *extra,
-            *(_activity(asking.context.catalog, each, recent) for each in offered),
+            *(
+                _activity(asking.context.catalog, name, each.about, recent)
+                for name, each in offered.items()
+            ),
         ),
         groups=(
             Group(key="recent", title="Recent"),
@@ -758,7 +785,7 @@ def pick_activity(
             key="activity",
             label="Activity",
             kind="pick",
-            now=now or offered[0],
+            now=now or next(iter(offered)),
             listing=listed,
             opens="Choose an Activity",
         )
@@ -766,7 +793,9 @@ def pick_activity(
     return next((each for each in offered if each == picked), None)
 
 
-def _activity(catalog: Catalog, name: ActivityName, recent: list[str]) -> Entry:
+def _activity(
+    catalog: Catalog, name: ActivityName, about: str, recent: list[str]
+) -> Entry:
     sort, label = SORTS[name], activity_label(name)
     kind, source = SEASON_KINDS[sort.kind], catalog.cite(sort.citation)
     return Entry(
@@ -779,7 +808,7 @@ def _activity(catalog: Catalog, name: ActivityName, recent: list[str]) -> Entry:
         details=Summary(
             title=label,
             facts=(Fact(label="Kind", value=kind), Fact(label="Source", value=source)),
-            description=OFFERED[name].about,
+            description=about,
         ),
     )
 
@@ -956,7 +985,8 @@ class DefaultPlanForm:
             own, who = found.character.default_plan, self.character_id
             read_of_them = RecordsRead({who: found.read.versions[who]})
             plans_it = Planner(viewer=viewer, found=found)
-            asks = _asks(saga, plans_it, Began(activity=own), by_default=True)
+            began = Began(activity=own)
+            asks = asks_of(saga, plans_it, began, DEFAULTS_OFFERED)
         context = found.context
         now_on = season_of(context.saga.date)
         unset = replace(context, character=replace(found.character, default_plan=None))
@@ -964,7 +994,8 @@ class DefaultPlanForm:
         def worked_out(given: Mapping[str, Answer]) -> tuple[Asked, Activity | None]:
             asking = Asking(context, given)
             now = own.name if own else BY_RULE
-            name = pick_activity(asking, plans, now, BY_RULE_ENTRY, by_default=True)
+            offered = DEFAULTS_OFFERED
+            name = pick_activity(asking, plans, now, BY_RULE_ENTRY, offered=offered)
             activity = asks[name](asking, now_on).activity if name else None
             shown = activity if name else default_activity(unset)
             if activity and (stops := season_hindrance(context, activity)):
