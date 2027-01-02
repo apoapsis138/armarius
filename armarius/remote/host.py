@@ -53,6 +53,7 @@ from ..commands import (
     CreateFromTemplate,
     DaysAway,
     NeedsConfirmation,
+    PlanPath,
     PlanSeason,
     PlanSeasonBefore,
     Refused,
@@ -180,6 +181,7 @@ _CREATES = (
     AddPlace,
     PlanSeason,
     PlanSeasonBefore,
+    PlanPath,
     DaysAway,
     AskForLesson,
 )

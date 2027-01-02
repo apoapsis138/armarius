@@ -258,7 +258,15 @@ PLAYED = replace(
     secrets=(Secret(id="s-1", title="Diabolist", text="One.\n\nTwo."),),
     personality_traits=(BRAVE,),
     reputations=(FAMED,),
-    goals=(Goal(id="go-1", words="Master Creo", shared=True),),
+    goals=(
+        Goal(
+            id="go-1",
+            words="Master Creo",
+            shared=True,
+            subject=PlanSubject(art="creo"),
+            target_score=30,
+        ),
+    ),
 )
 ON_FIRE = Book(
     id="b-1",

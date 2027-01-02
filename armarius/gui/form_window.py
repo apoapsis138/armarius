@@ -37,7 +37,7 @@ from ..port import (
 from . import cautions, eval_seam, form_answers, form_fields, form_lines, form_table
 from .choices import PickerButton
 from .form_blocks import field_for
-from .form_fields import Field, FormRow, Said
+from .form_fields import Field, FormRow
 from .listed_field import Asks, ListedField
 from .markup_html import marked
 from .style.frame import CLOSE
@@ -122,6 +122,7 @@ class FormWindow[Built = Command, Done = Applied](Window):
             confirming=confirming,
             settle=self._settle,
             answer=self._answered,
+            change=partial(self._ask_one, "Change"),
         )
         self.says, self.warns, self.error, self._foot, self._scrolls = made
         self._add_buttons(confirming=confirming)
@@ -320,31 +321,14 @@ class FormWindow[Built = Command, Done = Applied](Window):
                 self._foot.put_over(listed.also)
             field = Field(listed, listed.show_question)
         else:
-            field = self._opening(question, said)
+            field = self._opening(question)
         row = self._rows[key] = form_fields.make_row(question, field, self.p)
         return row
 
-    def _opening(self, question: Question, said: Said) -> Field:
+    def _opening(self, question: Question) -> Field:
         """A blank with what was picked or ticked in a long list, which opens
         it."""
-        button, key = PickerButton(), question.key
-
-        def only(asked: Asked) -> Asked:
-            return Asked(questions=tuple(q for q in asked.questions if q.key == key))
-
-        def choose() -> None:
-            cur = next((q for q in self._asked.questions if q.key == key), question)
-            cur = replace(cur, now=self._draft[key]) if key in self._draft else cur
-            part = eval_seam.Part[Answer](
-                title=question.opens,
-                now=Asked(questions=(cur,)),
-                narrow=only,
-                build=lambda answers: answers[key],
-                confirm="Choose",
-            )
-            if (picked := self._ask_part(part)) is not None:
-                said(picked)
-
+        button = PickerButton()
         cached: tuple[object, dict[str, str]] = (None, {})
 
         def show(now: Question) -> None:
@@ -357,8 +341,20 @@ class FormWindow[Built = Command, Done = Applied](Window):
                 cached = (entries, {e.key: e.alone or e.cells[0] for e in entries})
             button.setText(cached[1].get(str(now.now), now.example))
 
-        button.clicked.connect(choose)
+        button.clicked.connect(lambda: self._ask_one("Choose", question.key))
         return Field(button, show)
+
+    def _ask_one(self, confirm: str, key: str) -> None:
+        """Ask that question in a box of its own, as it stands by now."""
+        found = (each for each in self._asked.questions if each.key == key)
+        if (now := next(found, None)) is None:
+            return
+        # A draft may be of what an answer after it has taken off the list.
+        if now.fits(drafted := self._draft.get(key, now.now)):
+            now = replace(now, now=drafted)
+        picked = self._ask_part(eval_seam.part_of(now, confirm))
+        if picked is not None:
+            self._answered(key, picked)
 
     def _tick(
         self,

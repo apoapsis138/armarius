@@ -24,13 +24,16 @@ def _still_answered[Built](
     form: FormRequest[Built], given: Mapping[str, Answer]
 ) -> dict[str, Answer]:
     """Those of the answers `given` to questions `form` still asks, iterated
-    to a fixed point so dropping an invalid parent also drops its dependents."""
+    to a fixed point so dropping an invalid parent also drops its dependents. A pick
+    is kept whole or not at all: one that `form` makes for them isn't their answer."""
     kept = dict(given)
     while True:
         next_kept = {
             each.key: each.now
             for each in form.asked(kept).questions
-            if each.key in kept and not each.unmade
+            if each.key in kept
+            and not each.unmade
+            and (each.kind != "pick" or each.now == kept[each.key])
         }
         if next_kept == kept:
             return kept

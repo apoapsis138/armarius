@@ -7,9 +7,10 @@ from collections.abc import Mapping
 from dataclasses import dataclass, replace
 from typing import Final
 
-from ..calendarium import SeasonYear
+from ..calendarium import SeasonYear, season_of
 from ..catalog import Catalog
-from ..commands import LacksPlan, in_their_season, lacking_plans, season_aura
+from ..commands import LacksPlan, lacking_plans
+from ..commands.foresight import as_planned
 from ..commands.season_work import known_home, season_problem, when
 from ..records import (
     UNNAMED,
@@ -179,10 +180,12 @@ def read_plans(saga: SagaReads, viewer: Viewer, viewed: SeenContext) -> PlansRea
 def _around(
     saga: SagaReads, viewer: Viewer, context: RuleContext, plan: SeasonPlan
 ) -> RuleContext:
-    there = in_their_season(saga, context, plan)
-    if plan.activity is None or not plan.activity.studies_vis:
+    there = as_planned(saga, viewer, context, plan)
+    if plan.activity is None or when(plan) == season_of(context.saga.date):
         return there
-    return replace(there, aura=season_aura(plan.place_id, saga, viewer))
+    # More pawns than they need now are for what they are to learn first. Were too
+    # many said to be so, it could tell a player of an aura they can't read.
+    return replace(there, most_pawns=plan.activity.pawns_of_vis)
 
 
 def seasons_planned(read: PlansRead) -> frozenset[SeasonYear]:

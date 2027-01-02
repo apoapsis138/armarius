@@ -106,6 +106,7 @@ from .sources import (
     SwitchSource,
     SwitchTradition,
 )
+from .study_path import PlanPath
 from .switches import (
     ApplySagaSettings,
     EditSaga,
@@ -214,6 +215,7 @@ def _may_act_for(
     | GiveGear
     | GiveRawVis
     | LatestRoll
+    | PlanPath
     | PlanSeason
     | PlanSeasonBefore
     | PutBackDiaryEntry
@@ -329,6 +331,16 @@ def _may_plan_before(viewer: Viewer, asked: PlanSeasonBefore, saga: SagaReads) -
     if asked.ruling is not None:
         return _runs_the_character(viewer, asked, saga)
     return _may_act_for(viewer, asked, saga)
+
+
+def _may_plan_path(viewer: Viewer, asked: PlanPath, saga: SagaReads) -> bool:
+    """Whoever may plan each season of it, or ask for its lesson, alone."""
+    return _may_act_for(viewer, asked, saga) and all(
+        _may_plan_season(viewer, each, saga)
+        if isinstance(each, PlanSeason)
+        else _may_act_for(viewer, each, saga)
+        for each in asked.parts
+    )
 
 
 def _runs_the_character(
@@ -576,6 +588,7 @@ PERMISSIONS: Mapping[type[SagaCommand], Rule] = {
     PlanSeason: _may_plan_season,
     PlanSeasonBefore: _may_plan_before,
     SetSeasonsStartAge: _may_act_for,
+    PlanPath: _may_plan_path,
     SetDefaultPlan: _runs_the_character,
     AddCalendarEntry: _may_add_for_storyguides,
     EditCalendarEntry: _runs_the_entry,

@@ -10,7 +10,7 @@ from typing import cast
 from PySide6.QtCore import QObject, QTimer
 
 from ..commands import NeedsConfirmation, Refused, store_error_refusal
-from ..port import Asked, FormRequest, Given, Ticked
+from ..port import Answer, Asked, FormRequest, Given, Question, Ticked
 from ..seats import DESKTOP
 from ..store import StoreError
 from . import motion
@@ -236,6 +236,20 @@ class Part[Built]:
         now = self.now or self.narrow(asked)
         sub = ev.scoped(given, now, self.narrow, self.spread) if ev else None
         return request, sub
+
+
+def part_of(question: Question, confirm: str) -> Part[Answer]:
+    """That one question of a form, whose box starts from it as it stands."""
+    key = question.key
+    return Part(
+        title=question.opens,
+        now=Asked(questions=(question,)),
+        narrow=lambda asked: Asked(
+            questions=tuple(each for each in asked.questions if each.key == key)
+        ),
+        build=lambda answers: answers[key],
+        confirm=confirm,
+    )
 
 
 def is_over(ev: FormEvaluator | None) -> bool:

@@ -195,6 +195,14 @@ from .raw_vis import (
 )
 from .reading import OpenBook, books_had, opened
 from .recovery import OverdidIt, RecoveryRoll, SetMagicalAid, SetMedics
+from .request_status import (
+    ShownStatus,
+    asked_for,
+    lesson_asked_for,
+    may_ask,
+    status_between,
+    status_now,
+)
 from .reserves import StopDrawingOnReserves
 from .rolling import LatestRoll, WithCharacter
 from .season_plans import DaysAway, PlanSeason, SeasonRuling, SetDefaultPlan, Went
@@ -214,6 +222,7 @@ from .sources import (
     UsedSource,
     untaken,
 )
+from .study_path import PlanPath
 from .switches import (
     SAGA_DESCRIPTION_LIMIT,
     SAGA_NAME_LIMIT,
@@ -240,14 +249,8 @@ from .teaching_requests import (
     AcceptRequest,
     AskForLesson,
     DeclineRequest,
-    ShownStatus,
     WithdrawRequest,
-    asked_for,
-    lesson_asked_for,
-    may_ask,
     revealed_by_accepting,
-    status_between,
-    status_now,
 )
 from .templates import CreateAndTake, CreateFromTemplate
 from .tradition_drafts import (
@@ -410,6 +413,7 @@ __all__ = [
     "OverdidIt",
     "OwnCondition",
     "Parens",
+    "PlanPath",
     "PlanSeason",
     "PlanSeasonBefore",
     "Put",

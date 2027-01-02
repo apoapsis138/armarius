@@ -1,0 +1,1 @@
+**Study Path.** Press **Plan** on a character's Goal to see the seasons that would reach it, each at the best book, lesson, practice or vis they have. Change any season, then save them all as plans. Teachers somebody else plays are sent a request.

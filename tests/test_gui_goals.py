@@ -17,6 +17,8 @@ from gui_kit import (
     click_row,
     menu_of,
     open_chapter,
+    pick,
+    pick_in_menu,
     picks_in_a_list,
     press,
     press_on,
@@ -37,8 +39,11 @@ from PySide6.QtWidgets import (
     QDialog,
     QMenu,
     QPushButton,
+    QTableView,
     QWidget,
 )
+from season_kit import plans
+from test_study_path import AIM, MADE, SUMMA, TRACT, a_path
 
 from armarius.gui.form_window import FormWindow
 from armarius.gui.widgets import codex_of
@@ -137,6 +142,7 @@ def test_goals_are_added_edited_and_removed_from_the_description_chapter(
     assert menu_of(_shown(window), "Find my sister") == [
         "Edit",
         "Remove",
+        "Plan",
         "---",
         "Add Goal",
     ]
@@ -186,6 +192,112 @@ def test_the_delete_key_asks_before_it_removes_a_goal(window: MainWindow, sagas:
     assert _goals(path) == () and "Goals (0)" in words(_shown(window))
 
 
+@pytest.fixture(name="planned")
+def planned_fixture(window: MainWindow, sagas: Path) -> Path:
+    """Marcus's sheet, with something to learn Creo from."""
+    goals = (replace(AIM, target_year=1230), SISTER)
+    path = a_path(sagas, SUMMA, TRACT, raw_vis=(MADE,), goals=goals)
+    window.open_saga(path)
+    window.open_character("marcus")
+    open_chapter(window, "Description")
+    return path
+
+
+def _seasons(box: QDialog) -> tuple[QTableView, list[list[str]]]:
+    (view,) = tables(box)
+    assert isinstance(view, QTableView)
+    model, across = view.model(), range(view.model().columnCount() - 1)
+    lines = range(model.rowCount())
+    return view, [[str(model.index(at, x).data()) for x in across] for at in lines]
+
+
+@pytest.mark.shows("page/character | plan_goal (More action)")
+@pytest.mark.shows("dialog/study-path")
+def test_a_goal_is_planned_toward_and_its_seasons_changed_before_they_are_saved(
+    window: MainWindow, planned: Path
+):
+    def change(box: QDialog) -> None:
+        assert isinstance(box, FormWindow)
+        assert "The seasons after it are worked out again." in words(box)
+        pick(box, "Source", "reading tract")
+        press(box, "Change")
+
+    def path(box: QDialog) -> None:
+        assert isinstance(box, FormWindow)
+        said = words(box)
+        aim = "Creo, from 10 (55 xp) to 15 (120 xp) by the end of 1230."
+        short = "✘ Not reachable by then: these 6 seasons reach 14 (114 xp)."
+        title = said.index("Seasons to Plan (6)")
+        assert said.index(aim) < said.index(short) < title
+        assert [line[1] for line in _seasons(box)[1]][:5] == [
+            *["Reading: On Creo"] * 4,
+            "Reading: Seeds of Making",
+        ]
+        buttons_of(box)["Change"][1].click()
+        assert _seasons(box)[1][1] == [
+            "Summer 1220",
+            "Reading: Seeds of Making",
+            "Tractatus",
+            "+9 xp",
+            "11 (75 xp)",
+        ]
+        # It teaches once, so the book goes on where it stood.
+        assert "Seeds" not in str(_seasons(box)[1][2:])
+        press(box, "Save Plans")
+
+    asked = answers(window, path, change)
+    click_row(_shown(window), AIM.words)
+    press_on(_shown(window), "Plan", GOALS)
+    assert asked == ["Study Path", "Change Summer 1220"]
+    saved = plans(planned)
+    assert [each.book_id for each in saved][:3] == ["summa", "tract", "summa"]
+
+
+def test_the_keyboard_changes_a_season_and_cancelling_plans_nothing(
+    window: MainWindow, planned: Path
+):
+    def cancel(box: QDialog) -> None:
+        QTest.keyClick(box, Qt.Key.Key_Escape)
+
+    def path(box: QDialog) -> None:
+        view, before = _seasons(box)
+        view.setFocus()
+        # Coming to a row opens nothing.
+        for key in (Qt.Key.Key_Down, Qt.Key.Key_Down, Qt.Key.Key_Return):
+            QTest.keyClick(view, key)
+        assert view.currentIndex().row() == 1
+        assert menu_of(box, "Winter 1220") == ["Change"]
+        QTest.keyClick(view, Qt.Key.Key_Home, Qt.KeyboardModifier.ControlModifier)
+        QTest.keyClick(view, Qt.Key.Key_Space)
+        view, after = _seasons(box)
+        assert after != before
+        # The table is drawn again, with the keyboard where it was.
+        assert box.focusWidget() is view and view.currentIndex().row() == 0
+        QTest.keyClick(box, Qt.Key.Key_Escape)
+
+    def change(box: QDialog) -> None:
+        assert isinstance(box, FormWindow)
+        pick(box, "Source", "reading tract")
+        QTest.keyClick(box, Qt.Key.Key_Return)
+
+    asked = answers(window, path, cancel, change)
+    pick_in_menu(_shown(window), AIM.words, "Plan")
+    assert asked == ["Study Path", "Change Summer 1220", "Change Spring 1220"]
+    assert plans(planned) == []
+
+
+@pytest.mark.usefixtures("planned")
+def test_a_goal_that_cant_be_planned_toward_says_why(window: MainWindow):
+    why = "Plan needs a Goal with an Art or Ability and a score."
+    plan = button_of(_shown(window), "Plan", GOALS)
+    assert not plan.isEnabled() and why not in words(_shown(window))
+    click_row(_shown(window), SISTER.words)
+    assert not plan.isEnabled() and plan.toolTip() == why
+    assert why in words(_shown(window))
+    click_row(_shown(window), AIM.words)
+    assert plan.isEnabled() and why not in words(_shown(window))
+
+
 def test_another_player_sees_the_goals_shared_and_nothing_to_change_them_with(
     window: MainWindow, sagas: Path, monkeypatch: pytest.MonkeyPatch
 ):
@@ -204,7 +316,7 @@ def test_another_player_sees_the_goals_shared_and_nothing_to_change_them_with(
         assert _listed(window) == listed
         assert f"Goals ({len(listed)})" in words(_shown(window))
         assert set(buttons_of(_shown(window), GOALS)) == (
-            {"Add Goal", "Edit", "Remove"} if seat == "ana" else set()
+            {"Add Goal", "Edit", "Remove", "Plan"} if seat == "ana" else set()
         )
         window.open_character(alone.id)
         open_chapter(window, "Description")

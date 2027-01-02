@@ -13,6 +13,7 @@ from typing import Final
 
 from ..calendarium import SeasonYear
 from ..commands import season_aura
+from ..commands.foresight import Ahead, most_pawns, seasons_ahead
 from ..records import (
     ARTS,
     Activity,
@@ -86,11 +87,13 @@ def picked_vis(
     had: Mapping[str, int],
     why: str,
     using: str,
+    by_then: int = 0,
 ) -> tuple[VisPawns, ...] | None:
     """Ask how many pawns of each of `lots` go to `what`, which takes as many as
     `needed`, and say `why` once they do. It starts from those it `had`, or else
     from the first there are. None while they aren't that many. `using` is what is done
-    with it, for what is said of a Taint with a warning: "Studying"."""
+    with it, for what is said of a Taint with a warning: "Studying". It may take as
+    many as `by_then` too, where that is more."""
     context, whole = asking.context, needed.total
     offered = vis_in_order(lots, context.catalog)
     first = had or _first_pawns(offered, whole)
@@ -114,12 +117,16 @@ def picked_vis(
     if asking.problem:
         return None
     many = sum(each.pawns for each in chosen)
-    if many != whole:
-        short = whole - many
+    most = max(whole, by_then)
+    if not whole <= many <= most:
+        short = whole - many if many < whole else most - many
         more = "more" if short > 0 else "fewer"
         pawn = "pawn" if abs(short) == 1 else "pawns"
-        asking.wrong(f"Choose {abs(short)} {more} {pawn}: {what} takes {whole}.")
+        takes = f"{what} takes {whole}"
+        takes += f", and may take {most} by then" if most > whole else ""
+        asking.wrong(f"Choose {abs(short)} {more} {pawn}: {takes}.")
         return None
+    whole = many
     pawn = "pawn" if whole == 1 else "pawns"
     note = f"{many} of {whole} {pawn} chosen ({why})."
     asking.questions[-1] = replace(asking.questions[-1], note=note)
@@ -144,8 +151,10 @@ def _vis_study(saga: SagaReads, planner: Planner, began: Began) -> Asks:
 
     # The same vis can't be used up again in another season.
     once = Doing(auras=auras, once=True, may_last=False)
+    who = context.character
+    ahead = seasons_ahead(saga, viewer, context) if held else Ahead(who)
 
-    def asks(asking: Asking, _: SeasonYear) -> Doing:
+    def asks(asking: Asking, season: SeasonYear) -> Doing:
         if not held:
             asking.wrong(_NO_VIS)
             return once
@@ -164,22 +173,28 @@ def _vis_study(saga: SagaReads, planner: Planner, began: Began) -> Asks:
         if subject is None or subject.art is None:
             return once
         had = before.vis if before and began.keeps and subject.art == was else ()
-        vis = _vis_for(asking, subject.art, held, had)
+        by_then = most_pawns(asking.context, ahead, season, subject.art)
+        vis = _vis_for(asking, subject.art, held, had, by_then)
         if vis is None:
             return once
         studies = Activity(name="vis_study", subjects=(subject,), vis=vis)
         studies = with_insight(asking, asking.context, studies, before)
         studies = in_presence(asking, studies, before, "vis")
-        return replace(once, activity=studies)
+        return replace(once, activity=studies, most_pawns=by_then)
 
     return asks
 
 
 def _vis_for(
-    asking: Asking, art: Art, held: Iterable[VisLot], had: tuple[VisPawns, ...]
+    asking: Asking,
+    art: Art,
+    held: Iterable[VisLot],
+    had: tuple[VisPawns, ...],
+    by_then: int,
 ) -> tuple[VisPawns, ...] | None:
-    """The vis they study that Art from. None while it isn't what the study takes,
-    and what is wrong is then said."""
+    """The vis they study that Art from: what the study takes as they are, or as
+    many more as up to `by_then`. None while it is neither, and what is wrong is
+    then said."""
     context, subject = asking.context, PlanSubject(art=art)
     needed = pawns_to_study(context, art)
     what = f"{subject_label(context, subject)} {subject_score(context, subject)}"
@@ -193,7 +208,7 @@ def _vis_for(
     wasted = (f", and {e.amount} for {e.label}" for e in needed.terms[1:])
     why = f"one for every {LEVELS_A_PAWN} levels or part{''.join(wasted)}"
     pawns = {each.lot_id: each.pawns for each in had}
-    return picked_vis(asking, lots, needed, what, pawns, why, "Studying")
+    return picked_vis(asking, lots, needed, what, pawns, why, "Studying", by_then)
 
 
 VIS_OFFERED: Final[Mapping[ActivityName, Offered]] = {

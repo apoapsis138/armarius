@@ -1707,6 +1707,12 @@ read by the character's player and storyguide, and by the troupe once it is
 shared. It gives no experience, and is **met** once the score is reached.
 _Avoid_: Ambition, objective, target
 
+**Study Path**:
+The seasons that would take a character to a **Goal**, each at the source that
+gives the most experience then, for whoever plans for them to change and save. It
+is saved as **Season plans** and **Teaching requests**, and isn't kept itself.
+_Avoid_: Study plan, training plan, roadmap
+
 ### Books
 
 **Summa**:
