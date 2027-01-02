@@ -263,7 +263,7 @@ ErrorCode = Literal[
 
 #: The host and an app have to be built for the same one: raised by any change
 #: that would leave either misunderstanding the other.
-PROTOCOL_VERSION = 13
+PROTOCOL_VERSION = 14
 
 #: The bytes of a picture one message carries, in base64, all but the last.
 PIECE: Final = 11 * 1024
@@ -850,7 +850,7 @@ class _PlanSeasonMsg(_CharacterMsg):
     teaches: Activity | None = None
     #: What their teacher's storyguide rules of those seasons, as it is said of a
     #: season in a ruled message, and refused to the same people.
-    teacher_ruling: _RulingMsg | None = None
+    teacher_ruling: _TeacherRulingMsg | None = None
     book_id: PlainId | None = None
     work: BookWork | None = None
     making_id: PlainId | None = None
@@ -864,7 +864,7 @@ class PlanSeasonMsg(_PlanSeasonMsg):
     activity: Activity | None
 
 
-class _RulingMsg(_WireModel):
+class _TeacherRulingMsg(_WireModel):
     days_away: int = Field(ge=0, le=MOST_DAYS_IN_SEASON)
     work_excused: bool
     #: None leaves what was ruled of sharing as it was.
@@ -880,6 +880,15 @@ class _RulingMsg(_WireModel):
             shares_book=self.shares_book,
             lifts_limit=self.lifts_limit,
         )
+
+
+class _RulingMsg(_TeacherRulingMsg):
+    #: The Source Quality of an Adventure or of Practice. None leaves it as it was.
+    source_quality: int | None = Field(default=None, ge=4, le=10)
+
+    @property
+    def said(self) -> SeasonRuling:
+        return replace(super().said, source_quality=self.source_quality)
 
 
 class PlanSeasonRuledMsg(_PlanSeasonMsg, _RulingMsg):

@@ -18,6 +18,7 @@ from ..rules import (
     default_activity,
     has_days,
     subject_label,
+    time_lost,
 )
 from ..seats import Viewer, readable
 from ..store import SagaReads
@@ -145,7 +146,9 @@ def _doing(
     context = RuleContext(saga=info, character=who, aura=NO_AURA, catalog=catalog)
     activity = plan.activity if plan else None
     if activity is None and not plans_their_own(who):
-        activity = default_activity(context)
+        season = season_of(info.date)
+        lost = time_lost(who, season, plan.days_away if plan else 0)
+        activity = default_activity(context, lost)
     if activity is None:
         return "No plan"
     subjects = ", ".join(subject_label(context, each) for each in activity.subjects)

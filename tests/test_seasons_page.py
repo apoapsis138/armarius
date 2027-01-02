@@ -46,6 +46,7 @@ ANA, BEN = Viewer("ana", "player"), Viewer("ben", "player")
 SG, OTHER = Viewer("sg", "storyguide"), Viewer("other", "storyguide")
 CREO = PlanSubject(art="creo")
 READS = Activity(name="reading", subjects=(CREO,))
+OCCITAN = PlanSubject(ability_id="ab_living_language", detail="Occitan")
 TAUGHT = Activity(name="taught", subjects=(THEORY,))
 
 MARCUS = Character(
@@ -235,6 +236,13 @@ def test_only_what_nobody_planned_is_told_in_one_line(tmp_path: Path):
         played(lesson, activity=TAUGHT, work_excused=True, missed=True),
         by_default(GUNTER, season="Autumn"),
         by_default(planned, season="Autumn"),
+        # Only a plan is given a Source Quality.
+        by_default(
+            lesson,
+            season="Autumn",
+            activity=Activity(name="practice", subjects=(OCCITAN,)),
+            source_quality=8,
+        ),
     )
     winter, autumn = page(path).seasons
     assert [each.key for each in winter.parts] == ["table", "others"]
@@ -244,7 +252,8 @@ def test_only_what_nobody_planned_is_told_in_one_line(tmp_path: Path):
         ("Marcus", "Exposure"),
     ]
     assert winter.parts[1].title == "1 other followed their default plan"
-    (others,) = autumn.parts
+    table, others = autumn.parts
+    assert [row[:2] for row in cells(table)] == [("Berta", "Practice")]
     assert others.title == "2 others followed their default plan"
     assert others.is_folded
 

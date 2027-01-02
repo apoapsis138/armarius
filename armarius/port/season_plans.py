@@ -32,6 +32,7 @@ from ..rules import (
     seasons_of_work,
     seasons_until,
     time_lost,
+    words_of_lost,
 )
 from ..seats import Viewer, known_by_name, seen
 from ..store import SagaReads, Stored
@@ -224,7 +225,7 @@ def drawn(
         goal=plan.goal,
         days_away=plan.days_away,
         work_excused=plan.work_excused,
-        lost=lost.words,
+        lost=words_of_lost(activity, lost),
     )
 
 

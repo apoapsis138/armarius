@@ -27,6 +27,7 @@ ONE_SO_FAR: dict[FactName, str] = {
 #: Facts one entry of the book alone says, though a pack's could.
 ONE_OF_A_KIND: dict[FactName, str] = {
     "cannot_own_vis": "Monastic Vows (Hermetic) alone forbids owning it (DE p. 138)",
+    "practices_their_craft": "Guild Apprentice alone does by default (DE p. 84)",
     "hungers_for_vis": "Hunger for (Form) Magic alone needs it each season (DE p. 133)",
     "cant_die_until_met": "Death Prophecy alone puts a condition on a death (DE p. 75)",
     "sick_unless_on_foot": "Motion Sickness alone doubles what travel costs (DE p. 138)",

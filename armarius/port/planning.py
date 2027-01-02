@@ -23,12 +23,14 @@ from ..records import (
     SeasonPlan,
 )
 from ..rules import (
+    NO_TIME_LOST,
     RuleContext,
     activity_label,
     chosen_default,
     default_activity,
     has_days,
     subject_label,
+    time_lost,
     within_year,
 )
 from ..store import Stored
@@ -129,8 +131,10 @@ def _read(
         if plan := by_season.get(season):
             return _Season(season, plan=plan)
         days = away.get(season, 0)
+        lost = time_lost(who, season, days)
         there = within_year(context, season, plans)
-        usual = first if idle or there is context else default_activity(there)
+        as_ever = idle or (there is context and lost == NO_TIME_LOST)
+        usual = first if as_ever else default_activity(there, lost)
         if usual is None:
             return _Season(season, unplanned_away=days)
         made = SeasonPlan(
@@ -218,7 +222,7 @@ def _this_season(all_of: _Seasons, _: Subject, view: SectionView) -> SectionView
                 facts.insert(after, (label, of))
     if all_of.standing != "anyone":
         if season.default:
-            facts.append(("Set by", _set_by(context, season.default.activity)))
+            facts.append(("Set by", _set_by(context, season, season.default.activity)))
         else:
             facts.append((WORK_OWED, work_owed(context, season.at.year, whose=True)))
         if season.unplanned_away or season.is_kept(all_of.standing):
@@ -234,10 +238,11 @@ def _this_season(all_of: _Seasons, _: Subject, view: SectionView) -> SectionView
     )
 
 
-def _set_by(context: RuleContext, default: Activity) -> str:
+def _set_by(context: RuleContext, season: _Season, default: Activity) -> str:
+    lost = time_lost(context.character, season.at, season.unplanned_away)
     if context.character.default_plan == default:
         return "Their own default"
-    saga_s = chosen_default(context) == default
+    saga_s = chosen_default(context, lost) == default
     return "The saga's default" if saga_s else "As the rules suggest"
 
 

@@ -88,6 +88,36 @@ def usual_sway(place: Place, saga: SagaReads, viewer: Viewer | None = None) -> S
     return sway_over(places, Today(), {})
 
 
+def church_quality(
+    place_id: str | None, saga: SagaReads, viewer: Viewer | None = None
+) -> int | None:
+    """The Divine aura that holds sway there whatever the day, which is what Worship
+    is worth (DE p. 378). None alike where another does, where there is none and
+    where there is no such Place, and for a `viewer` who can't read all of that.
+
+    To one who doesn't run the Place, only an aura of its own counts: that it has the
+    aura of the Place it is inside would tell them that none of its own is hidden."""
+    with saga.snapshot():
+        found = saga.look_up(place_id) if place_id else None
+        if found is None or not isinstance(found.record, Place):
+            return None
+        whole = usual_sway(found.record, saga)
+        if viewer is not None:
+            if not can_read(viewer, found.record):
+                return None
+            read = usual_sway(found.record, saga, viewer)
+            of_its_own = read.place_id == found.record.id
+            if not (of_its_own or viewer.runs(found.record)):
+                return None
+            if (read.place_id, read.realm, read.rating) != (
+                whole.place_id,
+                whole.realm,
+                whole.rating,
+            ):
+                return None
+    return whole.rating if whole.realm == "divine" and whole.rating > 0 else None
+
+
 def _shown(
     places: tuple[Place, ...], saga: SagaReads, viewer: Viewer
 ) -> tuple[Place, ...]:

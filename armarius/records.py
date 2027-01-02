@@ -978,6 +978,10 @@ ActivityName = Literal[
     "reading",
     "writing",
     "copying",
+    "practice",
+    "adventure",
+    "worship",
+    "other",
 ]
 
 #: Each way of giving a lesson, and what its students do (DE pp. 377-378).
@@ -994,6 +998,23 @@ MOST_GOAL = 100
 
 #: The Abilities and Arts one season's Exposure can be split between (DE p. 376).
 MOST_SUBJECTS = 2
+
+#: The activities whose Source Quality is shared out as its player says (DE pp.
+#: 376-378), and the most subjects one season of any is shared among: more than the
+#: points any of them has.
+SHARED_OUT: Final[frozenset[ActivityName]] = frozenset(
+    ("practice", "adventure", "worship")
+)
+MOST_SHARES: Final = 20
+
+#: The Source Qualities a storyguide may give, where the book leaves it to them
+#: (DE pp. 376-377).
+RULED_QUALITY: Final[Mapping[ActivityName, tuple[int, int]]] = MappingProxyType(
+    {"practice": (4, 8), "adventure": (5, 10)}
+)
+
+#: The longest that Other work is described.
+MOST_WORK_WORDS: Final = 200
 
 #: The tractatus one season of quick copying makes copies of (DE p. 380).
 MOST_COPIES = 3
@@ -1175,6 +1196,12 @@ class Activity(Kept):
     #: Whether what one who trains another trains them in is the subject they
     #: have an Academic Concentration in (DE p. 69); None if nobody said.
     in_their_subject: bool | None = None
+    #: How many points of its Source Quality go to each of `subjects`, in their
+    #: order. Empty where nothing is shared out, as in Practice of one subject,
+    #: which has them all.
+    shares: tuple[int, ...] = ()
+    #: What Other work is, in its player's words; empty for anything else.
+    what: str = ""
     #: The Arts of the other kind that Secondary Insight gives them one experience
     #: in each of, beside the Art they study (DE pp. 106-107).
     secondary_insight_arts: tuple[Art, ...] = ()
@@ -1186,10 +1213,24 @@ class Activity(Kept):
         if self.makes_book:
             if self.subjects:
                 raise ValueError("Work on a book has its subjects in its plan.")
-        elif not 1 <= len(self.subjects) <= MOST_SUBJECTS:
-            raise ValueError(f"A season is spent on 1 to {MOST_SUBJECTS} subjects.")
+        else:
+            # Nobody says what an Adventure taught before they know what it gives.
+            least = 0 if self.name == "adventure" else 1
+            most = MOST_SHARES if self.name in SHARED_OUT else MOST_SUBJECTS
+            if not least <= len(self.subjects) <= most:
+                raise ValueError(f"A season is spent on {least} to {most} subjects.")
         _check_distinct([each.key for each in self.subjects], "subjects")
-        if self.name != "exposure" and len(self.subjects) > 1:
+        self._check_shares()
+        if self.name == "other":
+            _check_words(self.what, "What the work is")
+            if len(self.what) > MOST_WORK_WORDS:
+                raise ValueError("What the work is, is too long.")
+            if self.what != one_line(self.what):
+                raise ValueError("What the work is must be on one line.")
+        elif self.what:
+            raise ValueError("Only Other work is described.")
+        splits = self.name in SHARED_OUT or self.name in ("exposure", "other")
+        if not splits and len(self.subjects) > 1:
             raise ValueError("A lesson or a book has one subject.")
         is_training = self.name in ("training", "trained")
         if is_training and any(each.art for each in self.subjects):
@@ -1237,6 +1278,15 @@ class Activity(Kept):
         """What it teaches whoever does it. Work on a book has that in its plan."""
         return self.exposure or self.subjects
 
+    def _check_shares(self) -> None:
+        shared = self.name == "adventure" or (
+            self.name in SHARED_OUT and len(self.subjects) > 1
+        )
+        if len(self.shares) != (len(self.subjects) if shared else 0):
+            raise ValueError("Each subject a season is shared among has its points.")
+        for each in self.shares:
+            _check_up_to(each, "A subject's points", 1, MOST_SHARES)
+
     @property
     def is_given(self) -> bool:
         """Whether it is giving a lesson to others."""
@@ -1259,8 +1309,20 @@ class Activity(Kept):
     @property
     def turns_on_others(self) -> bool:
         """Whether more than their own record can keep them from it: nobody gives
-        the lesson then, or the book they read or work on isn't theirs to use."""
-        return self.is_taken or self.is_reading or self.makes_book
+        the lesson then, the book they read or work on isn't theirs to use, or the
+        Divine no longer holds sway where they worship."""
+        return (
+            self.is_taken
+            or self.is_reading
+            or self.makes_book
+            or self.name == "worship"
+        )
+
+    @property
+    def is_only_planned(self) -> bool:
+        """Whether nobody does it by default, as it needs something said of the one
+        season."""
+        return self.is_given or self.turns_on_others or self.name == "adventure"
 
     def is_lesson_of(self, taken: Activity) -> bool:
         """Whether it gives what one who does `taken` is to learn."""
@@ -1270,18 +1332,20 @@ class Activity(Kept):
 
 
 def is_same_activity(one: Activity | None, other: Activity | None) -> bool:
-    """Whether the two are spent alike. Subjects share a season evenly, so their
-    order is nothing."""
+    """Whether the two are spent alike, however it is shared out and in whatever
+    order. An Adventure is the same one whatever it is said to have taught."""
     if one is None or other is None:
         return False
+    if one.name == other.name == "adventure":
+        return True
     return one.name == other.name and (
         {each.key for each in one.subjects} == {each.key for each in other.subjects}
     )
 
 
 def _check_default(activity: Activity | None) -> None:
-    if activity and (activity.is_given or activity.turns_on_others):
-        raise ValueError("A lesson or a book is planned for one season or run.")
+    if activity and activity.is_only_planned:
+        raise ValueError("That is planned for one season or run, not by default.")
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -1360,6 +1424,9 @@ class SeasonPlan(Record):
     parma_covers_students: bool = True
     #: Whether their storyguide lets them read a book another is reading too.
     book_shared: bool = False
+    #: The Source Quality their storyguide gives it: an Adventure's, or one of
+    #: Practice that the book lets be other than the usual. None if they gave none.
+    source_quality: int | None = None
     #: Whether their storyguide lets it take them past a score that something
     #: they hold stops them at.
     limit_lifted: bool = False
@@ -1423,6 +1490,11 @@ class SeasonPlan(Record):
         _check_flag(self.work_excused, "work_excused")
         _check_flag(self.parma_covers_students, "parma_covers_students")
         _check_flag(self.book_shared, "book_shared")
+        if self.source_quality is not None:
+            ruled = RULED_QUALITY.get(self.activity.name) if self.activity else None
+            if ruled is None:
+                raise ValueError("Only an Adventure or Practice is given a quality.")
+            _check_up_to(self.source_quality, "Its Source Quality", *ruled)
         _check_flag(self.limit_lifted, "limit_lifted")
         if self.gains and not self.applied:
             raise ValueError("Only a season that is over has given experience.")

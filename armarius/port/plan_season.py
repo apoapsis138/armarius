@@ -33,13 +33,16 @@ from ..commands.season_work import order_of, season_problem, when
 from ..records import (
     LAST_YEAR,
     MOST_YEARS_AHEAD,
+    RULED_QUALITY,
     UNNAMED,
     Activity,
     ActivityName,
     SeasonPlan,
+    is_same_activity,
 )
 from ..rules import (
     NO_TIME_LOST,
+    NOT_GIVEN,
     RuleContext,
     TimeLost,
     activity_label,
@@ -54,9 +57,10 @@ from ..rules import (
     subject_score,
     subject_xp,
     time_lost,
-    unattended,
+    unsettled,
     with_gains,
     within_year,
+    words_of_lost,
 )
 from ..seats import Viewer
 from ..store import SagaReads
@@ -88,12 +92,14 @@ from .season_questions import (
     Planner,
     as_planned,
 )
+from .shared_questions import CHURCH, QUALITY_NOTES, SHARED_OFFERED, quality_key
 from .sheet import SEASON_KINDS, Entry, Fact, Group, SectionView, Summary
 from .subject import Subject, subject
 
 #: Each thing a season may be spent at, in the order they are offered.
 OFFERED: Final[Mapping[ActivityName, Offered]] = {
     **SOLITARY,
+    **SHARED_OFFERED,
     **LESSONS_OFFERED,
     **BOOKS_OFFERED,
 }
@@ -205,16 +211,7 @@ class PlanSeasonForm:
             was = starts.activity if starts else None
             if was and was.name not in OFFERED:
                 was = None
-            began = Began(
-                activity=was,
-                book_id=starts.book_id if starts else None,
-                teacher_id=starts.teacher_id if starts else None,
-                covers=starts.parma_covers_students if starts else True,
-                work=starts.work if starts else None,
-                making_id=starts.making_id if starts else None,
-                source_ids=starts.source_ids if starts else (),
-                changes=changing if held and held.activity else (),
-            )
+            began = _began(was, starts, changing if held and held.activity else ())
             # A lesson was where its teacher was, which anything else isn't.
             stays, starts = (
                 None if each and _has_no_place(each) else each
@@ -260,6 +257,27 @@ def _from(now: SeasonYear) -> list[SeasonYear]:
     while (season := next_season(season)).year <= last:
         seasons.append(season)
     return seasons
+
+
+def _began(
+    was: Activity | None, starts: SeasonPlan | None, changes: tuple[SeasonPlan, ...]
+) -> Began:
+    """What each question begins with: what `was` done in the plan it `starts` from,
+    where there is one."""
+    if starts is None:
+        return Began(activity=was, changes=changes)
+    return Began(
+        activity=was,
+        book_id=starts.book_id,
+        teacher_id=starts.teacher_id,
+        covers=starts.parma_covers_students,
+        work=starts.work,
+        making_id=starts.making_id,
+        source_ids=starts.source_ids,
+        place_id=starts.place_id,
+        source_quality=starts.source_quality,
+        changes=changes,
+    )
 
 
 def _asks(
@@ -341,6 +359,8 @@ class _Planning:
         activity, tables = doing.activity, doing.tables
         place = self._place(asking, doing)
         doing, times, until = self._length(asking, doing, at)
+        if name and name in RULED_QUALITY and doing.quality is not None and self._rules:
+            self._source_quality(asking, name, doing.quality)
         days = self._days_away(asking, season)
         tables += self._the_work(doing, at, days)
         if season is None or activity is None or asking.problem:
@@ -386,9 +406,12 @@ class _Planning:
             problem = season_problem(
                 context, activity, season, lost, knows_source=doing.knows_source
             )
-            alone = unattended(context, activity)
-            if not problem or (alone and problem == alone.words):
+            later = unsettled(context, activity)
+            if not problem or (later and problem == later.words):
                 tables += would_give(context, activity, lost)
+            if problem == NOT_GIVEN.words:
+                # A table says so already.
+                problem = ""
         return (
             replace(
                 asking.asked(),
@@ -420,7 +443,11 @@ class _Planning:
     ) -> RuleContext:
         """All that bears on that season as it would be planned."""
         there = within_year(self.found.context, command.season, self.plans)
-        there = replace(there, limit_lifted=command.may_pass(self.held))
+        there = replace(
+            there,
+            limit_lifted=command.may_pass(self.held),
+            season_quality=doing.quality,
+        )
         return doing.around(there, command.season, place_id, shared=shared)
 
     def _lifts(
@@ -494,7 +521,12 @@ class _Planning:
             return judged(None)
         held = self.held
         lifts = self._lifts(asking, command, doing, days, place_id)
-        ruling = SeasonRuling(days_away=days, shares_book=False, lifts_limit=lifts)
+        ruling = SeasonRuling(
+            days_away=days,
+            shares_book=False,
+            lifts_limit=lifts,
+            source_quality=self._gives(command, doing),
+        )
         made, refusal = judged(ruling)
         shares = excused = None
         if isinstance(refusal, BookTaken):
@@ -517,11 +549,27 @@ class _Planning:
         ruling = replace(ruling, work_excused=excused, shares_book=shares)
         return replace(made, ruling=ruling), refusal
 
+    def _gives(self, command: PlanSeason, doing: Doing) -> int | None:
+        """The Source Quality they give it. None leaves it as it was, which for the
+        rest of a run is each season's own, and Practice at the usual one."""
+        held, given = self.held, doing.quality
+        keeps = held is not None and is_same_activity(held.activity, command.activity)
+        before = held.source_quality if held and keeps else None
+        if command.later and given == before:
+            return None
+        if before is None and given == doing.usual:
+            return None
+        return given
+
     @property
     def _rules(self) -> bool:
         return self.found.standing == "storyguide"
 
     def _place(self, asking: Asking, doing: Doing) -> str:
+        if doing.churches is not None:
+            named = {id: self.places[id] for id in self.places if id in doing.churches}
+            unmade = "(choose the Place...)"
+            return asking.pick(CHURCH, "Place", named, doing.church, unmade=unmade)
         if doing.where is None:
             return asking.pick("place", "Place", self.places, self.place)
         there = {_UNSAID: doing.where or "Not said"}
@@ -624,8 +672,15 @@ class _Planning:
         if not self._rules:
             return held
         days = asking.number("days_away", "Days away", held)
-        asking.questions[-1] = replace(asking.questions[-1], heading=RULING)
+        if all(each.heading != RULING for each in asking.questions):
+            asking.questions[-1] = replace(asking.questions[-1], heading=RULING)
         return days
+
+    def _source_quality(self, asking: Asking, name: ActivityName, given: int) -> None:
+        """Ask what it is worth, which its own questions have read already."""
+        note = QUALITY_NOTES[name]
+        asking.number(quality_key(name), "Source Quality", given, note)
+        asking.questions[-1] = replace(asking.questions[-1], heading=RULING)
 
     def _owed(self, year: int, refusal: Refusal | None) -> Fact:
         if not isinstance(refusal, TooLittleWork):
@@ -746,6 +801,8 @@ def would_give(
     is_work = activity.is_given or activity.makes_book
     exposed = " (your Exposure)" if is_work else ""
     rows = (*((each, exposed) for each in learnt), *((e, "") for e in beside.values()))
+    nothing = Entry(key="nothing", cells=("Nothing yet", "", "", ""))
+    words = words_of_lost(activity, lost)
     columns = ("Art or Ability", "Experience", "Score now", "Score after")
     return (
         SectionView(
@@ -766,9 +823,10 @@ def would_give(
                     ),
                 )
                 for place, (each, about) in enumerate(rows)
-            ),
+            )
+            or (nothing,),
             notes=(
-                *([lost.words] if lost.words else []),
+                *([words] if words else []),
                 *(f"{each.line.label}." for each in stops),
             ),
         ),

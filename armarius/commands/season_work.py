@@ -25,6 +25,7 @@ from ..records import (
 )
 from ..rules import (
     NO_AURA,
+    NOT_GIVEN,
     RuleContext,
     TimeLost,
     activity_label,
@@ -45,14 +46,16 @@ from ..rules import (
     studied_twice,
     time_lost,
     too_little_work,
-    unattended,
+    unsettled,
     with_gains,
+    words_of_lost,
 )
 from ..seats import TABLE, can_read
 from ..store import SagaReads
 from .due import SeasonWorking
 from .lessons import in_their_year, lesson_given
 from .making import in_their_season
+from .place_auras import church_quality
 
 
 def when(plan: SeasonPlan) -> SeasonYear:
@@ -159,7 +162,7 @@ def season_problem(
     now = season_of(context.saga.date)
     if season == now and is_incapacitated(context.character):
         return "They are Incapacitated."
-    stops = season_hindrance(context, activity, lost) or unattended(context, activity)
+    stops = season_hindrance(context, activity, lost) or unsettled(context, activity)
     return stops.told(knows_source=knows_source) if stops else ""
 
 
@@ -173,6 +176,8 @@ class LacksPlan:
     problem: str
     #: What is planned, such as "Exposure"; empty if nothing is.
     doing: str = ""
+    #: Whether that is an Adventure stopped only by having no Source Quality.
+    lacks_quality: bool = False
 
     @property
     def words(self) -> str:
@@ -190,6 +195,7 @@ def lacking_plans(saga: SagaReads, catalog: Catalog) -> tuple[LacksPlan, ...]:
             each.who.name or UNNAMED,
             each.problem,
             activity_label(each.planned.name) if each.planned else "",
+            each.problem == NOT_GIVEN.words,
         )
         for each in _spending(saga, catalog)
         if each.is_waited_for and (each.planned is None or each.problem)
@@ -218,11 +224,11 @@ def spend_season(working: SeasonWorking) -> None:
     ):
         activity = None if each.problem else each.planned
         if activity is None:
-            # What their storyguide allowed was for the plan alone.
-            bound = replace(each.context, limit_lifted=False)
+            # What their storyguide ruled of it was for the plan alone.
+            bound = replace(each.context, limit_lifted=False, season_quality=None)
             each = replace(each, context=bound)
         if activity is None and not is_incapacitated(each.who):
-            activity = default_activity(each.context)
+            activity = default_activity(each.context, each.lost)
         if activity is not None or each.planned is not None:
             done.append(_outcome(working, each, activity))
         elif each.plan is not None:
@@ -470,7 +476,8 @@ def _told(
         begins = f"{name} couldn't do what was planned for {now}, and spent it"
     else:
         begins = f"{name} had no plan for {now}, and spent it"
-    gained = f"They gained {gains_told(context, gains)}. {spending.lost.words}"
+    lost = words_of_lost(activity, spending.lost)
+    gained = f"They gained {gains_told(context, gains)}. {lost}"
 
     def line(source: str | None) -> str:
         did = season_told(context, activity, source)
@@ -510,6 +517,8 @@ def _carry_on(working: SeasonWorking, context: RuleContext, spent: SeasonPlan) -
             return " No more of these lessons are planned for them."
         if activity.is_reading:
             return " No more reading of it is planned for them."
+        if activity.name == "worship":
+            return " No more worship is planned for them."
         return " They have no season free to go on with it."
     working.plan(more)
     return f" They are to go on with it in {when(more)}."
@@ -528,7 +537,15 @@ def _next_to_spend(
     teacher gives the lesson in, a reader in one they have the book in, and a
     student only if the season told of says nothing of a
     teacher to a player who can't read them."""
-    if not may_go_on_with(saga, context.character, spent.teacher_id):
+    who = context.character
+    if not may_go_on_with(saga, who, spent.teacher_id):
+        return None
+    if (
+        activity.name == "worship"
+        and can_read(TABLE, who)
+        and church_quality(spent.place_id, saga, TABLE) is None
+    ):
+        # Going on would tell a player of an aura they don't know of.
         return None
     taken = {when(each) for each in plans}
     if insight_hindrance(context, activity):
@@ -542,6 +559,8 @@ def _next_to_spend(
         days_away=0,
         days_away_settled=0,
         book_shared=False,
+        # What its storyguide said of one season says nothing of another.
+        source_quality=None,
     )
     season = next_season(when(spent))
     while season.year <= min(spent.year + MOST_YEARS_AHEAD, LAST_YEAR):
