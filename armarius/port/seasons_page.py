@@ -35,7 +35,8 @@ from ..rules import (
 from ..seats import SeenCharacter, Viewer, known_by_name, readable
 from ..store import SagaReads
 from .creation import called, characters_by_name, covenants_by_name
-from .forms import Act
+from .downtime import DowntimeStopped, downtime_stopped
+from .forms import Act, DowntimeRun
 from .health_forms import wound_named
 from .identity import TYPE_NAMES
 from .move_forms import date_panel
@@ -90,6 +91,8 @@ class SeasonsView(PageView):
     shown: int | None
     #: The seasons of that year that were played, the last first.
     seasons: tuple[PlayedSeason, ...]
+    #: Where the last run of downtime stopped, while that waits for something.
+    downtime_stopped: DowntimeStopped | None
 
 
 @dataclass(frozen=True, slots=True)
@@ -367,10 +370,16 @@ def chapters_of(years: Collection[int]) -> tuple[YearsChapter, ...]:
 
 
 def seasons_view(
-    saga: SagaReads, viewer: Viewer, catalog: Catalog, *, year: int | None = None
+    saga: SagaReads,
+    viewer: Viewer,
+    catalog: Catalog,
+    *,
+    year: int | None = None,
+    downtime: DowntimeRun | None = None,
 ) -> SeasonsView:
     """The page turned to `year`, or to the last one played for None or for one
-    in which nobody the viewer may read had a season."""
+    in which nobody the viewer may read had a season. `downtime` is the last run
+    the viewer asked for."""
     with saga.snapshot():
         info, panel = saga.info(), date_panel(saga, viewer)
         characters = readable(saga, Character, viewer)
@@ -384,6 +393,7 @@ def seasons_view(
         past = _past(saga, people, [each for each in played if each.year == shown])
         names = _names(saga, viewer, past.values())
         since = _since(saga, people, past)
+        stopped = downtime_stopped(saga, viewer, catalog, downtime)
     subtitle = f"{info.name}  \u00b7  {now}"
     return SeasonsView(
         saga_name=info.name,
@@ -406,6 +416,7 @@ def seasons_view(
         ),
         chapters=chapters_of(years),
         shown=shown,
+        downtime_stopped=stopped,
         seasons=tuple(
             PlayedSeason(
                 title=str(each.season),

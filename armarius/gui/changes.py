@@ -26,7 +26,6 @@ from ..port import (
     WorksheetView,
     XpRows,
 )
-from ..port.move_forms import AdvanceSeasonForm
 from ..port.pages import Page, PageAsk
 from ..port.saga_content import SagaContentView
 from ..port.seasons_page import SeasonsView
@@ -138,7 +137,7 @@ class Changes:
         if win.slot == SEASONS:
             return self.seasons.asks(before)
         if who is None:
-            return PageAsk(month=self._month)
+            return PageAsk(month=self._month, downtime=self.seasons.downtime)
         if not win.making:
             return PageAsk(kind="sheet", character_id=who)
         typed_on = before if isinstance(before, WorksheetPage) else None
@@ -186,8 +185,8 @@ class Changes:
         done = self.show(self._send(act.form), title)
         if done and self._month is not None and act.moves_date:
             self.turn_month(None)
-        if done and isinstance(act.form, AdvanceSeasonForm):
-            self.seasons.show_played(act.form.ends)
+        if done:
+            self.seasons.show_after(act.form)
         return done
 
     def turn_month(self, month: int | None) -> None:
@@ -267,6 +266,12 @@ class Changes:
         """Say it in a notice, or in the Inspector if it is for that."""
         if told is None:
             return
+        if told.downtime is not None:
+            self.seasons.downtime = told.downtime
+            if told.shown is None:
+                # The page it was asked from says it.
+                self.window.redraw_in_place()
+                return
         if told.shown is None or codex_of(self.window.current_page()) is None:
             self.window.tell(told.title, told.words)
             return

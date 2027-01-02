@@ -214,6 +214,7 @@ class SeatPages:
             asked=request.asked(),
             caution=request.caution,
             left=self.keep(request.left) if request.left else "",
+            takes_long=request.takes_long,
         )
         self._forms[opened.form_id] = _Open(
             make, request, once, settles=opened.asked.to_settle is not None

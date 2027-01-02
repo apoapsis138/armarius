@@ -57,7 +57,15 @@ from .creation import (
     FinishEffect,
     FinishSteps,
 )
-from .dates import Advance, AdvanceSeason, RunDowntime, SetDate, UndoAdvance
+from .dates import (
+    Advance,
+    AdvanceSeason,
+    RunDowntime,
+    SetDate,
+    UndoAdvance,
+    seasons_between,
+    why_no_run,
+)
 from .deeds import NoteDeed
 from .deleting import Delete, sigils_held, trained_by
 from .disclosing import (
@@ -441,6 +449,7 @@ __all__ = [
     "revealed_by_lesson",
     "revealed_by_medic",
     "saga_details_problem",
+    "seasons_between",
     "sigils_held",
     "store_error_refusal",
     "trained_by",
@@ -448,4 +457,5 @@ __all__ = [
     "unexposed_tradition_parts",
     "unexposed_virtue_parts",
     "untaken",
+    "why_no_run",
 ]

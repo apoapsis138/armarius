@@ -13,7 +13,7 @@ from __future__ import annotations
 from collections.abc import Collection, Mapping
 from dataclasses import dataclass, replace
 from itertools import chain
-from typing import ClassVar
+from typing import ClassVar, Final
 
 from ..calendarium import (
     SeasonYear,
@@ -27,6 +27,7 @@ from ..calendarium import (
 from ..records import (
     LAST_YEAR,
     MOST_YEARS_AHEAD,
+    SEASONS,
     UNNAMED,
     Character,
     DaysHurt,
@@ -57,6 +58,8 @@ from .recovery import recovery_due, recovery_once_date_set, waiting_to_recover
 from .rolling import require_entered_allowed
 from .season_work import order_of, spend_season, unready
 from .vis_hunger import vis_hunger_due
+
+_CALENDAR_ENDS: Final = f"The calendar ends with the year {LAST_YEAR}."
 
 #: Every due source. Things due at one moment are worked out in this order,
 #: then by record. What passes with time comes after all that can stop the move
@@ -404,10 +407,8 @@ class RunDowntime(Command):
             request_id=self.request_id,
         )
         now = season_of(mover.now)
-        if order_of(self.until) <= order_of(now):
-            raise Refusal(f"Downtime runs until a season after {now}.")
-        if self.until.year > now.year + MOST_YEARS_AHEAD:
-            raise Refusal(f"Downtime runs at most {MOST_YEARS_AHEAD} years at once.")
+        if why := why_no_run(now, self.until):
+            raise Refusal(why)
         _begin_to_end(mover)
         while True:
             season = next_season(season_of(mover.now))
@@ -423,10 +424,28 @@ class RunDowntime(Command):
         return said
 
 
+def seasons_between(now: SeasonYear, until: SeasonYear) -> int:
+    """How many seasons end before `until` begins, from `now`; below 1 if it is
+    no later."""
+    ended, at = order_of(until), order_of(now)
+    return (ended[0] - at[0]) * len(SEASONS) + ended[1] - at[1]
+
+
+def why_no_run(now: SeasonYear, until: SeasonYear) -> str:
+    """Why downtime can't run from `now` until `until`; empty if it can."""
+    if seasons_between(now, until) < 1:
+        return f"Downtime runs until a season after {now}."
+    if until.year > LAST_YEAR:
+        return _CALENDAR_ENDS
+    if seasons_between(now, until) > MOST_YEARS_AHEAD * len(SEASONS):
+        return f"Downtime runs at most {MOST_YEARS_AHEAD} years at once."
+    return ""
+
+
 def _begin_to_end(mover: _Mover) -> None:
     """Refusal if the season can't begin to end as things stand."""
     if next_season(season_of(mover.now)).year > LAST_YEAR:
-        raise Refusal(f"The calendar ends with the year {LAST_YEAR}.")
+        raise Refusal(_CALENDAR_ENDS)
     mover.refuse_waiting()
     if why := mover.unready():
         raise Refusal(why)

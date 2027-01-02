@@ -23,7 +23,7 @@ from collections import OrderedDict, deque
 from collections.abc import Awaitable, Callable, Coroutine, Mapping
 from concurrent.futures import Future
 from dataclasses import dataclass, field, replace
-from typing import Any, Self, cast
+from typing import Any, Final, Self, cast
 
 import aiohttp
 from pydantic import TypeAdapter, ValidationError
@@ -107,6 +107,8 @@ MOST_ASKED = Limits().max_message - 512
 _TOO_LONG = "That is too long to send to the host."
 #: Default heartbeat so dropped networks are detected within seconds.
 WEBSOCKET_HEARTBEAT = 10.0
+#: How many times as long the host is waited for over what takes it long.
+_LONG: Final = 8
 #: Application-level keep-alive well inside the host's 120s idle timeout.
 DEFAULT_KEEPALIVE_SECONDS = 45.0
 
@@ -1659,8 +1661,13 @@ class SeatClient:
             raise UnreadableReply("Host sent an unexpected reply to reset request.")
 
     async def _send_signed_in_request(
-        self, payload: dict[str, Any], expected_gen: int, req_id: str = ""
+        self,
+        payload: dict[str, Any],
+        expected_gen: int,
+        req_id: str = "",
+        patience: float | None = None,
     ) -> ServerMessage:
+        """The reply, waited for as long as any other if `patience` isn't given."""
         with self._state_lock:
             live = self._signed_in and self._generation == expected_gen
         channel = self._channel
@@ -1673,7 +1680,7 @@ class SeatClient:
         attempt = _SendAttempt()
         try:
             await self._send_on(channel, full_payload, use_lock=True, attempt=attempt)
-            async with asyncio.timeout(self._timeout):
+            async with asyncio.timeout(patience or self._timeout):
                 return await waiter
         except TimeoutError as exc:
             self._timed_out.append(req_id)
@@ -1687,10 +1694,14 @@ class SeatClient:
 
     # -- Pages and forms the host builds ---------------------------------------
 
-    def ask_page(self, asking: Asking, request_id: str) -> Future[Answering]:
-        """The host's answer about a page or a form, as it comes. If the
-        connection is lost, HostUnreachableError says whether it was sent."""
-        return self._start(self._ask_page_async(asking, request_id))
+    def ask_page(
+        self, asking: Asking, request_id: str, *, takes_long: bool = False
+    ) -> Future[Answering]:
+        """The host's answer about a page or a form, as it comes, given longer
+        if it `takes_long`. If the connection is lost, HostUnreachableError says
+        whether it was sent."""
+        patience = self._timeout * (_LONG if takes_long else 1)
+        return self._start(self._ask_page_async(asking, request_id, patience))
 
     def fetch_picture(self, name: str) -> Future[bytes]:
         """A Picture the seat's pages name. SeatClientError if it can't be had."""
@@ -1715,7 +1726,9 @@ class SeatClient:
             return failed
         return asyncio.run_coroutine_threadsafe(coro, self._loop)
 
-    async def _ask_page_async(self, asking: Asking, request_id: str) -> Answering:
+    async def _ask_page_async(
+        self, asking: Asking, request_id: str, patience: float
+    ) -> Answering:
         held = dict(self._listings)
         if isinstance(asking, AskForm):
             asking = replace(asking, held=tuple(held))
@@ -1725,7 +1738,9 @@ class SeatClient:
             return TurnedDown(reason="invalid", words=str(exc), again=True)
         if len(json.dumps(ask, ensure_ascii=False).encode()) > MOST_ASKED:
             return TurnedDown(reason="invalid", words=_TOO_LONG, again=True)
-        reply = await self._ask_signed_in({"type": "page", "ask": ask}, request_id)
+        reply = await self._ask_signed_in(
+            {"type": "page", "ask": ask}, request_id, patience
+        )
         if isinstance(reply, ErrorServerMsg):
             return TurnedDown(reason="invalid", words=reply.message, again=True)
         try:
@@ -1826,7 +1841,10 @@ class SeatClient:
         raise error
 
     async def _ask_signed_in(
-        self, payload: Mapping[str, object], request_id: str
+        self,
+        payload: Mapping[str, object],
+        request_id: str,
+        patience: float | None = None,
     ) -> ServerMessage:
         """The reply to what a seat asks in its role now. One that ends its
         sign-in ends the session."""
@@ -1834,7 +1852,7 @@ class SeatClient:
             gen, role = self._generation, self._role
         as_role = {"as_role": role} if payload["type"] == "page" else {}
         reply = await self._send_signed_in_request(
-            {**payload, **as_role}, gen, request_id
+            {**payload, **as_role}, gen, request_id, patience
         )
         if isinstance(reply, ErrorServerMsg):
             error = _error_from_server(reply)

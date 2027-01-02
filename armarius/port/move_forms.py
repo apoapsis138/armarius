@@ -82,13 +82,13 @@ class AdvanceForm:
     ) -> FormRequest | None:
         with saga.snapshot():
             days = almanac(saga, viewer, catalog)
-            names, settled = _names(saga, viewer), _settling(saga, viewer)
+            names, settled = names_told(saga, viewer), settling(saga, viewer)
             setting = saga.info().who_rolls
         if not days.reaches(self.target):
             return None
         target, now = self.target, days.now
         way = days.on_the_way(target)
-        dice = _dice(viewer, setting, way)
+        dice = dice_asked(viewer, setting, way)
         says = ""
         if self.asks:
             told = in_lines(way)
@@ -107,10 +107,10 @@ class AdvanceForm:
         return FormRequest(
             title=f"Advance to {when}?",
             asks=lambda given: Asked(questions=dice(given), says=says),
-            build=lambda given: replace(command, own_dice=_enters(given)),
+            build=lambda given: replace(command, own_dice=enters_dice(given)),
             confirm="Advance",
             caution="advance" if self.asks else None,
-            done=_told(now, names, chosen),
+            done=told_of_move(now, names, chosen),
             then=settled,
         )
 
@@ -131,7 +131,7 @@ class AdvanceSeasonForm:
             return None
         with saga.snapshot():
             days, setting = almanac(saga, viewer, catalog), saga.info().who_rolls
-            names, settled = _names(saga, viewer), _settling(saga, viewer)
+            names, settled = names_told(saga, viewer), settling(saga, viewer)
             waits = still_to_plan(saga, viewer, catalog)
         now, next_ = days.now, next_season(self.ends)
         if season_of(now) != self.ends or next_.year > LAST_YEAR:
@@ -141,7 +141,7 @@ class AdvanceSeasonForm:
         )
         begun = f"{next_} has begun."
         due = [each for each in days.due if each.date <= first_morning(next_)]
-        dice = _dice(viewer, setting, due)
+        dice = dice_asked(viewer, setting, due)
         listed = Asked(
             questions=(),
             intro=_needed(len(waits.rows), self.ends),
@@ -156,9 +156,9 @@ class AdvanceSeasonForm:
                 if waits.rows or not (asked := dice(given))
                 else Asked(questions=asked)
             ),
-            build=lambda given: replace(command, own_dice=_enters(given)),
+            build=lambda given: replace(command, own_dice=enters_dice(given)),
             confirm=ADVANCE_SEASON,
-            done=_told(now, names, begun),
+            done=told_of_move(now, names, begun),
             then=settled,
         )
 
@@ -275,7 +275,7 @@ def undo_act(moved_at: int | None) -> Act | None:
     return Act(label=UNDO_ADVANCE, form=form, moves_date=True)
 
 
-def _names(saga: SagaReads, viewer: Viewer) -> tuple[str, ...]:
+def names_told(saga: SagaReads, viewer: Viewer) -> tuple[str, ...]:
     """Everyone a move may tell `viewer` of."""
     return tuple(
         each.name or UNNAMED
@@ -284,7 +284,7 @@ def _names(saga: SagaReads, viewer: Viewer) -> tuple[str, ...]:
     )
 
 
-def _dice(
+def dice_asked(
     viewer: Viewer, setting: WhoRolls, due: list[Happening]
 ) -> Callable[[Given], tuple[Question, ...]]:
     """Who throws what falls due on the way, asked of the host's own desktop
@@ -304,11 +304,11 @@ def _dice(
     )
 
 
-def _enters(given: Given) -> bool:
+def enters_dice(given: Given) -> bool:
     return given.get(_DICE) == DICE_ENTER
 
 
-def _settling(saga: SagaReads, viewer: Viewer) -> Callable[[Applied], ActForm | None]:
+def settling(saga: SagaReads, viewer: Viewer) -> Callable[[Applied], ActForm | None]:
     """What to ask once a move is made: whether to spend Confidence on the roll
     it rests at, then what came of it for those alive as it began."""
     alive = tuple(
@@ -345,7 +345,7 @@ def _passing(now: SagaDate, target: SagaDate) -> str:
     return f"{days_in_words(days)} {pass_}, from {_weekday_date(now)}."
 
 
-def _told(
+def told_of_move(
     was: SagaDate, names: tuple[str, ...], chosen: str
 ) -> Callable[[Given, Applied], Told | None]:
     """What to say of a move from `was`; `chosen` is what it came to rest on

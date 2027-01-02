@@ -29,6 +29,7 @@ from .recovery_forms import RecoveryRollForm
 from .sheet import Entry, SectionView
 
 _ROLL: Final = "Roll Recovery"
+_NO_PLAN: Final = "No plan"
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -211,12 +212,25 @@ def needs_you(
 def still_to_plan(saga: SagaReads, viewer: Viewer, catalog: Catalog) -> NeedsYouGroup:
     """Each the season now ending waits for, whoever plays them, by name."""
     read = _read(saga, viewer, catalog, everyone=True)
-    rows = (*_unplanned(read, "No plan"), *_cant_happen(read).rows)
+    rows = (*_unplanned(read, _NO_PLAN), *_cant_happen(read).rows)
     return NeedsYouGroup(
         key="still_to_plan",
         title="Still to Plan",
         rows=tuple(sorted(rows, key=lambda each: each.entry.cells[0].casefold())),
     )
+
+
+def first_to_plan(
+    saga: SagaReads, viewer: Viewer, catalog: Catalog
+) -> tuple[str, Act | None] | None:
+    """Who by name is the first the season now ending waits for, with what
+    settles it if the viewer may; None if it waits for nobody."""
+    rows = still_to_plan(saga, viewer, catalog).rows
+    if not rows:
+        return None
+    name, _, why = rows[0].entry.cells
+    said = f"{name} has no plan" if why == _NO_PLAN else f"{name}'s plan can't happen"
+    return said, next(iter(rows[0].entry.acts), None)
 
 
 def _read(

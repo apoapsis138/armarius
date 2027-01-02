@@ -51,6 +51,7 @@ _ICONS: Mapping[str, Concept] = {
     "Record": "add",
     "Remove": "delete",
     "Reset": "hourglass",
+    "Run Downtime": "hourglass",
     "Reveal": "open",
     "Roll": "d10",
     "Same": "hourglass",

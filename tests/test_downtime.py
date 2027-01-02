@@ -55,7 +55,7 @@ WINTER = SeasonYear("Winter", 1220)
 def planned(*seasons: Season, activity: Activity = STUDY) -> list[SeasonPlan]:
     return [
         SeasonPlan(
-            id=season,
+            id=season.lower(),
             character_id="marcus",
             year=1220,
             season=season,
@@ -96,7 +96,7 @@ def writer_fixture(path: Path) -> Iterator[SingleWriter]:
     [
         (SPRING, "Downtime runs until a season after Spring 1220."),
         (SeasonYear("Winter", 1219), "Downtime runs until a season after Spring 1220."),
-        (SeasonYear("Spring", 1246), "Downtime runs at most 25 years at once."),
+        (SeasonYear("Summer", 1245), "Downtime runs at most 25 years at once."),
         (SeasonYear("Winter", 9999), "Downtime runs at most 25 years at once."),
     ],
 )
@@ -138,6 +138,17 @@ def test_only_a_storyguide_runs_downtime_and_only_on_the_saga_as_read(
     at_first = run(path)
     assert played(writer, run(path, actor=Seat("sg"))).stopped == "target"
     assert_refused_unchanged(writer, path, at_first, reason="stale")
+
+
+def test_a_run_goes_no_further_than_the_calendar(tmp_path: Path) -> None:
+    info = SagaInfo(name="Durenmar", date=SagaDate(year=9999, month=9, day=1))
+    path = new_saga(tmp_path, PELAGIUS, info=info)
+    with writer_on(path) as writer:
+        past = run(path, SeasonYear("Spring", 10000))
+        said = "The calendar ends with the year 9999."
+        assert_refused_unchanged(writer, path, past, reason="invalid", match=said)
+        last = played(writer, run(path, SeasonYear("Winter", 9999)))
+        assert last.stopped == "target"
 
 
 def test_a_run_does_all_that_as_many_advances_do(tmp_path: Path) -> None:
