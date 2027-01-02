@@ -27,9 +27,11 @@ from armarius.commands import (
     Applied,
     Desk,
     Move,
+    RecordsRead,
     RunDowntime,
     Seat,
     SingleWriter,
+    SpendConfidence,
     UndoAdvance,
     WholeSaga,
     why_no_run,
@@ -289,3 +291,29 @@ def test_a_run_rests_at_each_roll_the_host_throws(
             writer, path, run(path, own_dice=True), match="already waits"
         )
         assert saga_snapshot(path) == before
+
+
+def test_a_run_rests_where_confidence_can_be_spent_and_goes_on_after(
+    tmp_path: Path,
+) -> None:
+    """DE p. 29. Only a roll for someone its asker runs stops it."""
+    bold = replace(PELAGIUS, type="companion", wounds=(HEALING,))
+    path = new_saga(tmp_path, bold, replace(bold, id="other", storyguide_id="other"))
+    with writer_on(path, dice=Falls(9, 9, 9)) as writer:
+        writer.admit("sg", "storyguide")
+        result = writer.submit(run(path, actor=Seat("sg"))).result(10)
+        assert isinstance(result, Applied) and result.move is not None
+        assert result.move.stopped == "confidence"
+        assert result.move.reached == SagaDate(year=1220, month=6, day=10)
+        assert "Pelagius" not in result.move.why
+        with SagaReader.open(path) as saga:
+            read = RecordsRead(saga.versions(["pelagius"]))
+        spent = SpendConfidence(
+            actor=Seat("sg"),
+            read=read,
+            character_id="pelagius",
+            roll_id=result.roll_ids[0],
+            points=1,
+        )
+        assert isinstance(writer.submit(spent).result(10), Applied)
+        assert played(writer, run(path, actor=Seat("sg"))).stopped == "target"

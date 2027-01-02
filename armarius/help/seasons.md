@@ -143,7 +143,7 @@ It stops early at the first of these, and the seasons before it stay played:
 - **Someone has no plan, or a plan that can't happen**, for the next season. Anyone with a [default plan](help:planning-defaults) follows it, so plan ahead for the others.
 - **A roll waits for you**, because you enter your own dice.
 - **Something fell due that needs a storyguide**, such as a wound that got much worse.
-- **A roll was made that can take Confidence.**
+- **A roll was made that can take Confidence**, so that a point can be spent before more time passes.
 
 **Downtime Stopped** then says how far it got and why, with a button that settles it where there is one. It goes away once that is settled or the date moves again. Run Downtime again to go on.
 
