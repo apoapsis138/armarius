@@ -105,7 +105,7 @@ class _Sharing:
         `note` says how much there is, and if several share it."""
         rows = self._rows(asking)
         context = replace(asking.context, season_quality=quality)
-        so_far = self.so_far(asking)
+        so_far = self.so_far(asking, quality)
         whole = quality_to_share(context, so_far) if so_far else quality
         left, points = whole - sum(each.said or 0 for each in rows), 0
         words = note(whole, len(rows) > 1)
@@ -140,14 +140,28 @@ class _Sharing:
             return None
         return self._doing(taught)
 
-    def so_far(self, asking: Asking) -> Activity | None:
-        """The season with each subject that is to have points, as it was named, and
-        a point each; None if it has to have one and hasn't."""
-        named = (
-            subject_as_named(asking, each.picks, each.subject)
-            for each in self._rows(asking)
-            if each.said != 0
-        )
+    def so_far(self, asking: Asking, quality: int) -> Activity | None:
+        """The season with each subject that is to have points of that Source
+        Quality, as it was named, and a point each; None if it has to have one and
+        hasn't. One whose points aren't said has them if the others leave any, or
+        if it is the only one."""
+        context = replace(asking.context, season_quality=quality)
+        rows = self._rows(asking)
+        taught = [each for each in rows if each.said]
+        points = sum(each.said or 0 for each in taught)
+        for row in rows:
+            if row.said is not None:
+                continue
+            others = self._a_point_each(asking, taught)
+            whole = quality_to_share(context, others) if others else quality
+            more = self._at_most(whole - points)
+            if more or others is None:
+                points += more
+                taught.append(row)
+        return self._a_point_each(asking, [each for each in rows if each in taught])
+
+    def _a_point_each(self, asking: Asking, rows: list[_Row]) -> Activity | None:
+        named = (subject_as_named(asking, each.picks, each.subject) for each in rows)
         distinct = {each.key: each for each in named}
         if not distinct and self.name != "adventure":
             return None
@@ -282,7 +296,10 @@ def _practice_of(
         given = _given(asking, "practice", planner, began)
         if planner and planner.found.standing != "storyguide":
             # What was given for some subjects isn't for others.
-            same = is_same_activity(was, sharing.so_far(asking))
+            same = is_same_activity(
+                was,
+                sharing.so_far(asking, PRACTICE_QUALITY if given is None else given),
+            )
             given = given if same else None
         quality = PRACTICE_QUALITY if given is None else given
         activity = sharing.asked(

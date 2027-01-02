@@ -627,11 +627,19 @@ def test_what_holds_up_worship_tells_nobody_how_strong_the_aura_is(
     julia_is_busy(writer, path)
     both = worship(MUSIC, CONCENTRATION, shares=(2, 1))
     plan(writer, path, activity=both, place_id="chapel")
-    give_the_chapel(writer, path, Aura(realm="divine", rating=5))
-    stronger = held(writer, path)
-    give_the_chapel(writer, path)
-    assert held(writer, path) == stronger
-    assert "They can't worship as planned." in stronger
+    was = Aura(realm="divine", rating=3)
+    changes: tuple[tuple[Aura, ...], ...] = (
+        (replace(was, rating=5),),
+        (replace(was, rating=2),),
+        (was, Aura(realm="infernal", rating=5, known=False)),
+        (),
+    )
+    words: set[str] = set()
+    for auras in changes:
+        give_the_chapel(writer, path, *auras)
+        words.add(held(writer, path))
+    (told,) = words
+    assert "They can't worship as planned." in told
 
 
 @pytest.mark.parametrize(

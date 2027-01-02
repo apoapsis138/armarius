@@ -619,7 +619,7 @@ def subject_as_named(asking: Asking, key: str, picked: PlanSubject) -> PlanSubje
     if picked.detail or picked.ability_id is None or not isinstance(detail, str):
         return picked
     try:
-        return replace(picked, detail=detail)
+        return replace(picked, detail=detail.strip())
     except ValueError:
         return picked
 

@@ -210,10 +210,16 @@ def test_practice_is_worth_what_the_named_subjects_make_it(
     french = {"practice:add:0:ab_living_language": "French"}
     occitan = {"practice:add:0:ab_living_language": "Occitan"}
     assert "Source Quality 8." in _notes(_asked(path, STORYGUIDE, given | french))
-    assert "Source Quality 4." in _notes(_asked(path, STORYGUIDE, given | occitan))
+    spaced = {"practice:add:0:ab_living_language": " Occitan "}
+    for named in (occitan, spaced):
+        assert "Source Quality 4." in _notes(_asked(path, STORYGUIDE, given | named))
 
     # What was given for one subject isn't for another that a player picks.
     _save(writer, path, STORYGUIDE, given | french)
+    # One added with no points said has what is left, which is nothing.
+    more = _asked(path, PLAYER, {"practice:add:0": "ab_brawl"})
+    assert not more.problem
+    assert _notes(more) == ["Source Quality 8, split between them."]
     brawl = {"practice:points:0": 0, "practice:add:0": "ab_brawl"}
     asked = _asked(path, PLAYER, brawl)
     assert not asked.problem
