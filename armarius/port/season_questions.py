@@ -600,8 +600,8 @@ def with_insight(
 def in_presence(
     asking: Asking, doing: Activity, was: Activity | None, source: StudySource
 ) -> Activity:
-    """`doing`, with whether the Art they study from `source` is present, asked only of one for
-    whom that changes anything."""
+    """`doing`, with whether the Art they study from `source` is present, asked only
+    of one for whom that changes anything."""
     cite, subject = asking.context.catalog.cite, doing.subjects[0]
     was_there = was is not None and was.in_presence_of_art
     if not (why := asks_presence(asking.context, source)):
