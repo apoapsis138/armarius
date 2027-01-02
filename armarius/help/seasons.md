@@ -115,7 +115,8 @@ The saga's page has a **Seasons** chapter. **Needs You** lists whatever is waiti
 Everything that waits for somebody before the saga goes on, worked out afresh each time it is shown. A row goes as soon as it is settled, and the list isn't there when nothing waits.
 
 - **No plan:** a player's magus or companion has nothing planned for this season. The season can't end until they do.
-- **A plan that can't happen:** they can no longer do what was planned, and the row says why (✘). This holds up the season too.
+- **A plan that can't happen:** they can no longer do what was planned, and the row says why (✘). An [Adventure](help:ways-adventure) with points still to share is here as well. This holds up the season too.
+- **No Source Quality:** someone is on an Adventure and the storyguide hasn't given it a number. The storyguide gives it on [Plan Season](help:plan-season), and then its points can be shared out. The season waits for a player's magus or companion. Without a number, anyone else spends it as they would by default.
 - **Teaching requests:** someone asks a character of yours for [a lesson](help:lessons-requests). **Accept** plans it for both of them, and **Decline** says no.
 - **A recovery roll waiting:** a wound's Recovery roll is due.
 - **Days away to settle:** someone has been away long enough to lose a month of the season. Plan the adventure, or what they did in the time that was left (see [Time lost](help:planning-time-lost)). Saving their plan settles it, until the days change.
@@ -127,7 +128,7 @@ A player's list has their own characters. A storyguide's has the characters they
 ### Plans still missing
 <!-- help: advance-season-confirm -->
 
-If a season can't end yet, **Advance Season** lists each plan that is missing or can't happen. **Plan** or **Edit** opens that character's form over the list. When the list is empty, **Advance** ends the season. If no plan is missing, the season ends at once.
+If a season can't end yet, **Advance Season** lists each plan that is missing or can't happen, and each Adventure with no Source Quality. **Plan** or **Edit** opens that character's form over the list. When the list is empty, **Advance** ends the season. If no plan is missing, the season ends at once.
 
 A player can plan from their own computer meanwhile. Any plan made so has gone from the list when you come back to it.
 

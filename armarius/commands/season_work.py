@@ -25,6 +25,7 @@ from ..records import (
 )
 from ..rules import (
     NO_AURA,
+    NOT_GIVEN,
     RuleContext,
     TimeLost,
     activity_label,
@@ -175,6 +176,8 @@ class LacksPlan:
     problem: str
     #: What is planned, such as "Exposure"; empty if nothing is.
     doing: str = ""
+    #: Whether that is an Adventure stopped only by having no Source Quality.
+    lacks_quality: bool = False
 
     @property
     def words(self) -> str:
@@ -192,6 +195,7 @@ def lacking_plans(saga: SagaReads, catalog: Catalog) -> tuple[LacksPlan, ...]:
             each.who.name or UNNAMED,
             each.problem,
             activity_label(each.planned.name) if each.planned else "",
+            each.problem == NOT_GIVEN.words,
         )
         for each in _spending(saga, catalog)
         if each.is_waited_for and (each.planned is None or each.problem)

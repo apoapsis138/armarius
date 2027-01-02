@@ -1,7 +1,7 @@
 """What waits for somebody at the table before their saga goes on: seasons with
-no plan, plans that can't happen, requests to be taught, Recovery rolls and days
-away to settle. It is
-gathered afresh each time it is shown, and never saved.
+no plan, plans that can't happen, Adventures with no Source Quality, requests to be
+taught, Recovery rolls and days away to settle. It is gathered afresh each time it
+is shown, and never saved.
 
 Pattern: Strategy, as a plain tuple of functions. Whatever else may wait adds a
 source to `NEEDS_YOU_SOURCES`, and the page that lists them stays as it is.
@@ -18,7 +18,7 @@ from ..catalog import Catalog
 from ..commands import LacksPlan, asked_for, lacking_plans, status_between
 from ..commands.season_work import order_of
 from ..records import Character, SagaInfo, SeasonPlan, TeachingRequest
-from ..rules import NO_AURA, RuleContext, has_days, recoveries_due, time_lost
+from ..rules import NO_AURA, NOT_GIVEN, RuleContext, has_days, recoveries_due, time_lost
 from ..seats import SeenCharacter, Viewer, readable
 from ..store import SagaReads
 from .almanac import full_date
@@ -33,6 +33,7 @@ from .teaching_requests import request_act, to_teach
 
 _ROLL: Final = "Roll Recovery"
 _NO_PLAN: Final = "No plan"
+_NO_QUALITY: Final = "No Source Quality"
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -134,9 +135,45 @@ def _cant_happen(read: WaitingRead) -> NeedsYouGroup:
                 _plan(who, read.season, again=True),
             )
             for each in read.lacking
-            if each.problem and (who := read.known.get(each.character_id))
+            if each.problem
+            and not each.lacks_quality
+            and (who := read.known.get(each.character_id))
         ),
     )
+
+
+def _not_given(read: WaitingRead, why: str) -> tuple[NeedsYouRow, ...]:
+    return tuple(
+        _row(who, why, _plan(who, read.season, again=True))
+        for each in read.lacking
+        if each.lacks_quality and (who := read.known.get(each.character_id))
+    )
+
+
+def _no_quality(read: WaitingRead) -> NeedsYouGroup:
+    """Whoever the season doesn't wait for is here too, as they don't go on the
+    Adventure without its number."""
+    waited_for = {each.character_id for each in read.lacking}
+    others = (
+        _row(who, NOT_GIVEN.words, _plan(who, read.season, again=True))
+        for who in read.people
+        if who.character.id not in waited_for
+        and has_days(who.character)
+        and (plan := read.plans.get(who.character.id))
+        and _is_adventure(plan)
+        and plan.source_quality is None
+        and not plan.applied
+    )
+    rows = (*_not_given(read, NOT_GIVEN.words), *others)
+    return NeedsYouGroup(key="no_quality", title=_NO_QUALITY, rows=_by_name(rows))
+
+
+def _is_adventure(plan: SeasonPlan) -> bool:
+    return plan.activity is not None and plan.activity.name == "adventure"
+
+
+def _by_name(rows: tuple[NeedsYouRow, ...]) -> tuple[NeedsYouRow, ...]:
+    return tuple(sorted(rows, key=lambda each: each.entry.cells[0].casefold()))
 
 
 def _teaching_requests(read: WaitingRead) -> NeedsYouGroup:
@@ -223,9 +260,11 @@ def _days_away(read: WaitingRead) -> NeedsYouGroup:
 
 def _is_to_settle(who: Character, plan: SeasonPlan, season: SeasonYear) -> bool:
     """Whether they were away long enough to lose a month of it, with the days
-    they were hurt, and nobody has said since what comes of that (DE p. 379)."""
+    they were hurt, and nobody has said since what comes of that (DE p. 379).
+    Going on an Adventure says it."""
     return (
         not plan.applied
+        and not _is_adventure(plan)
         and 0 < plan.days_away != plan.days_away_settled
         and has_days(who)
         and time_lost(who, season, plan.days_away).months > 0
@@ -240,6 +279,7 @@ def _is_theirs(who: SeenCharacter) -> bool:
 NEEDS_YOU_SOURCES: Final[tuple[NeedsYouSource, ...]] = (
     _no_plan,
     _cant_happen,
+    _no_quality,
     _teaching_requests,
     _recovery,
     _days_away,
@@ -259,11 +299,15 @@ def needs_you(
 def still_to_plan(saga: SagaReads, viewer: Viewer, catalog: Catalog) -> NeedsYouGroup:
     """Each the season now ending waits for, whoever plays them, by name."""
     read = _read(saga, viewer, catalog, everyone=True)
-    rows = (*_unplanned(read, _NO_PLAN), *_cant_happen(read).rows)
+    rows = (
+        *_unplanned(read, _NO_PLAN),
+        *_cant_happen(read).rows,
+        *_not_given(read, _NO_QUALITY),
+    )
     return NeedsYouGroup(
         key="still_to_plan",
         title="Still to Plan",
-        rows=tuple(sorted(rows, key=lambda each: each.entry.cells[0].casefold())),
+        rows=_by_name(rows),
     )
 
 
@@ -276,7 +320,10 @@ def first_to_plan(
     if not rows:
         return None
     name, _, why = rows[0].entry.cells
-    said = f"{name} has no plan" if why == _NO_PLAN else f"{name}'s plan can't happen"
+    said = {
+        _NO_PLAN: f"{name} has no plan",
+        _NO_QUALITY: f"{name}'s Adventure has no Source Quality",
+    }.get(why, f"{name}'s plan can't happen")
     return said, next(iter(rows[0].entry.acts), None)
 
 

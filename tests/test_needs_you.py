@@ -148,6 +148,45 @@ def test_a_storyguide_is_told_who_holds_the_season_though_another_runs_them(
     assert rows(path, SG) == {"No plan": [("Marcus", NOTHING, False)]}
 
 
+def test_an_adventure_waits_for_its_number_and_then_to_be_shared_out(tmp_path: Path):
+    """Days away take nothing from one (DE p. 376), so none are left to settle."""
+    adventure = Activity(name="adventure")
+    short = Activity(
+        name="adventure",
+        subjects=(PlanSubject(ability_id="ab_awareness"),),
+        shares=(2,),
+    )
+    path = new_saga(
+        tmp_path,
+        MARCUS,
+        planned("marcus", adventure, 40),
+        JOCOSA,
+        replace(planned("jocosa", short, 40), source_quality=8),
+        HIDDEN,
+        planned("hidden", adventure, 40),
+        info=replace(INFO, date=LATE),
+    )
+    given = "The storyguide hasn't given this Adventure a Source Quality."
+    shared = "✘ Adventure: 6 points to share."
+    assert rows(path, ANA) == {"No Source Quality": [("Marcus", given, True)]}
+    assert rows(path, BEN) == {"A plan that can't happen": [("Jocosa", shared, True)]}
+    assert rows(path, SG) == {
+        "A plan that can't happen": [("Jocosa", shared, True)],
+        "No Source Quality": [("Marcus", given, True)],
+    }
+    # The season doesn't wait for a grog, who would spend it as by default.
+    assert rows(path, OTHER)["No Source Quality"] == [
+        ("Marcus", given, True),
+        ("Tremere", given, True),
+    ]
+    with SagaReader.open(path) as saga:
+        listed = still_to_plan(saga, ANA, CATALOG).rows
+        assert [each.entry.cells[::2] for each in listed] == [
+            ("Jocosa", shared),
+            ("Marcus", "No Source Quality"),
+        ]
+
+
 def test_the_still_to_plan_are_the_same_for_everyone_at_the_table(busy: Path):
     with SagaReader.open(busy) as saga:
         for viewer in (ANA, BEN, SG, DESKTOP):
