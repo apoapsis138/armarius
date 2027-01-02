@@ -512,13 +512,14 @@ def pytest_addoption(parser):
 
 
 @functools.cache
-def left_to_others(number: int, count: int) -> frozenset[Path]:
+def left_to_others(tests: Path, number: int, count: int) -> frozenset[Path]:
     """The test files the other shards run, a whole file at a time. The files
-    in `shard_seconds.json` (the seconds each that takes 5 or more, from
-    `pytest --junitxml`) go longest first, each to the shard with the fewest
-    seconds; any other goes by its own name, so adding a file moves no other."""
+    that took 5 seconds or more, listed in `shard_seconds.json` with their times
+    from `pytest --junitxml`, go longest first, each to the shard with the
+    fewest seconds; any other goes by its own name, so adding or removing a
+    file moves no other."""
     seconds: dict[str, int] = json.loads(
-        (TESTS / "shard_seconds.json").read_text(encoding="utf-8")
+        (tests / "shard_seconds.json").read_text(encoding="utf-8")
     )
     loads = [0] * count
     listed: dict[str, int] = {}
@@ -527,17 +528,17 @@ def left_to_others(number: int, count: int) -> frozenset[Path]:
         loads[listed[name]] += took
 
     def shard_of(path: Path) -> int:
-        name = path.relative_to(TESTS).as_posix()
+        name = path.relative_to(tests).as_posix()
         return listed.get(name, zlib.crc32(name.encode()) % count)
 
-    files = {*TESTS.rglob("test_*.py"), *TESTS.rglob("*_test.py")}
+    files = {*tests.rglob("test_*.py"), *tests.rglob("*_test.py")}
     return frozenset(path for path in files if shard_of(path) != number - 1)
 
 
 def pytest_ignore_collect(collection_path: Path, config: pytest.Config) -> bool | None:
     """Under `--shard`, never import another shard's files."""
     shard = config.getoption("shard")
-    if shard is None or collection_path not in left_to_others(*shard):
+    if shard is None or collection_path not in left_to_others(TESTS, *shard):
         return None
     return True
 

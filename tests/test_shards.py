@@ -2,6 +2,7 @@
 
 import argparse
 import json
+from collections.abc import Iterable, Mapping
 from pathlib import Path
 from types import SimpleNamespace
 from typing import cast
@@ -22,37 +23,39 @@ def test_every_test_file_is_collected_by_exactly_one_shard():
     assert _collected(None, files) == files
 
 
-def test_the_slow_files_are_spread_evenly_over_the_shards():
-    seconds = json.loads(
-        (conftest.TESTS / "shard_seconds.json").read_text(encoding="utf-8")
-    )
-    slow = [conftest.TESTS / name for name in seconds]
-    loads = [
-        sum(seconds[f.relative_to(conftest.TESTS).as_posix()] for f in shard)
-        for shard in (_collected((k, 6), slow) for k in range(1, 7))
-    ]
+def _split(tests: Path, names: Iterable[str]) -> dict[str, int]:
+    """The shard of six that runs each of these files."""
+    left = [conftest.left_to_others.__wrapped__(tests, k, 6) for k in range(1, 7)]
+    return {n: k for n in names for k in range(6) if tests / n not in left[k]}
+
+
+def _make(tests: Path, names: Iterable[str], seconds: Mapping[str, int]) -> None:
+    (tests / "shard_seconds.json").write_text(json.dumps(seconds), encoding="utf-8")
+    for name in names:
+        (tests / name).parent.mkdir(exist_ok=True)
+        (tests / name).touch()
+
+
+def test_the_slow_files_are_spread_evenly_over_the_shards(tmp_path: Path):
+    recorded = conftest.TESTS / "shard_seconds.json"
+    seconds: dict[str, int] = json.loads(recorded.read_text(encoding="utf-8"))
+    _make(tmp_path, seconds, seconds)
+    loads = [0] * 6
+    for name, shard in _split(tmp_path, seconds).items():
+        loads[shard] += seconds[name]
     assert max(loads) - min(loads) <= min(seconds.values())
 
 
-def test_adding_a_test_file_moves_no_other(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-):
-    monkeypatch.setattr(conftest, "TESTS", tmp_path)
-    (tmp_path / "shard_seconds.json").write_text('{"test_c.py": 9}')
-    files = [tmp_path / f"test_{letter}.py" for letter in "bcdefgh"]
-
-    def split() -> dict[Path, int]:
-        conftest.left_to_others.cache_clear()
-        return {f: k for k in range(1, 7) for f in _collected((k, 6), files)}
-
-    for f in files:
-        f.touch()
-    before = split()
-    files.append(tmp_path / "test_a.py")
-    files[-1].touch()
-    after = split()
-    conftest.left_to_others.cache_clear()
-    assert {f: after[f] for f in before} == before
+def test_adding_or_removing_a_test_file_moves_no_other(tmp_path: Path):
+    names = [f"test_{letter}.py" for letter in "bcdefgh"]
+    _make(tmp_path, names, {"test_c.py": 9, "test_d.py": 7})
+    before = _split(tmp_path, names)
+    _make(tmp_path, ["test_a.py"], {"test_c.py": 9, "test_d.py": 7})
+    (tmp_path / "test_c.py").unlink()  # recorded
+    (tmp_path / "test_e.py").unlink()  # not recorded
+    kept = [n for n in names if n not in ("test_c.py", "test_e.py")]
+    after = _split(tmp_path, kept)
+    assert after == {n: before[n] for n in kept}
 
 
 def test_a_shard_that_does_not_exist_is_refused():
