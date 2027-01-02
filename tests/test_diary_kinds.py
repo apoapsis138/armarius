@@ -27,7 +27,8 @@ from armarius.records import Book, Character, PlanSubject
 from armarius.seats import SeenEntry, Viewer
 from armarius.store import SagaReader, SagaStore, UnreadableSaga
 
-#: Written out again, so that a kind is opened to players here as well.
+#: The kinds expected to be for players, kept apart from the app's own table so that
+#: opening one there alone fails.
 FOR_PLAYERS = {
     *("book", "change", "condition", "confidence", "creation", "fatigue", "gear"),
     *("goal", "plan", "play", "roll", "season", "typed", "virtue", "vis"),
@@ -126,7 +127,6 @@ def test_a_line_naming_someone_gone_stays_kept_once_their_id_is_used_again(
     assert _words(path, ANA) == []
     _put(path, replace(friend, name="Hilda"))
     assert _words(path, ANA) == []
-    # Who runs the character reads it all the while.
     assert "Hugo tended them." in _words(path, SG)
 
 
@@ -136,7 +136,7 @@ def test_a_storyguide_doesnt_read_a_line_naming_someone_hidden_from_them(path: P
     readers = (ANA, SG, OTHER_SG, DESK)
     told = {viewer: "NAMES HUGO" in _words(path, viewer) for viewer in readers}
     assert told == {ANA: False, SG: True, OTHER_SG: False, DESK: False}
-    # Once they are gone there is nobody to keep from a storyguide.
+    # A deleted record keeps a line from no storyguide who runs its character.
     _delete(path, Character, "secret")
     assert "NAMES HUGO" in _words(path, OTHER_SG)
     assert _words(path, ANA) == []

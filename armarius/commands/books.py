@@ -10,6 +10,7 @@ from dataclasses import dataclass, field
 from typing import Final
 
 from ..catalog import Ability
+from ..diary_lines import DiaryLine
 from ..records import (
     MOST_BOOKS,
     UNNAMED,
@@ -85,10 +86,11 @@ class AddBook(_SaidBook):
 
     read: RecordsRead = field(init=False, default=RecordsRead({}))
 
-    def apply(self, change: Change) -> str:
+    def apply(self, change: Change) -> DiaryLine:
         new = self._said(change, None)
-        change.write.create(new)
-        return f"The book {new.title} was added. {_has_it(change.saga, new)}"
+        made_id = change.write.create(new)
+        words = f"The book {new.title} was added. {_has_it(change.saga, new)}"
+        return DiaryLine(words, "book", named=frozenset({made_id}))
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -98,12 +100,14 @@ class EditBook(_SaidBook):
     read: RecordsRead
     book_id: str
 
-    def apply(self, change: Change) -> str:
+    def apply(self, change: Change) -> DiaryLine:
         old = _book(change, self.read, self.book_id)
         new = self._said(change, old)
         change.write.put(new)
         renamed = "" if new.title == old.title else f", and is called {new.title}"
-        return f"The book {old.title} was changed{renamed}. {_has_it(change.saga, new)}"
+        has_it = _has_it(change.saga, new)
+        words = f"The book {old.title} was changed{renamed}. {has_it}"
+        return DiaryLine(words, "book", named=frozenset({old.id}))
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -115,11 +119,16 @@ class DeleteBook(Command):
     read: RecordsRead
     book_id: str
 
-    def apply(self, change: Change) -> str:
+    def apply(self, change: Change) -> DiaryLine:
         old = _book(change, self.read, self.book_id)
         had = _holder(change.saga, old.holder_id).name or UNNAMED
         delete_book(change, old)
-        return f"{had}'s book {old.title} was deleted."
+        # Its holder's player knew of it, unless somebody was still writing it. A
+        # player reads no line that names what is gone.
+        unknown = frozenset[str]() if old.points is None else frozenset({old.id})
+        return DiaryLine(
+            f"{had}'s book {old.title} was deleted.", "book", named=unknown
+        )
 
 
 def delete_book(change: Change, book: Book) -> None:

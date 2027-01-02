@@ -276,18 +276,38 @@ def test_the_diary_tells_of_a_book_to_who_reads_its_holders_lines(
 ):
     _apply(seated, AddBook(actor=ANA_SEAT, **_said(HELD)))
     _apply(seated, _edit(ANA_SEAT, HELD, title="Flame"))
+    told = _diary(path, ANA)
+    assert told == _diary(path, SG) == _diary(path, OTHER_SG)
     _apply(seated, _delete(ANA_SEAT, "held", _version(path, "held")))
     lines = [
         "The book On Fire was added. Tytalus has it.",
         "The book On Fire was changed, and is called Flame. Tytalus has it.",
         "Tytalus's book Flame was deleted.",
     ]
-    assert _diary(path, ANA) == _diary(path, SG) == _diary(path, OTHER_SG) == lines
+    assert told == lines[:2]
+    assert _diary(path, SG) == _diary(path, OTHER_SG) == lines
+    # A player knows of no record that is gone, and reads only that it went.
+    assert _diary(path, ANA) == [*lines[:1], lines[2]]
     assert _diary(path, BEN) == []
     # A covenant's are its storyguide's alone, whoever lives there.
     _apply(seated, _delete(SG_SEAT, "shelved"))
     assert _diary(path, SG)[3:] == ["Durenmar's book Smoke was deleted."]
-    assert _diary(path, ANA) == _diary(path, OTHER_SG) == lines
+    assert _diary(path, OTHER_SG) == lines
+
+
+def test_a_books_line_is_read_only_by_who_may_read_the_book(
+    seated: SingleWriter, path: Path
+):
+    """The lines are about its holder, who is Ana's to play."""
+    _apply(seated, _edit(SG_SEAT, DRAFT, title="Draft"))
+    _apply(seated, _delete(SG_SEAT, "draft", _version(path, "draft")))
+    assert _diary(path, ANA) == []
+    assert len(_diary(path, SG)) == 2
+
+    _apply(seated, _edit(ANA_SEAT, HELD, title="Flame"))
+    assert len(_diary(path, ANA)) == 1
+    _apply(seated, _edit(SG_SEAT, HELD, _version(path, "held"), holder_id="hermit"))
+    assert _diary(path, ANA) == []
 
 
 def test_nobody_is_told_of_an_author_they_cant_read(seated: SingleWriter, path: Path):
