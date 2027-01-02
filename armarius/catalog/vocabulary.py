@@ -180,7 +180,13 @@ Tradition = Literal["hermetic_magic"]
 
 
 #: What a held entry may stop its holder doing, though their training allows it.
-Barrable = Literal[Tradition, "improving_arts", "parma_magica"]
+Barrable = Literal[
+    Tradition,
+    "improving_arts",
+    "parma_magica",
+    "studying_arts_alone",
+    "reading_latin",
+]
 
 
 #: The kinds of being a Virtue or Flaw may be about (DE p. 139).

@@ -17,6 +17,7 @@ from ..commands import (
     DeleteBook,
     EditBook,
     RecordsRead,
+    in_their_year,
     opened,
 )
 from ..commands.books import why_kept
@@ -98,7 +99,10 @@ def would_teach(
         return {}
     said: dict[str, str] = {}
     season = season_of(context.saga.date)
-    for each in opened(saga, context, books):
+    with saga.snapshot():
+        context = in_their_year(saga, context, season)
+        copies = opened(saga, context, books)
+    for each in copies:
         around = replace(context, reading=each.reading(season, shared=True))
         subjects = unread_subjects(around, each.book) or (each.book.subject,)
         reads = [Activity(name="reading", subjects=(it,)) for it in subjects]

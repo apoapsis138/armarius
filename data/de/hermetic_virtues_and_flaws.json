@@ -289,12 +289,18 @@
           }
         ]
       },
-      "not_applied": [
+      "facts": [
         {
-          "effect": "When studying one elemental Form, gain half the Source Quality (rounded up) in each of the other three",
-          "moment": "Play a season",
-          "rules": "Experience, advancement, and seasonal activities"
-        },
+          "name": "studies_together",
+          "arts": [
+            "aquam",
+            "auram",
+            "ignem",
+            "terram"
+          ]
+        }
+      ],
+      "not_applied": [
         {
           "effect": "When an elemental Form spell has another elemental Form as a requisite, use the primary Form even if lower",
           "moment": "Roll at the table",
@@ -574,12 +580,15 @@
       "page": 83,
       "verified": true,
       "text": "These magi, or their ancestors, have rejected the teachings of House Criamon and left the House. These magi may have Enigmatic Wisdom and House Criamon Lore scores after character creation. The character's Enigmatic Wisdom Score cannot exceed 4 without the assistance of Criamon magi, or a magical breakthrough. House Criamon attempts to convince Gorgiastic magi to rejoin. Gorgiastic magi do not usually have Criamon markings, but develop them if they begin to delve into the causes of things; for more details, see *Houses of Hermes: Mystery Cults*, House Criamon.",
-      "not_applied": [
+      "facts": [
         {
-          "effect": "May hold Enigmatic Wisdom (capped at 4 without Criamon assistance or a breakthrough) and House Criamon Lore outside House Criamon",
-          "moment": "Play a season",
-          "rules": "Experience, advancement, and seasonal activities"
-        },
+          "name": "stops_at",
+          "target": "ab_enigmatic_wisdom",
+          "most": 4,
+          "unless": "if Criamon magi help them, or after a magical breakthrough"
+        }
+      ],
+      "not_applied": [
         {
           "effect": "House Criamon tries to convince them to rejoin",
           "at_table": "It makes stories, which the storyguide tells."
@@ -1043,11 +1052,11 @@
       "page": 106,
       "verified": true,
       "text": "Your method of magical study is especially versatile. When you spend a season studying one of the magical Techniques from a book, a teacher, or raw vis, you also gain a single experience point in any 4 Forms of your choosing. When studying one of the magical Forms, you also gain a single experience point in any 2 separate Techniques of your choosing. You may not put more than one bonus experience point into a single Art, and may choose different Arts to receive the bonus experience points in each season, even when continuing to study the same Art from the same source. These bonus experience points are not increased by Affinities or any other factors.",
-      "not_applied": [
+      "facts": [
         {
-          "effect": "Studying a Technique gives 1 bonus xp in each of 4 chosen Forms; studying a Form gives 1 bonus xp in each of 2 chosen Techniques (unaffected by Affinities)",
-          "moment": "Play a season",
-          "rules": "Experience, advancement, and seasonal activities"
+          "name": "gives_insight",
+          "forms": 4,
+          "techniques": 2
         }
       ]
     },
@@ -1177,11 +1186,18 @@
       "verified": true,
       "text": "When given the opportunity to study an Art from books or raw vis in the presence of the Form or Technique, your surroundings give you new insights into your studies. Add two to die rolls to study from vis, or two to the Quality of any text you study from. Your current Art score determines the magnitude of the surroundings you require to get the bonus. See the table for some guidelines.\n\n**Study Bonus Examples**\n\n| Art Score | Minimum Presence of Art |\n| --- | --- |\n| 0 | A candle flame (Ignem), a magic aura (Vim), a dying insect (Perdo) |\n| 5 | A pond (Aquam), a painting (Imaginem), a caterpillar and butterfly (Muto) |\n| 10 | A breezy place in the open air (Auram), a live animal at least the size of a cat (Animal), half a dozen plants at different stages of growth (Creo) |\n| 15 | An area of bare natural rock, such as a mountainside (Terram), a human corpse to dissect (Corpus), at least one book on each of a dozen mundane subjects (Intellego) |\n| 20 | In a forest (Herbam), at a gathering of scholars (Mentem), at a law court (Rego) |\n| 25 | In a boat on a large body of water (Aquam), in a strong (6+) magic aura (Vim), in a hospital full of people dying of pestilence (Perdo) |\n| 30 | In the middle of a large fire (Ignem), in a building covered with elaborate figured decoration in many media, where music is constantly played (Imaginem), in the presence of a magical shapeshifter whose transformations you can control (Muto). |\n| 35 | Flying in the middle of a hurricane (Auram), while dissecting several magical animals (Animal), while surrounded by scrying devices showing every detail of the country for miles around (Intellego) |",
       "summary": "+2 to vis study rolls or text Quality when studying an Art in its presence; required presence scales with Art score.",
-      "not_applied": [
+      "modifiers": [
         {
-          "effect": "+2 to vis study rolls or text Quality when studying an Art in the presence of that Form or Technique",
-          "moment": "Play a season",
-          "rules": "Experience, advancement, and seasonal activities"
+          "total": "source_quality",
+          "amount": 2,
+          "when": {
+            "kind": "studying",
+            "sources": [
+              "reading",
+              "vis"
+            ],
+            "in_presence_of_art": true
+          }
         }
       ]
     },
@@ -2456,11 +2472,10 @@
       "page": 145,
       "verified": true,
       "text": "You are unable to study magic from books or vis alone. You must study in the presence of the appropriate Art. For example, you need to sit next to a brook or pond to study Aquam, or a large fire to study Ignem. Growing things are good for Creo, decaying ones good for Perdo. As your knowledge grows, you need to work with larger and larger quantities. See the Study Bonus Virtue on page 110 for a list of examples. You may take both Study Bonus and Study Requirement.",
-      "not_applied": [
+      "facts": [
         {
-          "effect": "Must study Arts from books or vis in the presence of that Art (scaling with Art score as for Study Bonus)",
-          "moment": "Play a season",
-          "rules": "Experience, advancement, and seasonal activities"
+          "name": "barred_from",
+          "target": "studying_arts_alone"
         }
       ]
     },

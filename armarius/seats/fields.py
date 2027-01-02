@@ -316,7 +316,14 @@ FIELDS: Table = {
     ),
     PlanSubject: _open("art", "ability_id", "detail"),
     Activity: _open(
-        "name", "subjects", "exposure", "with_specialty", "in_their_subject", "vis"
+        "name",
+        "subjects",
+        "exposure",
+        "with_specialty",
+        "in_their_subject",
+        "secondary_insight_arts",
+        "in_presence_of_art",
+        "vis",
     ),
     VisPawns: _open("lot_id", "pawns"),
     NewBook: _open("title", "kind", "subject", "level", "language", "in_their_subject"),
@@ -377,6 +384,7 @@ FIELDS: Table = {
                     "work_excused",
                     "parma_covers_students",
                     "book_shared",
+                    "limit_lifted",
                 )
             },
             "place_id": Field("anyone", None, link=True),

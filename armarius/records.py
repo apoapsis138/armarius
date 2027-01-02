@@ -1191,6 +1191,12 @@ class Activity(Kept):
     in_their_subject: bool | None = None
     #: The raw vis they study from, each lot once; empty while none is chosen.
     vis: tuple[VisPawns, ...] = ()
+    #: The Arts of the other kind that Secondary Insight gives them one experience
+    #: in each of, beside the Art they study (DE pp. 106-107).
+    secondary_insight_arts: tuple[Art, ...] = ()
+    #: Whether they study an Art from a book or vis where it is present (DE p.
+    #: 110), as a fire is for Ignem.
+    in_presence_of_art: bool = False
 
     def __post_init__(self) -> None:
         if self.makes_book:
@@ -1220,6 +1226,12 @@ class Activity(Kept):
                     "Only one who trains another says whose subject it is."
                 )
         self._check_vis()
+        self._check_insight()
+        _check_flag(self.in_presence_of_art, "in_presence_of_art")
+        if self.in_presence_of_art and not (self.studies_art and not self.is_taken):
+            raise ValueError(
+                "Only one who studies an Art from a book or vis is in its presence."
+            )
 
     def _check_vis(self) -> None:
         if not self.studies_vis:
@@ -1239,6 +1251,30 @@ class Activity(Kept):
     @property
     def pawns_of_vis(self) -> int:
         return sum(each.pawns for each in self.vis)
+
+    def _check_insight(self) -> None:
+        picks = self.secondary_insight_arts
+        _check_distinct(picks, "secondary_insight_arts")
+        if not picks:
+            return
+        if not self.studies_art:
+            raise ValueError("Only one who studies an Art picks others beside it.")
+        others = FORMS if self.subjects[0].art in TECHNIQUES else TECHNIQUES
+        if not set(picks) <= set(others):
+            raise ValueError(
+                "The Arts picked are of the other kind than the one studied."
+            )
+
+    @property
+    def studies_art(self) -> bool:
+        """Whether it is learning an Art from a book, a teacher or raw vis."""
+        learns = self.name in ("reading", "taught", "vis_study")
+        return learns and self.subjects[0].art is not None
+
+    @property
+    def learnt(self) -> tuple[PlanSubject, ...]:
+        """What it teaches whoever does it. Work on a book has that in its plan."""
+        return self.exposure or self.subjects
 
     @property
     def is_given(self) -> bool:
@@ -1365,9 +1401,18 @@ class SeasonPlan(Record):
     parma_covers_students: bool = True
     #: Whether their storyguide lets them read a book another is reading too.
     book_shared: bool = False
+    #: Whether their storyguide lets it take them past a score that something
+    #: they hold stops them at.
+    limit_lifted: bool = False
     #: A plan has neither of its own: its character's are what count.
     known: bool = False
     storyguide_id: str = ""
+
+    @property
+    def learnt(self) -> tuple[PlanSubject, ...]:
+        if self.work is not None:
+            return self.work.exposure
+        return self.activity.learnt if self.activity else ()
 
     def is_joined_by(self, student: SeasonPlan) -> bool:
         """Whether whoever has the plan `student` is to be in the lesson that
@@ -1403,6 +1448,7 @@ class SeasonPlan(Record):
             or self.book_id
             or self.book_shared
             or self.work_excused
+            or self.limit_lifted
             or self.work
         ):
             raise ValueError(
@@ -1418,6 +1464,7 @@ class SeasonPlan(Record):
         _check_flag(self.work_excused, "work_excused")
         _check_flag(self.parma_covers_students, "parma_covers_students")
         _check_flag(self.book_shared, "book_shared")
+        _check_flag(self.limit_lifted, "limit_lifted")
         if self.gains and not self.applied:
             raise ValueError("Only a season that is over has given experience.")
         if self.missed and (self.gains or not self.applied):

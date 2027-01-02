@@ -974,6 +974,11 @@ _V42 = (
     """,
 )
 
+#: What a season goes to may say which Arts Secondary Insight adds to and whether
+#: the Art read of is present, and its plan whether it may pass a score they would
+#: stop at. One saved before this says none of them, and is read so, as with `_V29`.
+_V43: tuple[str, ...] = ()
+
 
 MIGRATIONS: tuple[Migration, ...] = (
     _statements(_V1),
@@ -1018,4 +1023,5 @@ MIGRATIONS: tuple[Migration, ...] = (
     _statements(_V40),
     _statements(_V41),
     _statements(_V42),
+    _statements(_V43),
 )

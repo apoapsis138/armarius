@@ -17,16 +17,20 @@ from ..commands import OpenBook, PlanSeason, RecordsRead, Refusal, books_had, op
 from ..commands.season_work import when
 from ..records import (
     ARTS,
+    FORMS,
     MOST_DAYS_IN_SEASON,
+    TECHNIQUES,
     UNNAMED,
     Activity,
     ActivityName,
+    Art,
     Book,
     BookWork,
     Character,
     Covenant,
     PlanSubject,
     SeasonPlan,
+    is_same_activity,
     is_whole_number,
 )
 from ..rules import (
@@ -42,11 +46,15 @@ from ..rules import (
     RuleContext,
     ability_access,
     arts_hindrance,
+    asks_presence,
     default_activity,
     has_the_gift,
+    insight_picks,
     subject_label,
     subject_score,
     unread_subjects,
+    untaught_closer,
+    within_year,
 )
 from ..seats import Viewer, seen
 from ..store import SagaReads
@@ -133,12 +141,21 @@ class Partner:
             self.who.context,
             self.plans,
             lambda plan: replace(
-                self.who.context,
+                as_planned(self.who.context, plan, self.plans),
                 lesson=self.lesson(when(plan), plan.place_id),
             ),
         )
         name = self.who.character.name or UNNAMED
         return Refusal(f"{name}: {refusal}") if refusal else None
+
+
+def as_planned(
+    context: RuleContext, plan: SeasonPlan, plans: tuple[SeasonPlan, ...]
+) -> RuleContext:
+    """`context` with what its character studies earlier in the year of `plan`, by
+    all their `plans`, and whether it takes them past a score they would stop at."""
+    there = within_year(context, when(plan), plans)
+    return replace(there, limit_lifted=plan.limit_lifted)
 
 
 def _exposes_nobody(_: SeasonYear, __: str | None) -> Exposed:
@@ -466,7 +483,8 @@ def _reading(saga: SagaReads, planner: Planner, began: Began) -> Asks:
         book = next(iter(opened(saga, found.context, hidden)), None)
         kept = Doing(activity=began.activity, book=book, knows_source=False)
         named, now = {KEPT: "The one they read already", **named}, KEPT
-    was = subject_key(began.activity.subjects[0]) if began.activity else ""
+    before = began.activity
+    was = subject_key(before.subjects[0]) if before else ""
 
     def asks(asking: Asking, season: SeasonYear) -> Doing:
         picked = asking.pick("book", "Book", named, now, unmade="(choose the book...)")
@@ -474,13 +492,19 @@ def _reading(saga: SagaReads, planner: Planner, began: Began) -> Asks:
         if not named:
             asking.wrong(_NO_BOOKS)
         if kept is not None and picked == KEPT:
-            return replace(kept, tables=tables)
-        if picked not in shelf.books:
-            return Doing(tables=tables)
-        book = shelf.books[picked]
-        learnt = _learnt_from(asking, book.book, was)
-        reads = Activity(name="reading", subjects=(learnt,)) if learnt else None
-        return Doing(activity=reads, book=book, tables=tables)
+            doing = kept
+        elif picked in shelf.books:
+            book = shelf.books[picked]
+            learnt = _learnt_from(asking, book.book, was)
+            activity = Activity(name="reading", subjects=(learnt,)) if learnt else None
+            doing = Doing(activity=activity, book=book)
+        else:
+            doing = Doing()
+        reads = doing.activity
+        if reads and reads.studies_art:
+            reads = with_insight(asking, asking.context, reads, before)
+            reads = _in_presence(asking, reads, before)
+        return replace(doing, activity=reads, tables=tables)
 
     return asks
 
@@ -504,6 +528,49 @@ def _learnt_from(asking: Asking, book: Book, was: str) -> PlanSubject | None:
         unmade="(choose the subject...)",
     )
     return instead.get(picked)
+
+
+def with_insight(
+    asking: Asking, context: RuleContext, doing: Activity, was: Activity | None
+) -> Activity:
+    """`doing`, the study of an Art by whoever `context` is of, with the others
+    they pick beside it, if what they hold lets them. It starts from what they
+    picked before, for what it `was`."""
+    subject = doing.subjects[0]
+    picking = insight_picks(context, subject)
+    had = was.secondary_insight_arts if was else ()
+    others: tuple[Art, ...] = FORMS if subject.art in TECHNIQUES else TECHNIQUES
+    named = {str(each): each.capitalize() for each in others}
+    picks: list[Art] = []
+    for nth in range(picking.most if picking else 0):
+        picked = asking.pick(
+            f"insight_{nth}",
+            "…and" if nth or not picking else picking.label,
+            named,
+            had[nth] if nth < len(had) else "",
+            unmade="(choose the Art...)",
+        )
+        picks.extend(each for each in others if each == picked)
+    if picking and len(set(picks)) < len(picks):
+        asking.wrong(picking.asked)
+        return doing
+    return replace(doing, secondary_insight_arts=tuple(picks))
+
+
+def _in_presence(asking: Asking, doing: Activity, was: Activity | None) -> Activity:
+    """`doing`, with whether the Art they read of is present, asked only of one for
+    whom that changes anything."""
+    cite, subject = asking.context.catalog.cite, doing.subjects[0]
+    was_there = was is not None and was.in_presence_of_art
+    if not (why := asks_presence(asking.context, "reading")):
+        return doing
+    present = asking.yes(
+        f"presence_{subject.art}",
+        "In the presence of the Art",
+        " ".join(f"{label} ({cite(citation)})." for label, citation in why),
+        was_there and is_same_activity(was, doing),
+    )
+    return replace(doing, in_presence_of_art=present)
 
 
 #: The value of one subject only, and how it is listed.
@@ -566,11 +633,15 @@ def learnable(
 
 
 def _is_open(context: RuleContext, subject: PlanSubject) -> bool:
+    """Whether they may learn it with no teacher. One whose kind is still to be
+    said counts as open, since only some kinds may be closed."""
     ability = context.catalog.get(subject.ability_id or "")
-    return (
-        isinstance(ability, Ability)
-        and ability_access(context, ability, "in_play", subject.detail or None).allowed
-    )
+    if not isinstance(ability, Ability):
+        return False
+    if not ability_access(context, ability, "in_play", subject.detail or None).allowed:
+        return False
+    is_unsaid = ability.has_blank and not subject.detail
+    return is_unsaid or not untaught_closer(context, ability, subject.detail)
 
 
 def subjects_listed(

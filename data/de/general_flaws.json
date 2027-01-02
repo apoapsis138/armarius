@@ -2277,11 +2277,9 @@
       "page": 136,
       "verified": true,
       "text": "Either by choice or circumstance, this character never seems to be able to stick at a task or job for longer than a season, usually following the work as it moves through the year. As a result, this character can't apply any experience points earned through an Advancement Total to an Ability or Art that they have already applied experience points to this year. Where they can't be applied to a different Ability or Art, the experience points are lost.\n\nExperience points gained through other means, such as Secondary Insight, are unaffected and may be applied normally.",
-      "not_applied": [
+      "facts": [
         {
-          "effect": "No experience from an Advancement Total for an Ability or Art that has had some from one that year",
-          "moment": "Play a season",
-          "rules": "Experience, advancement, and seasonal activities"
+          "name": "improves_once_a_year"
         }
       ]
     },
@@ -3469,15 +3467,11 @@
           "name": "closes",
           "chosen": "five abilities",
           "creation_only": true,
-          "all_but_chosen": true
+          "all_but_chosen": true,
+          "taught_in_play": true
         }
       ],
       "not_applied": [
-        {
-          "effect": "Experience for any other Ability only from Teaching or Training, but for Supernatural Abilities from their Virtues",
-          "moment": "Play a season",
-          "rules": "Experience, advancement, and seasonal activities"
-        },
         {
           "effect": "All mundane animals must take it",
           "moment": "Familiars and creatures",

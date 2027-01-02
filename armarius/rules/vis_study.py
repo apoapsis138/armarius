@@ -16,7 +16,8 @@ from .counted_xp import art_score
 from .modifiers import collect_ratios
 from .rolls import BASE_BOTCH_DIE
 from .scores import round_up
-from .study import Study, source_quality, study_gain
+from .season_study import away_from_art, studied
+from .study import Study, source_quality
 from .subjects import closed
 from .time_lost import TimeLost
 from .traditions import Hindrance
@@ -65,7 +66,9 @@ def vis_hindrance(context: RuleContext, activity: Activity) -> Hindrance | None:
         words = "The raw vis chosen is of another Art."
     elif activity.pawns_of_vis != pawns_to_study(context, subject.art).total:
         words = "The raw vis chosen isn't the number of pawns this study takes."
-    return Hindrance(words=words, citation=VIS_STUDY_CITATION) if words else None
+    if words:
+        return Hindrance(words=words, citation=VIS_STUDY_CITATION)
+    return away_from_art(context, activity)
 
 
 def vis_study_total(context: RuleContext, activity: Activity) -> Breakdown:
@@ -77,7 +80,7 @@ def vis_study_total(context: RuleContext, activity: Activity) -> Breakdown:
         amount=activity.pawns_of_vis - BASE_BOTCH_DIE.amount,
         citation=VIS_STUDY_CITATION,
     )
-    quality = source_quality(context, _study(context))
+    quality = source_quality(context, _study(context, activity))
     return replace(quality, botch_dice=(dice,) if dice.amount else ())
 
 
@@ -89,19 +92,25 @@ def vis_gains(
     die = context.vis_die or LIKELY
     if die.botched:
         return ()
-    subject = activity.subjects[0]
     thrown = Line(
         source_id="stress_die",
         label="Stress die",
         amount=die.result,
         citation=VIS_STUDY_CITATION,
     )
-    study = _study(context, thrown)
-    share = source_quality(context, study).total
-    gain = study_gain(context, study, subject, share, lost=lost)
-    return (PlanGain(subject=subject, xp=gain.xp),) if gain.xp else ()
+    return studied(
+        context,
+        _study(context, activity, thrown),
+        activity.subjects[0],
+        lost,
+        insight=activity.secondary_insight_arts,
+    )
 
 
-def _study(context: RuleContext, *thrown: Line) -> Study:
+def _study(context: RuleContext, activity: Activity, *thrown: Line) -> Study:
     aura, _ = aura_on_magic(context)
-    return Study(source="vis", quality=(*thrown, *aura))
+    return Study(
+        source="vis",
+        quality=(*thrown, *aura),
+        in_presence_of_art=activity.in_presence_of_art,
+    )

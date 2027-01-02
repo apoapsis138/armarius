@@ -11,6 +11,7 @@ from conftest import INFO, MAY_CAST
 from armarius.catalog import load_definitive_edition
 from armarius.records import (
     Activity,
+    Art,
     ArtXp,
     Character,
     PlanSubject,
@@ -24,6 +25,7 @@ from armarius.rules import (
     RuleContext,
     ThrownForVis,
     base_botch_dice,
+    insight_hindrance,
     pawns_to_study,
     season_gains,
     season_hindrance,
@@ -33,6 +35,8 @@ from armarius.rules import (
 CATALOG = load_definitive_edition()
 IGNEM = PlanSubject(art="ignem")
 WASTER, FREE_STUDY = "vf_waster_of_vis", "vf_free_study"
+BONUS, NEEDS_ART = "vf_study_bonus", "vf_study_requirement"
+INSIGHT = "vf_secondary_insight"
 ACORNS = VisLot(id="acorns", art="ignem", pawns=3, words="golden acorns")
 COAL = VisLot(id="coal", art="ignem", pawns=20)
 DEW = VisLot(id="dew", art="aquam", pawns=5)
@@ -135,3 +139,37 @@ def test_the_die_and_the_aura_are_what_the_vis_teaches(
     context = replace(about(magus(11, *held), aura), vis_die=die)
     gains = season_gains(context, studies(acorns=3))
     assert sum(each.xp for each in gains) == gained
+
+
+@pytest.mark.parametrize(
+    ("held", "present", "picks", "gives"),
+    [
+        ((BONUS,), True, (), {"ignem": 9}),
+        ((BONUS,), False, (), {"ignem": 7}),
+        ((NEEDS_ART,), True, (), {"ignem": 7}),
+        ((NEEDS_ART,), False, (), "Study Requirement"),
+        ((INSIGHT,), False, ("creo", "rego"), {"ignem": 7, "creo": 1, "rego": 1}),
+        ((INSIGHT,), False, ("creo",), "Secondary Insight"),
+        ((), False, ("creo", "rego"), "pick other Arts"),
+    ],
+)
+def test_presence_and_secondary_insight_hold_for_vis_as_for_a_book(
+    held: tuple[str, ...],
+    present: bool,
+    picks: tuple[Art, ...],
+    gives: dict[str, int] | str,
+) -> None:
+    """DE pp. 106-107, 110 and 145."""
+    context = replace(about(magus(11, *held)), vis_die=ThrownForVis(result=7))
+    asked = replace(
+        studies(acorns=3),
+        in_presence_of_art=present,
+        secondary_insight_arts=picks,
+    )
+    stops = insight_hindrance(context, asked) or season_hindrance(context, asked)
+    if isinstance(gives, str):
+        assert stops and gives in stops.words
+        return
+    assert stops is None
+    gains = season_gains(context, asked)
+    assert {each.subject.art: each.xp for each in gains} == gives
