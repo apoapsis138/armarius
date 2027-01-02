@@ -445,17 +445,20 @@ async def test_what_happened_is_sent_with_a_change_and_is_as_long_as_its_cap(
     channel, pipe, _ = await join_and_sign_in(host, identity.pin, "sg", "storyguide")
     ask = _asking(channel, saga_path, "storyguide")
     gained = {"takes": [{"id": "vf_missing_hand"}], "cause": "mishap"}
-    longest = "x" * MOST_LONGER_TEXT
+    longest = "x" * (MOST_LONGER_TEXT - 2) + "\ny"
 
     before = saga_snapshot(saga_path)
     for odd in ({"story": longest + "x"}, {"story": None}, {"cause": "fate"}):
         answer = await ask("change_virtues_and_flaws", **{**gained, **odd})
         assert answer["code"] == "malformed"
+        assert "fate" not in str(answer) and "xx" not in str(answer)
     asked = _asking(hers, saga_path)
     _refused(await asked("change_virtues_and_flaws", **gained), "not permitted")
     assert saga_snapshot(saga_path) == before
 
-    sent = await ask("change_virtues_and_flaws", **gained, story=longest)
+    # Windows line endings and blank edges don't count against it.
+    pasted = f" {longest}\n".replace("\n", "\r\n")
+    sent = await ask("change_virtues_and_flaws", **gained, story=pasted)
     assert sent["status"] == "applied"
     [line] = [each for each in _diary(saga_path) if each.longer_text]
     assert line.longer_text == longest and "came about by mishap" in line.words
