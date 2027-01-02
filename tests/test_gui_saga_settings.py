@@ -58,6 +58,7 @@ from armarius.gui.widgets import Codex
 from armarius.gui.widgets.switches import StateSwitch
 from armarius.gui.window import MainWindow
 from armarius.port import saga_view
+from armarius.port.saga_defaults import DEFAULT_PLANS_SAID
 from armarius.records import MEDALLION_SETS, MEDALLION_STYLES, AuraChange, Character
 from armarius.rules import OPTIONS, is_on
 from armarius.seats import Viewer
@@ -653,6 +654,7 @@ def test_auras_by_day_are_kept_while_realm_interaction_is_off_and_in_saved_setti
 
 
 @pytest.mark.shows("tab/saga/Saga Settings | Idle Magi, Companions and Grogs defaults")
+@pytest.mark.shows("tab/saga/Saga Settings | Inspector: season settings")
 def test_a_default_plan_is_picked_from_its_card_and_set_back(
     window: MainWindow, sagas: Path
 ) -> None:
@@ -660,7 +662,10 @@ def test_a_default_plan_is_picked_from_its_card_and_set_back(
     shown = _open_settings(window, path)
     title, by_rule = "Default for Grogs", "As the rules suggest"
     QTest.mouseClick(_card(shown, title), Qt.MouseButton.LeftButton)
-    assert title in _inspector_text(window)
+    inspected = _inspector_text(window)
+    planned = "A season with nothing planned: Exposure."
+    for said in (title, DEFAULT_PLANS_SAID, planned, "p. 376"):
+        assert said in inspected
 
     def exposed(box: QDialog) -> None:
         assert isinstance(box, FormWindow)
@@ -686,11 +691,12 @@ def test_a_default_plan_is_picked_from_its_card_and_set_back(
         picks_in_a_list(window, box, "Activity", by_rule)
         press(box, "Save")
 
-    for drives, said in (
-        ((exposed, in_brawl), "Exposure: Brawl"),
-        ((set_back,), by_rule),
+    for drives, said, note in (
+        ((exposed, in_brawl), "Exposure: Brawl", "planned: Exposure to Brawl."),
+        ((set_back,), by_rule, planned),
     ):
         answers(window, *drives)
         QTest.mouseClick(dropdown(), Qt.MouseButton.LeftButton)
         QApplication.processEvents()
         assert dropdown().text() == said
+        assert note in _inspector_text(window)
