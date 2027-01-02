@@ -44,6 +44,7 @@ from armarius.commands import (
     DeleteBook,
     Desk,
     EditBook,
+    GiveBook,
     NeedsConfirmation,
     PlanSeason,
     Put,
@@ -54,6 +55,7 @@ from armarius.commands import (
     WholeSaga,
 )
 from armarius.commands import books as book_commands
+from armarius.diary_lines import row_of
 from armarius.records import (
     Activity,
     Book,
@@ -153,6 +155,13 @@ def _edit(actor: Actor, book: Book, version: int = 1, **changed: Any) -> EditBoo
 def _delete(actor: Actor, book_id: str, version: int = 1) -> DeleteBook:
     read = RecordsRead({book_id: version})
     return DeleteBook(actor=actor, read=read, book_id=book_id)
+
+
+def _give(
+    actor: Actor, book_id: str = "held", to: str = "bens", version: int = 1
+) -> GiveBook:
+    read = RecordsRead({book_id: version})
+    return GiveBook(actor=actor, read=read, book_id=book_id, receiver_id=to)
 
 
 def _apply(writer: SingleWriter, asked: Command | UndoAdvance) -> Applied:
@@ -271,6 +280,101 @@ def test_a_book_is_handed_on_only_to_who_the_asker_has_a_say_over(
     assert _books(path)["tract"] == replace(
         TRACT, character_id=None, covenant_id="home"
     )
+
+
+def test_a_book_is_given_to_anyone_its_giver_knows_of(tmp_path: Path):
+    giver = replace(ANAS, storyguide_id="sg")
+    receiver = replace(BENS, storyguide_id="sg")
+    path = new_saga(tmp_path, HOME, CLOSED, giver, receiver, HERMIT, HELD)
+    enrol(path, sg="storyguide", ana="player", ben="player")
+    with writer_on(path) as writer:
+        writer.admit("ana", "player")
+        _apply(writer, _give(ANA_SEAT))
+        # Nothing of the book but who has it is changed, a link she isn't shown
+        # included.
+        assert _books(path)["held"] == replace(HELD, character_id="bens")
+        line = "Tytalus gave On Fire to Bonisagus."
+        for viewer in (ANA, BEN, SG):
+            assert _diary(path, viewer) == [line]
+        with SagaReader.open(path) as saga:
+            (entry,) = saga.diary()
+        assert entry.about == {"anas", "bens"}
+        assert not row_of(entry.kind).bookkeeping
+        # It is no longer hers to give, and a copy of the message does nothing.
+        for version in (1, _version(path, "held")):
+            again = _give(ANA_SEAT, to="hermit", version=version)
+            assert_refused_unchanged(writer, path, again)
+
+
+def test_a_gift_to_someone_hidden_is_refused_as_one_to_nobody(
+    seated: SingleWriter, path: Path
+):
+    for actor, hidden in ((ANA_SEAT, "hermit"), (OTHER_SEAT, "hermit")):
+        answers = [
+            assert_refused_unchanged(seated, path, _give(actor, to=to))
+            for to in (hidden, "nobody", "home", "lent")
+        ]
+        assert {(each.reason, each.words) for each in answers} == {
+            ("invalid", "There is no such character to give it to.")
+        }
+
+
+@pytest.mark.parametrize(
+    ("actor", "book_id"),
+    [
+        # Read, but not theirs.
+        (BEN_SEAT, "held"),
+        (ANA_SEAT, "lent"),
+        (ANA_SEAT, "shelved"),
+        # Hidden from them, the one still being written for her own magus too.
+        (ANA_SEAT, "draft"),
+        (ANA_SEAT, "tract"),
+        (Desk(), "tract"),
+    ],
+)
+def test_only_who_has_a_say_over_its_holder_gives_a_book(
+    seated: SingleWriter, path: Path, actor: Actor, book_id: str
+):
+    asked, missing = (
+        assert_refused_unchanged(
+            seated, path, _give(actor, each, "spare"), reason="not permitted"
+        )
+        for each in (book_id, "nowhere")
+    )
+    assert asked == missing
+
+
+def test_what_cant_be_given_says_why(
+    seated: SingleWriter, path: Path, monkeypatch: pytest.MonkeyPatch
+):
+    for asked, why in (
+        (_give(ANA_SEAT, to="anas"), "Give it to someone else."),
+        (_give(SG_SEAT, "draft"), "stays with whoever has it"),
+        (_give(SG_SEAT, "shelved"), "Only a character gives a book."),
+        (
+            replace(_give(ANA_SEAT), read=RecordsRead({"held": 1, "bens": 1})),
+            "that book and nothing else",
+        ),
+        (replace(_give(ANA_SEAT), read=RecordsRead({})), ""),
+    ):
+        assert_refused_unchanged(seated, path, asked, reason="invalid", match=why)
+    monkeypatch.setattr(book_commands, "MOST_BOOKS", 1)
+    full = "Nobody holds more than 1 books."
+    asked = _give(ANA_SEAT)
+    assert_refused_unchanged(seated, path, asked, reason="invalid", match=full)
+    read = RecordsRead({"anas": 1})
+    _apply(
+        seated,
+        Put(
+            actor=Desk(),
+            read=read,
+            record=replace(ANAS, play_state="In Creation"),
+            words="x",
+        ),
+    )
+    why = "A character In Creation gives no books yet."
+    asked = _give(ANA_SEAT, to="spare")
+    assert_refused_unchanged(seated, path, asked, reason="invalid", match=why)
 
 
 def test_the_diary_tells_of_a_book_to_who_reads_its_holders_lines(
@@ -646,6 +750,17 @@ async def test_a_seat_keeps_its_own_books_over_the_wire_within_its_limits(
     assert (shown.id, shown.quality, shown.author) == (linked, 3, "Hermit")
     assert shown.author_id is None and hermit not in json.dumps(sent)
     assert _books(saga_path)[linked].author_id == hermit
+
+    gift: dict[str, Any] = {"type": "give_book", "as_role": "player", "book_id": linked}
+    gift |= {"read": {linked: _version(saga_path, linked)}}
+    hid, absent = [await asked(**gift, receiver_id=each) for each in (hermit, "nobody")]
+    assert hid == absent and hid["reason"] == "invalid"
+    bens = replace(created, record=replace(hidden, name="Bonisagus", owner="ben"))
+    ben = _apply(writer, bens).created_id
+    assert (await asked(**gift, receiver_id=ben))["status"] == "applied"
+    given = _books(saga_path)[linked]
+    assert (given.character_id, given.author_id) == (ben, hermit)
+    assert (await asked(**gift, receiver_id=ben))["status"] == "refused"
 
 
 def test_an_older_saga_opens_with_no_books_and_its_plans_as_they_were(tmp_path: Path):

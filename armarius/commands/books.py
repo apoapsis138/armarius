@@ -1,4 +1,4 @@
-"""Adding, editing and deleting a book, as Commands.
+"""Adding, editing, deleting and giving a book, as Commands.
 
 A book is its holder's: whoever runs or plays them changes it, and its Diary
 lines are about them. The character who wrote it may be one the asker can't
@@ -6,7 +6,7 @@ read, so nothing said here names them or tells that the book has one."""
 
 from __future__ import annotations
 
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from typing import Final
 
 from ..catalog import Ability
@@ -22,12 +22,13 @@ from ..records import (
     one_line,
 )
 from ..rules.abilities import blank_problem
-from ..seats import Viewer, readable, reads
+from ..seats import Viewer, readable, reads, seen
 from ..store import SagaReads
 from .command import Change, Command, RecordsRead, Refusal, refuse_unread
 
 _KEEPS_AUTHOR: Final = "A book still being written keeps its author."
-_KEEPS_HOLDER: Final = "A book still being written stays with whoever has it."
+#: Why an unfinished book is handed to nobody.
+KEEPS_HOLDER: Final = "A book still being written stays with whoever has it."
 _KEEPS_WORK: Final = (
     "A book still being written keeps its kind, subject, Level and language."
 )
@@ -117,7 +118,7 @@ def why_kept(
     if work != (kind, subject.key, level, one_line(language)):
         return _KEEPS_WORK
     # Its maker would go on with one they may no longer know of.
-    return _KEEPS_HOLDER if holder_id != old.holder_id else ""
+    return KEEPS_HOLDER if holder_id != old.holder_id else ""
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -176,6 +177,39 @@ class DeleteBook(Command):
         )
         words = f"{whose} {old.title} was deleted."
         return DiaryLine(words, "book", named=unknown, source=source)
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class GiveBook(Command):
+    """Hand a character's book to another the asker knows of, who need not be one
+    they have a say over. No other record is changed, so none need be read."""
+
+    line_kind = "book given"
+    read: RecordsRead
+    book_id: str
+    receiver_id: str
+
+    def apply(self, change: Change) -> DiaryLine:
+        book = _book(change, self.read, self.book_id)
+        giver = _holder(change.saga, book.holder_id)
+        if not isinstance(giver, Character):
+            raise Refusal("Only a character gives a book.")
+        if giver.play_state == "In Creation":
+            raise Refusal("A character In Creation gives no books yet.")
+        if book.points is not None:
+            raise Refusal(KEEPS_HOLDER)
+        if self.receiver_id == giver.id:
+            raise Refusal("Give it to someone else.")
+        found = seen(change.viewer, change.saga, self.receiver_id)
+        if found is None or not isinstance(found.record, Character):
+            raise Refusal("There is no such character to give it to.")
+        receiver = found.record
+        refuse_too_many(change, receiver)
+        change.write.put(replace(book, character_id=receiver.id))
+        words = (
+            f"{giver.name or UNNAMED} gave {book.title} to {receiver.name or UNNAMED}."
+        )
+        return DiaryLine(words, self.line_kind, named=frozenset({book.id}))
 
 
 def delete_book(change: Change, book: Book) -> None:
