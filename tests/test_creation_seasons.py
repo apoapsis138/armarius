@@ -701,7 +701,7 @@ def test_the_gift_takes_from_a_typed_teacher_without_parma_magica(
     tmp_path: Path, name: ActivityName, has_parma: bool, ability: str
 ) -> None:
     """Communication + Teaching + 3, and 6 for a class of one, or a trainer's score +
-    3 (DE p. 378), less 3 for The Gift unless Parma Magica keeps it out (DE p. 146)."""
+    3 (DE p. 378), less 3 for The Gift unless Parma Magica keeps it out (DE p. 169)."""
     who = replace(
         JOCOSA,
         virtues_and_flaws=(TakenEntry(id="vf_the_gift"),),
