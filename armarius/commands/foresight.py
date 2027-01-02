@@ -1,32 +1,42 @@
 """What the seasons somebody has planned will have made of them by a later one.
 
-What is foreseen is worked out for one viewer, by the auras that viewer may read,
-and for a viewer who may plan for the character alone: a teacher they can't read
-counts toward it."""
+It is worked out for one viewer, who may plan for the character: by the auras that
+viewer may read, and by what the character's plans tell them each season gives."""
 
 from __future__ import annotations
 
-from collections.abc import Iterable
+from collections.abc import Iterable, Iterator
 from dataclasses import dataclass, replace
+from itertools import groupby
 
 from ..calendarium import SeasonYear, order_of, season_of
-from ..records import Activity, Art, Character, SeasonPlan, TeachingRequest, VisPawns
+from ..records import (
+    Activity,
+    Art,
+    Character,
+    PlanGain,
+    PlanSubject,
+    SeasonPlan,
+    TeachingRequest,
+    VisPawns,
+)
 from ..rules import (
     NO_AURA,
-    InLesson,
     RuleContext,
+    is_incapacitated,
     pawns_to_study,
     season_gains,
     season_hindrance,
     time_lost,
     with_gains,
+    within_year,
 )
 from ..seats import Viewer
 from ..store import SagaReads
-from .lessons import in_their_year, lesson_among, lessons_giving
+from .lessons import lesson_given, lesson_of, lessons_giving
 from .making import in_their_season
 from .place_auras import season_aura
-from .request_status import asked_for, status_now
+from .request_status import as_joined, asked_for, status_now
 from .season_work import when
 
 
@@ -34,26 +44,71 @@ from .season_work import when
 class ToCome:
     """One season they have planned, or have asked to be taught in."""
 
-    season: SeasonYear
+    #: Theirs, as it is saved, or as it would be were it accepted.
+    plan: SeasonPlan
     activity: Activity
     #: The character as they are now, with what others bring to it.
     around: RuleContext
-    days_away: int = 0
+
+    @property
+    def season(self) -> SeasonYear:
+        return when(self.plan)
+
+    @property
+    def is_asked_for(self) -> bool:
+        return not self.plan.id
+
+    def gains(self, who: Character) -> tuple[PlanGain, ...] | None:
+        """What it gives `who`, as the seasons before it leave them; None if they
+        couldn't do it by then."""
+        there = replace(self.around, character=who)
+        lost = time_lost(who, self.season, self.plan.days_away)
+        now = season_of(there.saga.date)
+        if self.season == now and is_incapacitated(who):
+            return None
+        if season_hindrance(there, self.activity, lost):
+            return None
+        return season_gains(there, self.activity, lost)
 
     def after(self, who: Character) -> Character:
-        """`who`, as the seasons before it leave them, once it is over. What they
-        couldn't do by then leaves them as they were."""
-        there = replace(self.around, character=who)
-        lost = time_lost(who, self.season, self.days_away)
-        if season_hindrance(there, self.activity, lost):
+        """`who` once it is over. What they couldn't do leaves them as they were."""
+        gains = self.gains(who)
+        if gains is None:
             return who
-        learned = with_gains(who, season_gains(there, self.activity, lost))
-        return without_vis(learned, self.activity.vis)
+        return without_vis(with_gains(who, gains), self.activity.vis)
+
+
+@dataclass(frozen=True, slots=True)
+class Ahead:
+    """Every season from now on that is spoken for."""
+
+    who: Character
+    plans: tuple[SeasonPlan, ...] = ()
+    planned: tuple[ToCome, ...] = ()
+    #: Each lesson they wait to hear about, for a season with nothing planned. There
+    #: may be several for one.
+    asked: tuple[ToCome, ...] = ()
+
+    def toward(self, subject: PlanSubject) -> tuple[ToCome, ...]:
+        """One for each of those seasons, the first first. Of the lessons asked for
+        in one, only one can be had, so it is the one that gives most in `subject`."""
+
+        def taught(each: ToCome) -> int:
+            gains = each.gains(self.who) or ()
+            return sum(one.xp for one in gains if one.subject.key == subject.key)
+
+        by_season = groupby(self.asked, key=lambda each: order_of(each.season))
+        picked = [max(several, key=taught) for _, several in by_season]
+        plans = (*self.plans, *(each.plan for each in picked))
+        every = sorted((*self.planned, *picked), key=lambda each: order_of(each.season))
+        return tuple(
+            replace(each, around=within_year(each.around, each.season, plans))
+            for each in every
+        )
 
 
 def without_vis(who: Character, used: Iterable[VisPawns]) -> Character:
-    """Them with that much less of each lot, as anyone who reads of them knows it:
-    whatever taints it is left out."""
+    """Them with that much less of each lot."""
     pawns = {each.lot_id: each.pawns for each in used}
     left = tuple(
         replace(lot, pawns=kept)
@@ -74,69 +129,75 @@ def as_planned(
     return replace(there, aura=season_aura(plan.place_id, saga, viewer))
 
 
-def to_come(
-    saga: SagaReads, viewer: Viewer, context: RuleContext
-) -> tuple[ToCome, ...]:
-    """Each season from now on that they have a plan for, or wait to hear whether
-    they are to be taught in, the first first."""
-    who, now = context.character, season_of(context.saga.date)
+def seasons_ahead(saga: SagaReads, viewer: Viewer, context: RuleContext) -> Ahead:
+    """What they have planned from now on, and which lessons they wait to hear
+    about, as far as their teachers could still give those."""
+    who, now = context.character, order_of(season_of(context.saga.date))
     with saga.snapshot():
-        plans = {
-            when(each.record): each.record
-            for each in saga.season_plans(character_id=who.id)
-            if not each.record.applied and order_of(when(each.record)) >= order_of(now)
+        plans = tuple(each.record for each in saga.season_plans(character_id=who.id))
+        held = {
+            when(each): each
+            for each in plans
+            if not each.applied and order_of(when(each)) >= now
         }
-        found = {
-            season: ToCome(
-                season,
-                plan.activity,
-                as_planned(saga, viewer, context, plan),
-                plan.days_away,
-            )
-            for season, plan in plans.items()
+        planned = tuple(
+            ToCome(plan, plan.activity, as_planned(saga, viewer, context, plan))
+            for plan in held.values()
             if plan.activity
-        }
-        for stored in saga.teaching_requests(student_id=who.id):
-            season = asked_for(stored.record)
-            if season in found or status_now(saga, stored.record) != "waiting":
+        )
+        asked: list[ToCome] = []
+        for request in (x.record for x in saga.teaching_requests(student_id=who.id)):
+            plan = held.get(asked_for(request))
+            if plan and plan.activity or status_now(saga, request) != "waiting":
                 continue
-            held = plans.get(season)
-            days = held.days_away if held else 0
-            if there := _if_accepted(saga, context, stored.record):
-                found[season] = ToCome(season, stored.record.activity, there, days)
-    return tuple(found[each] for each in sorted(found, key=order_of))
+            joins = as_joined(request, plan.days_away if plan else 0)
+            asked += _if_accepted(saga, context, request, joins)
+    asked.sort(key=lambda each: order_of(each.season))
+    return Ahead(who, plans, planned, tuple(asked))
 
 
 def _if_accepted(
-    saga: SagaReads, context: RuleContext, asks: TeachingRequest
-) -> RuleContext | None:
-    """`context` in the lesson `asks` is for, were its teacher to accept; None if
-    there is no such lesson for them to give."""
+    saga: SagaReads, context: RuleContext, asks: TeachingRequest, joins: SeasonPlan
+) -> Iterator[ToCome]:
+    """The season that `asks` is for, were its teacher to accept: nothing if they
+    have something else to do in it, or no lesson the character could follow."""
+    for given in _givings(saga, context, asks, joins):
+        lesson = lesson_of(saga, context, given)
+        there = ToCome(joins, asks.activity, replace(context, lesson=lesson))
+        if there.gains(context.character) is not None:
+            yield there
+            return
+
+
+def _givings(
+    saga: SagaReads, context: RuleContext, asks: TeachingRequest, joins: SeasonPlan
+) -> Iterator[SeasonPlan]:
+    """Each plan by which the one asked could give that lesson: the one they have,
+    or else any they could make."""
     assert asks.teacher_id is not None
-    season = asked_for(asks)
+    if given := lesson_given(saga, joins):
+        yield given
+        return
+    theirs = saga.season_plans(
+        character_id=asks.teacher_id, in_season=(asks.year, asks.season)
+    )
+    held = next((each.record for each in theirs), None)
+    if held and held.activity:
+        return
     teacher = RuleContext(
         saga=context.saga,
         character=saga.get(Character, asks.teacher_id).record,
         aura=NO_AURA,
         catalog=context.catalog,
     )
-    gives = next(lessons_giving(teacher, asks.activity), None)
-    given = SeasonPlan(
-        id="",
-        character_id=teacher.character.id,
-        year=season.year,
-        season=season.season,
-        activity=gives,
-    )
-    plans = saga.season_plans(character_id=teacher.character.id)
-    days = (x.record.days_away for x in plans if when(x.record) == season)
-    gives_it = InLesson(
-        context=in_their_year(saga, teacher, season), days_away=next(days, 0)
-    )
-    lesson = lesson_among(given, gives_it, (), asks.student_id)
-    if lesson is None:
-        return None
-    return replace(in_their_year(saga, context, season), lesson=lesson)
+    for gives in lessons_giving(teacher, asks.activity):
+        yield replace(
+            joins,
+            character_id=asks.teacher_id,
+            teacher_id=None,
+            activity=gives,
+            days_away=held.days_away if held else 0,
+        )
 
 
 def once_there(
@@ -149,9 +210,8 @@ def once_there(
     return who
 
 
-def most_pawns(
-    context: RuleContext, coming: Iterable[ToCome], season: SeasonYear, art: Art
-) -> int:
+def most_pawns(context: RuleContext, ahead: Ahead, season: SeasonYear, art: Art) -> int:
     """How many pawns a study of `art` in `season` is to take them by then."""
+    coming = ahead.toward(PlanSubject(art=art))
     then = once_there(context.character, coming, season)
     return pawns_to_study(replace(context, character=then), art).total

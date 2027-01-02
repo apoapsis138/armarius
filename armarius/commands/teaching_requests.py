@@ -47,6 +47,7 @@ from .lessons import (
 )
 from .request_status import (
     ShownStatus,
+    as_joined,
     asked_for,
     lesson_asked_for,
     may_know_of,
@@ -319,18 +320,6 @@ def _why_not_give(
     )
 
 
-def _joins(request: TeachingRequest) -> SeasonPlan:
-    """The student's plan for what `request` asks, wherever it is."""
-    return SeasonPlan(
-        id="",
-        character_id=request.student_id,
-        year=request.year,
-        season=request.season,
-        activity=request.activity,
-        teacher_id=request.teacher_id,
-    )
-
-
 def _lesson(
     saga: SagaReads,
     catalog: Catalog,
@@ -341,7 +330,7 @@ def _lesson(
     """The student's plan for what `request` asks, and the teacher's to give it
     where `viewer` would have it, which is None if they are to give it already.
     Refusal if they can't."""
-    joins = _joins(request)
+    joins = as_joined(request)
     if request.teacher_id is None or lesson_given(saga, joins):
         return joins, None
     by = request.teacher_id

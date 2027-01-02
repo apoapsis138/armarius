@@ -72,6 +72,7 @@ class Learner:
     viewer: Viewer
     found: Subject
     subject: PlanSubject
+    #: All of theirs, and one for each lesson they wait to hear about.
     plans: tuple[SeasonPlan, ...]
     lessons: Lessons
     books: tuple[OpenBook, ...]
@@ -236,8 +237,8 @@ def _judged(at: InSeason, offer: _Offer) -> Source | None:
     partner = doing.partner
     if partner and partner.why_not(partner.with_both(command)):
         return None
-    there, days = around(plan), plan.days_away
-    lost = time_lost(at.context.character, at.season, days)
+    there = around(plan)
+    lost = time_lost(at.context.character, at.season, plan.days_away)
     gains = season_gains(there, activity, lost)
     xp = sum(each.xp for each in gains if each.subject.key == learner.subject.key)
     if xp <= 0:
@@ -258,7 +259,7 @@ def _judged(at: InSeason, offer: _Offer) -> Source | None:
         xp=xp,
         command=asked if offer.asks else partner.with_both(part) if partner else part,
         plan=plan,
-        coming=ToCome(at.season, activity, there, days),
+        coming=ToCome(plan, activity, there),
         exposes=exposes,
         teaches=_teachers(at.season, doing),
         picks_arts=picks_arts,

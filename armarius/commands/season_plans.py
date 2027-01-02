@@ -56,7 +56,7 @@ from .books import refuse_too_many
 from .character_command import CharacterCommand, read_character
 from .command import Change, Command, RecordsRead, Refusal
 from .disclosing import AgreedNames, reveal_agreed, revealed_by_lesson
-from .foresight import most_pawns, to_come
+from .foresight import most_pawns, seasons_ahead
 from .lessons import as_anyone_reads, lesson_given
 from .making import book_begun, in_their_season
 from .place_auras import church_quality
@@ -630,8 +630,8 @@ class PlanSeason(Command):
             known = plans_read(change.viewer, change.saga, context.character)
             around = within_year(around, when(new), known.values())
         if doing and doing.studies_vis and doing.subjects[0].art:
-            coming = to_come(change.saga, change.viewer, context)
-            most = most_pawns(context, coming, when(new), doing.subjects[0].art)
+            ahead = seasons_ahead(change.saga, change.viewer, context)
+            most = most_pawns(context, ahead, when(new), doing.subjects[0].art)
             around = replace(around, most_pawns=most)
         if doing and doing.makes_book:
             self._refuse_no_work(change, context, new, old)

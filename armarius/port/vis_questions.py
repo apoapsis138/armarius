@@ -13,7 +13,7 @@ from typing import Final
 
 from ..calendarium import SeasonYear
 from ..commands import season_aura
-from ..commands.foresight import most_pawns, to_come
+from ..commands.foresight import Ahead, most_pawns, seasons_ahead
 from ..records import (
     ARTS,
     Activity,
@@ -151,7 +151,8 @@ def _vis_study(saga: SagaReads, planner: Planner, began: Began) -> Asks:
 
     # The same vis can't be used up again in another season.
     once = Doing(auras=auras, once=True, may_last=False)
-    coming = to_come(saga, viewer, context) if held else ()
+    who = context.character
+    ahead = seasons_ahead(saga, viewer, context) if held else Ahead(who)
 
     def asks(asking: Asking, season: SeasonYear) -> Doing:
         if not held:
@@ -172,7 +173,7 @@ def _vis_study(saga: SagaReads, planner: Planner, began: Began) -> Asks:
         if subject is None or subject.art is None:
             return once
         had = before.vis if before and began.keeps and subject.art == was else ()
-        by_then = most_pawns(asking.context, coming, season, subject.art)
+        by_then = most_pawns(asking.context, ahead, season, subject.art)
         vis = _vis_for(asking, subject.art, held, had, by_then)
         if vis is None:
             return once

@@ -16,7 +16,7 @@ from typing import Final
 from ..calendarium import SeasonYear, next_season, order_of, season_of
 from ..catalog import Ability, Catalog
 from ..commands import PlanPath
-from ..commands.foresight import ToCome, to_come
+from ..commands.foresight import ToCome, seasons_ahead
 from ..records import (
     LAST_YEAR,
     MOST_SEASONS_IN_RUN,
@@ -149,7 +149,7 @@ class _Path:
         return Asked(
             questions=tuple(self._question(each) for each in steps),
             tables=(self._table(steps, (aim, *missed)),),
-            problem="" if steps else self._nothing(),
+            problem="" if steps else self._nothing(then),
             advice="\n".join((*told, *self._picks(steps))),
             confirm="Save and Reveal"
             if any(each.picked.exposes.now for each in steps)
@@ -173,15 +173,21 @@ class _Path:
             f"{subject_label(context, self.subject)}, from {self._score(context)} to "
             f"{self.target} ({needed} xp){by}."
         )
-        if not steps or subject_score(then, self.subject) >= self.target:
+        reached = subject_score(then, self.subject) >= self.target
+        if reached or not (steps or self.coming):
             return aim, ()
         these = "this season reaches"
-        if len(steps) > 1:
+        if not steps:
+            these = "the seasons planned already reach"
+        elif len(steps) > 1:
             these = f"these {len(steps)} seasons reach"
         by_then = " by then" if self.by_year else ""
         return aim, (f"✘ Not reachable{by_then}: {these} {self._score(then)}.",)
 
-    def _nothing(self) -> str:
+    def _nothing(self, then: RuleContext) -> str:
+        """Why there is no season to plan, where what is planned takes them so far."""
+        if subject_score(then, self.subject) >= self.target:
+            return "The seasons planned already reach this Goal."
         about = subject_label(self.learner.found.context, self.subject)
         return f"There is nothing to learn {about} from in a season that is free."
 
@@ -277,16 +283,20 @@ class StudyPathForm:
                 return None
             assert goal.subject is not None
             assert goal.target_score is not None
+            ahead = seasons_ahead(saga, viewer, found.context)
+            coming = ahead.toward(goal.subject)
+            plans += tuple(each.plan for each in coming if each.is_asked_for)
             path = _Path(
                 learner=read_learner(saga, viewer, catalog, found, plans, goal.subject),
                 subject=goal.subject,
                 target=goal.target_score,
                 by_year=goal.target_year,
-                coming=to_come(saga, viewer, found.context),
+                coming=coming,
             )
         return FormRequest(
             title="Study Path",
             asks=path.asked,
             build=path.command,
             confirm="Save Plans",
+            repicks=True,
         )

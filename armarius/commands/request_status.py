@@ -5,7 +5,13 @@ from __future__ import annotations
 from typing import Literal
 
 from ..calendarium import SeasonYear, order_of, season_of
-from ..records import AbilityKey, Character, RequestStatus, TeachingRequest
+from ..records import (
+    AbilityKey,
+    Character,
+    RequestStatus,
+    SeasonPlan,
+    TeachingRequest,
+)
 from ..rules import is_dead
 from ..seats import TABLE, Viewer, can_read
 from ..store import SagaReads
@@ -18,6 +24,19 @@ ShownStatus = RequestStatus | Literal["lapsed", "closed"]
 
 def asked_for(request: TeachingRequest) -> SeasonYear:
     return SeasonYear(request.season, request.year)
+
+
+def as_joined(request: TeachingRequest, days_away: int = 0) -> SeasonPlan:
+    """The student's plan for what `request` asks, wherever it is."""
+    return SeasonPlan(
+        id="",
+        character_id=request.student_id,
+        year=request.year,
+        season=request.season,
+        activity=request.activity,
+        teacher_id=request.teacher_id,
+        days_away=days_away,
+    )
 
 
 def lesson_asked_for(

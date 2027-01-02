@@ -21,7 +21,9 @@ from lesson_kit import (
     LATIN,
     MARCUS,
     OTHERS,
+    OTTO,
     PLAYER,
+    SG,
     STORYGUIDE,
     VEILED,
     admit,
@@ -33,10 +35,12 @@ from lesson_kit import (
     scores,
     table,
     taught,
+    teaching,
 )
-from season_kit import AUTUMN, SPRING, SUMMER, advance, planning, plans
+from rules_kit import wound
+from season_kit import AUTUMN, SPRING, STUDY, SUMMER, advance, planning, plans
 
-from armarius.calendarium import SagaDate, SeasonYear
+from armarius.calendarium import SEASONS, SagaDate, SeasonYear
 from armarius.commands import (
     AskForLesson,
     DaysAway,
@@ -47,17 +51,22 @@ from armarius.commands import (
     Went,
 )
 from armarius.port.goals import with_goal_acts
+from armarius.port.season_plans import drawn_plans, read_plans
 from armarius.port.sheet import Entry, SectionView
 from armarius.port.study_path import StudyPathForm
-from armarius.port.subject import subject
+from armarius.port.subject import character_read, subject
 from armarius.records import (
+    AbilityXp,
     Activity,
     ArtXp,
     Aura,
     Book,
     Character,
+    Chosen,
     Goal,
     PlanSubject,
+    SeasonPlan,
+    TakenEntry,
     TeachingRequest,
     VisLot,
     VisPawns,
@@ -98,6 +107,25 @@ ON_CREO = ("Reading: On Creo", "Summa, Level 14", "+11 xp")
 SEEDS = ("Reading: Seeds of Making", "Tractatus", "+9 xp")
 VIS = ("Vis study: 3 pawns of Creo", "Die 6", "+6 xp")
 BY_JULIA = ("☞ Taught by Julia", "A request to send", "+4 xp")
+#: What may be there for Spring already: a request, and a plan.
+IN_SPRING: dict[str, Any] = {"year": 1220, "season": "Spring"}
+ASKED = TeachingRequest(
+    id="request-2",
+    student_id="marcus",
+    teacher_id="julia",
+    activity=taught(CREO),
+    **IN_SPRING,
+)
+READS = SeasonPlan(
+    id="reads", character_id="marcus", activity=READING, book_id="summa", **IN_SPRING
+)
+GIVES = SeasonPlan(
+    id="gives",
+    character_id="julia",
+    activity=teaching(CREO),
+    place_id="hall",
+    **IN_SPRING,
+)
 
 
 def a_path(folder: Path, *others: Any, hall: Any = HALL, **learner: Any) -> Path:
@@ -109,6 +137,11 @@ def asked(path: Path, viewer: Viewer = PLAYER, spring: str = "") -> Any:
     """As it stands, or with something else picked for Spring 1220."""
     given = {"source 1220 Spring": spring} if spring else {}
     return request(path, FORM, viewer).asked(given)
+
+
+def vis_study(pawns: int) -> Activity:
+    vis = (VisPawns(lot_id="made", pawns=pawns),)
+    return Activity(name="vis_study", subjects=(CREO,), vis=vis)
 
 
 def asks(path: Path) -> list[TeachingRequest]:
@@ -161,8 +194,8 @@ def test_each_season_takes_the_best_there_is_by_then(path: Path):
         ("Summer 1220", *ON_CREO, "11 (77 xp)"),
         ("Autumn 1220", *ON_CREO, "12 (88 xp)"),
         ("Winter 1220", *ON_CREO, "13 (99 xp)"),
-        ("Spring 1221", *SEEDS, "14 (108 xp)"),
         # The summa has 6 left to teach them.
+        ("Spring 1221", *SEEDS, "14 (108 xp)"),
         ("Summer 1221", *VIS, "14 (114 xp)"),
         ("Autumn 1221", *BY_JULIA, "14 (118 xp)"),
         ("Winter 1221", *BY_JULIA, "15 (122 xp)"),
@@ -221,9 +254,7 @@ def test_a_later_study_may_take_the_pawns_it_will_need_by_then(
     done(writer, planning(path, ANA, activity=READING, book_id="summa"))
 
     def study(season: SeasonYear, pawns: int) -> PlanSeason:
-        vis = (VisPawns(lot_id="made", pawns=pawns),)
-        activity = Activity(name="vis_study", subjects=(CREO,), vis=vis)
-        return planning(path, ANA, season, activity)
+        return planning(path, ANA, season, vis_study(pawns))
 
     for season, pawns in ((SUMMER, 1), (SUMMER, 4), (SPRING, 3)):
         assert_refused_unchanged(writer, path, study(season, pawns))
@@ -242,8 +273,7 @@ def test_a_later_study_may_take_the_pawns_it_will_need_by_then(
 
 def test_a_lesson_waited_for_counts_only_if_its_teacher_will_be_there(tmp_path: Path):
     """It would take them to Creo 11, which takes 3 pawns to study."""
-    vis = (VisPawns(lot_id="made", pawns=3),)
-    study = Activity(name="vis_study", subjects=(CREO,), vis=vis)
+    study = vis_study(3)
     near = (ArtXp(art="creo", xp=64),)
     path = a_path(tmp_path, TEACHER, raw_vis=(MADE,), arts=near)
     lesson = AskForLesson(
@@ -262,6 +292,193 @@ def test_a_lesson_waited_for_counts_only_if_its_teacher_will_be_there(tmp_path: 
         gone = (Went("julia", 0),)
         done(writer, DaysAway(actor=Desk(), season=SPRING, days=90, who=gone))
         assert_refused_unchanged(writer, path, planning(path, ANA, SUMMER, study))
+
+
+#: One with Greek and Latin, who can only teach by exposure to what they speak.
+SPEAKS_TWO = replace(
+    TEACHER,
+    abilities=(
+        AbilityXp(id="ab_dead_language", detail="Greek", xp=75),
+        *scores(dead_language=5, artes_liberales=1),
+    ),
+    virtues_and_flaws=(
+        *MAY_CAST,
+        TakenEntry(
+            id="vf_ability_block",
+            choices=(
+                Chosen(blank="abilities", value="named"),
+                Chosen(blank="name of the group", value="Letters"),
+                Chosen(blank="abilities in it", value="ab_teaching"),
+            ),
+        ),
+    ),
+)
+ONCE: dict[str, Any] = {
+    "virtues_and_flaws": (*MAY_CAST, TakenEntry(id="vf_master_of_none")),
+    "arts": (ArtXp(art="creo", xp=55),),
+}
+BY_OTTO = replace(ASKED, id="request-1", teacher_id="otto", activity=taught())
+
+
+@pytest.mark.parametrize(
+    ("others", "learner", "season", "may"),
+    [
+        pytest.param((TEACHER, ASKED), {}, SUMMER, True, id="a lesson asked for"),
+        pytest.param(
+            (TEACHER, ASKED, replace(GIVES, activity=STUDY, place_id=None)),
+            {},
+            SUMMER,
+            False,
+            id="asked of a teacher with a plan of their own",
+        ),
+        pytest.param(
+            (TEACHER, ASKED, GIVES), {}, SUMMER, True, id="asked of one who gives it"
+        ),
+        pytest.param(
+            (TEACHER, OTTO, BY_OTTO, ASKED), {}, SUMMER, True, id="one of two asked for"
+        ),
+        pytest.param(
+            (SPEAKS_TWO, ASKED), {}, SUMMER, True, id="in their teacher's other tongue"
+        ),
+        pytest.param((SUMMA, READS), {}, SUMMER, True, id="a book to read"),
+        pytest.param(
+            (SUMMA, READS),
+            {"wounds": (wound("Incapacitating"),)},
+            SUMMER,
+            False,
+            id="a book they are too hurt to read",
+        ),
+        pytest.param(
+            (
+                TEACHER,
+                ASKED,
+                replace(SUMMA, quality=7),
+                replace(READS, season="Summer"),
+            ),
+            ONCE,
+            SeasonYear("Spring", 1221),
+            False,
+            id="two in a year for one who improves each thing once",
+        ),
+    ],
+)
+def test_a_later_study_counts_only_what_they_are_to_learn_by_then(
+    tmp_path: Path,
+    others: tuple[Any, ...],
+    learner: dict[str, Any],
+    season: SeasonYear,
+    may: bool,
+):
+    """Creo 11 takes 3 pawns to study, and they are a little short of it."""
+    near: dict[str, Any] = {"raw_vis": (MADE,), "arts": (ArtXp(art="creo", xp=64),)}
+    path = a_path(tmp_path, *others, **(near | learner))
+    with writer_on(path) as writer:
+        admit(writer)
+        study = planning(path, ANA, season, vis_study(3))
+        if may:
+            done(writer, study)
+        else:
+            assert_refused_unchanged(writer, path, study)
+
+
+def test_a_hidden_aura_says_nothing_of_how_many_pawns_a_later_study_takes(
+    tmp_path: Path,
+):
+    """It would take them from Creo 10 to Creo 11."""
+    hall = replace(HALL, auras=(Aura(realm="magic", rating=9, known=False),))
+    near = (ArtXp(art="creo", xp=58),)
+    path = a_path(tmp_path, hall=hall, raw_vis=(MADE,), arts=near)
+    with writer_on(path) as writer:
+        admit(writer)
+        done(writer, planning(path, ANA, activity=vis_study(2), place_id="hall"))
+        three = planning(path, ANA, SUMMER, vis_study(3))
+        assert_refused_unchanged(writer, path, three)
+        done(writer, replace(three, actor=SG))
+
+
+def test_a_lesson_planned_with_a_hidden_teacher_counts_as_their_plan_shows_it(
+    tmp_path: Path,
+):
+    given = replace(GIVES, character_id="veiled")
+    taken = replace(
+        READS, activity=taught(CREO), book_id=None, teacher_id="veiled", place_id="hall"
+    )
+    path = a_path(tmp_path, replace(VEILED, **ABLE), SUMMA, given, taken)
+    with SagaReader.open(path) as saga:
+        read = character_read(saga, PLAYER, "marcus", CATALOG)
+        assert read is not None
+        (planned,) = drawn_plans(read[0], read_plans(saga, PLAYER, read[0]))
+    (gain,) = planned.gained
+    found = asked(path)
+    assert rows(found, "seasons_to_plan")[0] == (
+        "Summer 1220",
+        *ON_CREO,
+        f"11 ({55 + gain.xp + 11} xp)",
+    )
+    assert "Tytalus" not in str(found)
+
+
+def test_a_path_goes_round_what_is_planned_and_who_else_has_the_book(tmp_path: Path):
+    """Julia teaches in Spring, and Otto has the only summa in Summer."""
+    path = a_path(
+        tmp_path,
+        *(TEACHER, SUMMA, TRACT, GIVES),
+        replace(OTTO, covenant_id="home", abilities=scores(dead_language=5)),
+        replace(READS, id="reads-2", character_id="otto", season="Summer"),
+        replace(READS, season="Autumn", book_id="tract"),
+        goals=(replace(AIM, target_year=1220),),
+    )
+    joins = "join taught julia"
+    assert rows(asked(path, spring=joins), "seasons_to_plan") == [
+        (
+            *("Spring 1220", "Taught by Julia", "A lesson to join at The Hall"),
+            *("+4 xp", "10 (59 xp)"),
+        ),
+        ("Summer 1220", *BY_JULIA, "10 (63 xp)"),
+        ("Winter 1220", *ON_CREO, "12 (83 xp)"),
+    ]
+    with writer_on(path) as writer:
+        admit(writer)
+        done(writer, agreed(request(path, FORM), **{"source 1220 Spring": joins}))
+    assert [(each.season, each.teacher_id, each.book_id) for each in plans(path)] == [
+        ("Spring", "julia", None),
+        ("Autumn", None, "tract"),
+        ("Winter", None, "summa"),
+    ]
+    assert [each.season for each in asks(path)] == ["Summer"]
+    assert [each.season for each in plans(path, "julia")] == ["Spring"]
+
+
+def test_a_teacher_of_ones_own_is_planned_too_and_who_learns_their_name_is_said(
+    tmp_path: Path,
+):
+    goals = (replace(AIM, target_year=1220, target_score=11),)
+    path = a_path(tmp_path, replace(VEILED, **ABLE), goals=goals)
+    form = request(path, FORM, STORYGUIDE)
+    assert form.asked({}).confirm == "Save and Reveal"
+    assert "will know Tytalus by name" in form.asked({}).advice
+    with writer_on(path) as writer:
+        admit(writer)
+        done(writer, agreed(form))
+    theirs, gives = plans(path), plans(path, "veiled")
+    assert {each.teacher_id for each in theirs} == {"veiled"}
+    assert [each.season for each in gives] == [each.season for each in theirs]
+    assert not asks(path)
+
+
+def test_with_nothing_left_to_plan_it_says_whether_the_goal_is_reached(tmp_path: Path):
+    near = replace(AIM, target_score=11)
+    path = a_path(tmp_path / "near", SUMMA, READS, goals=(near,))
+    assert asked(path).problem == "The seasons planned already reach this Goal."
+    full = [
+        replace(READS, id=f"in-{each}", season=each, activity=STUDY, book_id=None)
+        for each in SEASONS
+    ]
+    far = replace(AIM, target_year=1220)
+    found = asked(a_path(tmp_path / "far", SUMMA, *full, goals=(far,)))
+    assert table(found, "seasons_to_plan").advice[1:] == (
+        "✘ Not reachable by then: the seasons planned already reach 10 (55 xp).",
+    )
 
 
 @pytest.mark.parametrize(
@@ -292,8 +509,7 @@ def test_every_path_offered_is_one_that_may_be_saved(
 def test_seasons_planned_are_left_with_the_vis_they_are_to_use(tmp_path: Path):
     """Two pawns in each of two seasons leave one of five, and a study takes two."""
     path = a_path(tmp_path, raw_vis=(MADE,), goals=(replace(AIM, target_year=1220),))
-    vis = (VisPawns(lot_id="made", pawns=2),)
-    study = Activity(name="vis_study", subjects=(CREO,), vis=vis)
+    study = vis_study(2)
     with writer_on(path) as writer:
         admit(writer)
         for season in (SUMMER, AUTUMN):
@@ -311,8 +527,14 @@ def test_a_changed_season_reworks_those_after_it(path: Path):
     # A tractatus teaches once.
     assert [each[1] for each in changed].count(SEEDS[0]) == 1
     assert changed[1] == ("Summer 1220", *ON_CREO, "11 (75 xp)")
-    # One that is gone by then says so, and isn't saved.
-    assert asked(path, spring="reading gone").problem
+    # So one picked for Summer first is no longer there to read then.
+    both = dict.fromkeys(("source 1220 Summer", "source 1220 Spring"), "reading tract")
+    form = request(path, FORM)
+    again = form.asked(both)
+    assert not again.problem
+    assert rows(again, "seasons_to_plan") == changed
+    made = form.command({each.key: each.now for each in again.questions})
+    assert [each.book_id for each in made.parts[:2]] == ["tract", "summa"]
 
 
 def test_a_path_that_falls_short_says_how_far_it_goes(tmp_path: Path):
