@@ -20,6 +20,7 @@ from gui_kit import (
     picks_in_a_list,
     press,
     press_on,
+    rows,
     saga,
     sagas_fixture,  # noqa: F401
     window_fixture,  # noqa: F401
@@ -31,7 +32,9 @@ from lesson_kit import (
     HOME,
     LIBRARY,
     MARCUS,
+    OCCITAN,
     OTTO,
+    TEACHING_IT,
     person,
     scores,
     teaching,
@@ -42,6 +45,8 @@ from PySide6.QtCore import Qt
 from PySide6.QtTest import QTest
 from PySide6.QtWidgets import (
     QApplication,
+    QCheckBox,
+    QComboBox,
     QDialog,
     QLabel,
     QMenu,
@@ -54,7 +59,7 @@ from armarius.gui.form_fields import Rows
 from armarius.gui.form_window import FormWindow
 from armarius.gui.widgets import codex_of
 from armarius.gui.window import MainWindow
-from armarius.records import Activity, SeasonPlan
+from armarius.records import Activity, Chosen, PlanSubject, SeasonPlan, TakenEntry
 
 #: Who can teach Marcus, and gives nothing yet.
 IDA = person("ida", "Ida", abilities=scores(awareness=4))
@@ -212,6 +217,96 @@ def test_a_class_is_planned_with_a_student(window: MainWindow, path: Path):
 
     _ask(window, "Plan", teaches, "ida")
     assert [each.teacher_id for each in plans(path)] == ["ida"]
+
+
+def _flips(box: FormWindow, label: str, *, by_key: bool) -> None:
+    """Change the check box with that label, by keyboard or by mouse."""
+    tick = rows(box)[label]
+    assert isinstance(tick, QCheckBox)
+    was = tick.isChecked()
+    if by_key:
+        tick.setFocus(Qt.FocusReason.TabFocusReason)
+        QTest.keyClick(tick, Qt.Key.Key_Space)
+    else:
+        tick.click()
+    again = rows(box)[label]
+    assert isinstance(again, QCheckBox) and again.isChecked() is not was
+
+
+@pytest.mark.parametrize("by_key", [False, True])
+def test_every_answer_about_a_lesson_is_saved(
+    window: MainWindow, sagas: Path, by_key: bool
+):
+    artes = PlanSubject(ability_id="ab_artes_liberales")
+    known = scores(awareness=4, teaching=2, parma_magica=1, artes_liberales=4)
+    teacher = person(
+        "ida",
+        "Ida",
+        gifted=True,
+        type="magus",
+        abilities=tuple(
+            replace(each, specialty="lectures") if each.id == "ab_teaching" else each
+            for each in known
+        ),
+    )
+    logic = TakenEntry(
+        id="vf_academic_concentration",
+        choices=(Chosen(blank="subject", value="logic"),),
+    )
+    teacher = replace(teacher, virtues_and_flaws=(*teacher.virtues_and_flaws, logic))
+    path = saga(sagas, records=(HALL, LIBRARY, HOME, MARCUS, OTTO, teacher, GIVEN))
+    window.open_saga(path)
+
+    def teaches(box: FormWindow) -> None:
+        picks_in_a_list(window, box, "Activity", "Teaching")
+        picks_in_a_list(window, box, "Teach", "Awareness")
+        picks_in_a_list(window, box, "Your Exposure in", "Living Language: Occitan")
+        picks_in_a_list(window, box, "…and in", "Teaching")
+        _flips(box, "Their specialty applies", by_key=by_key)
+        _flips(box, "Parma Magica protects students", by_key=by_key)
+        press(box, "Save")
+
+    _ask(window, "Plan", teaches, "ida")
+    (plan,) = plans(path, "ida")
+    assert plan.activity == teaching(
+        AWARENESS, OCCITAN, TEACHING_IT, with_specialty=True
+    )
+    assert not plan.parma_covers_students
+
+    def trains(box: FormWindow) -> None:
+        picks_in_a_list(window, box, "Activity", "Training")
+        picks_in_a_list(window, box, "Train in", "Artes Liberales")
+        _flips(box, "In the subject they concentrate on", by_key=by_key)
+        press(box, "Save")
+
+    _ask(window, "Edit", trains, "ida")
+    (plan,) = plans(path, "ida")
+    assert plan.activity == training(artes, in_their_subject=True)
+
+
+def test_the_subject_list_narrows_both_tables(window: MainWindow, sagas: Path):
+    knows = replace(IDA, abilities=scores(awareness=4, teaching=2, brawl=4))
+    path = saga(sagas, records=(HALL, LIBRARY, HOME, MARCUS, OTTO, knows, GIVEN))
+    window.open_saga(path)
+
+    def narrows(box: FormWindow) -> None:
+        picks_in_a_list(window, box, "Activity", "Taught")
+        could = _table(box, "Could teach you")
+        none = "You know of no lesson they could join."
+        assert could.model().rowCount() > 1 and none not in words(box)
+        field = rows(box)["Subject"]
+        assert isinstance(field, QComboBox)
+        field.setFocus(Qt.FocusReason.TabFocusReason)
+        QTest.keyClicks(field, "Brawl")
+        # Typing narrows the list, and the key picks from it without saving.
+        QTest.keyClick(field, Qt.Key.Key_Return)
+        assert box.isVisible()
+        assert field.currentText() == "Brawl"
+        could = _table(box, "Could teach you")
+        assert could.model().rowCount() == 1 and none in words(box)
+        press(box, "Cancel")
+
+    _ask(window, "Plan", narrows, "marcus")
 
 
 def test_a_warning_stays_in_view_over_save_while_the_form_scrolls(
