@@ -167,6 +167,18 @@ def learner_gains(
     )
 
 
+def with_teacher_there(context: RuleContext) -> RuleContext:
+    """`context` with a teacher who loses none of the season, as they needn't the
+    next ones of a run."""
+    lesson = context.lesson
+    if lesson is None:
+        return context
+    teacher = lesson.teacher.context
+    unhurt = replace(teacher.character, days_hurt=None)
+    there = InLesson(context=replace(teacher, character=unhurt))
+    return replace(context, lesson=replace(lesson, teacher=there))
+
+
 def places_in(teacher: RuleContext, activity: Activity) -> int:
     """How many students it can have: one for an Art or in Training, and five for
     each point of Teaching, or one with none. ValueError if `teacher_hindrance`

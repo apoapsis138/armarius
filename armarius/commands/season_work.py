@@ -56,7 +56,7 @@ from ..seats import TABLE, Viewer, can_read
 from ..store import SagaReads
 from .due import SeasonWorking
 from .lessons import in_their_year, lesson_given
-from .making import in_their_season
+from .making import in_their_season, is_same_work
 from .place_auras import church_quality, season_aura
 from .vis_study import VisThrow
 
@@ -452,8 +452,8 @@ def _left_of_run(plans: list[SeasonPlan], spent: SeasonPlan) -> list[SeasonPlan]
 def _begun_again(
     plans: list[SeasonPlan], spent: SeasonPlan, left: list[SeasonPlan], book: Book
 ) -> list[SeasonPlan]:
-    """The later plans outside its run that begin the `book` begun in `spent`, by
-    the same title and to the same Level: the one book, planned twice. One for a
+    """The later plans outside its run that begin the `book` begun in `spent`: the
+    one book, planned twice. One for a
     tractatus that is finished is left, to say that they have written it."""
     begins = spent.work.begins if spent.work else None
     if begins is None or (begins.kind == "tractatus" and book.points is None):
@@ -462,7 +462,8 @@ def _begun_again(
         each
         for each in plans
         if each.work
-        and each.work.begins == begins
+        and each.work.begins
+        and is_same_work(each.work.begins, begins)
         and not each.applied
         and each not in left
         and order_of(when(each)) > order_of(when(spent))

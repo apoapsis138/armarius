@@ -219,9 +219,10 @@ def test_a_tractatus_cut_short_is_gone_on_with(
         title, quality = "On Making", "5"
         new = NewBook(title=title, kind="tractatus", subject=CREO, language="Latin")
         doing = {"work": BookWork(exposure=(LATIN,), begins=new)}
-        done(
-            writer, planning(path, SG, SUMMER, Activity(name=name), "leandro", **doing)
-        )
+        # The same title to the rules, which take no heed of capitals.
+        again = replace(doing["work"], begins=replace(new, title="on making"))
+        later = planning(path, SG, SUMMER, Activity(name=name), "leandro", work=again)
+        done(writer, later)
     else:
         doing["source_ids"] = ("seeds",)
     away = SeasonRuling(days_away=30)

@@ -42,6 +42,7 @@ from .lessons import (
     lesson_effort,
     teacher_hindrance,
     unattended,
+    with_teacher_there,
 )
 from .making import (
     copier_hindrance,
@@ -477,8 +478,9 @@ def has_reached(context: RuleContext, activity: Activity, goal: int) -> bool:
 def seasons_until(
     context: RuleContext, activity: Activity, goal: int, most: int
 ) -> int | None:
-    """How many seasons of it, as they now are, take every subject to `goal`;
-    None if it takes more than `most`."""
+    """How many seasons of it, as they now are and with no time lost, take every
+    subject to `goal`; None if it takes more than `most`."""
+    context = with_teacher_there(context)
     for count in range(most + 1):
         if has_reached(context, activity, goal):
             return count

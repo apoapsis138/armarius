@@ -46,6 +46,7 @@ from armarius.rules import (
     season_hindrance,
     season_study,
     season_use,
+    seasons_until,
     unattended,
 )
 from armarius.rules.breakdown import Breakdown
@@ -262,6 +263,11 @@ def test_the_most_months_either_lost_come_off_what_a_student_gains(
     assert season_gains(around, doing, replace(lost, halved=True)) == season_gains(
         learning(ANN, TEACHER, given), doing, hurt
     )
+    # Only this season of a run is short, so how long it takes is as it was.
+    assert [
+        seasons_until(each, doing, 4, 40)
+        for each in (around, learning(ANN, TEACHER, given))
+    ] == [-(-XP[4] // whole)] * 2
 
 
 def test_training_is_the_masters_score_and_three():
