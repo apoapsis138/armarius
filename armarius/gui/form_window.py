@@ -24,7 +24,6 @@ from PySide6.QtWidgets import (
 )
 
 from ..commands import Applied, Command, NeedsConfirmation, Refused
-from ..markup import escape
 from ..port import (
     Act,
     Answer,
@@ -117,12 +116,14 @@ class FormWindow[Built = Command, Done = Applied](Window):
         )
         self._listing_key: str | None = questions[0].key if self._listing else None
         face = serif(VALUE, symbols=True) if confirming else data_font(DATA)
-        self.says, self.error, self._foot, self._scrolls = form_answers.make_words(
+        made = form_answers.make_words(
             *(self.column, self.grid, face, self.p),
             listing=self._listing,
             confirming=confirming,
             settle=self._settle,
+            answer=self._answered,
         )
+        self.says, self.warns, self.error, self._foot, self._scrolls = made
         self._add_buttons(confirming=confirming)
         self._draw_asked(asked)
         if self._listing:
@@ -247,7 +248,7 @@ class FormWindow[Built = Command, Done = Applied](Window):
             found = [q for q in asked.questions if q.key == self._listing_key]
             shown, later = (tuple(found[:1]), len(asked.questions) > 1 and bool(found))
         else:
-            shown, later = asked.questions, False
+            shown, later = form_answers.fields_of(asked), False
         keys = [question.key for question in shown]
         relayout = keys != self._shown_keys or any(k not in self._rows for k in keys)
         if relayout:
@@ -275,17 +276,17 @@ class FormWindow[Built = Command, Done = Applied](Window):
         self.aside.setText(self._aside_act.label if self._aside_act else "")
         self.aside.setVisible(show_aside)
         self.cancel.setVisible(bool(self.request.cancel))
-        over = [*([self.tick] if self.tick else []), *([self.aside] * show_aside)]
-        tail = [*over, self.cancel, self.confirm]
-        stops = form_fields.wire_tab_order(self._rows, keys, tail, self._stops)
-        self._shown_keys, self._stops = keys, stops
         problem = "" if later else asked.problem
         lines = (problem, asked.about, "" if problem else asked.says)
         words = marked("\n".join(filter(None, lines)))
-        if asked.advice:
-            words += f"\n[$text-warning]{escape(asked.advice)}[/]"
+        self.warns.setText(asked.advice)
+        self.warns.setVisible(bool(asked.advice))
         self.says.setText(form_fields.form_said_html(words, asked.passages, self.p))
         comes_to_any = self._foot.comes_to(asked)
+        over = [*([self.tick] if self.tick else []), *([self.aside] * show_aside)]
+        tail = [*self._foot.stops(), *over, self.cancel, self.confirm]
+        stops = form_fields.wire_tab_order(self._rows, keys, tail, self._stops)
+        self._shown_keys, self._stops = keys, stops
         self._foot.setVisible(comes_to_any or any(q.also for q in shown))
         self.confirm.setText(asked.confirm or self.request.confirm)
         self._waits = asked.to_settle is not None or (

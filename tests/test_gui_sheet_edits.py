@@ -940,7 +940,7 @@ def test_a_player_changes_only_a_specialty_and_deletes_a_spell_in_play(
     click_row(_shown(window), "Awareness")
 
     def from_the_worksheet(box: FormWindow) -> None:
-        assert "Awareness 30 xp (30 spent). Take worksheet xp" in box.says.text()
+        assert "Awareness 30 xp (30 spent). Take worksheet xp" in box.warns.text()
 
     _press(window, "Edit", "abilities", from_the_worksheet)
 
@@ -953,7 +953,7 @@ def test_a_player_changes_only_a_specialty_and_deletes_a_spell_in_play(
 
     def specialty(box: FormWindow) -> None:
         assert list(rows(box)) == ["Specialty"]
-        assert "worksheet" not in box.says.text()
+        assert not box.warns.isVisible()
         typed(box, "Specialty", "listening")
         press(box, "Save")
 

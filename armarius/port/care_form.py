@@ -12,8 +12,6 @@ from ..commands import Command, SetMedics, revealed_by_medic
 from ..records import (
     MOST_AID,
     MOST_MEDIC_SCORE,
-    TROUPE,
-    UNNAMED,
     Character,
     MagicalAid,
     Medic,
@@ -25,7 +23,7 @@ from ..seats import Viewer, readable
 from ..store import SagaReads
 from .almanac import SmallCalendar, almanac
 from .creation import called
-from .entry_choices import Asking
+from .entry_choices import NOBODY, Asking
 from .forms import Answer, Asked, FormRequest
 from .health_forms import alive, wound_named
 from .medics import (
@@ -37,9 +35,9 @@ from .medics import (
     tends_with,
 )
 from .move_forms import NO_SUCH_DAY, date_question
+from .reveals import reveal_told
 from .subject import character_read
 
-_NOBODY: Final = "nobody"
 _OTHER: Final = "other"
 #: The medic they have, for one no pick names: an outsider, or one the asker
 #: knows by name alone.
@@ -227,13 +225,7 @@ def _reveals(
     for each in everyone:
         medic = Medic(character_id=each.character.id)
         for told in revealed_by_medic(saga, patient, medic, cause):
-            name = told.hidden.name or UNNAMED
-            whose = f"{patient.name or UNNAMED}'s player"
-            if patient.owner == TROUPE:
-                whose = "Every player"
-            words[told.hidden.id] = (
-                f"☞ {whose} will know {name} by name. Nothing else of theirs is shown."
-            )
+            words[told.hidden.id] = reveal_told(told)
     return words
 
 
@@ -245,14 +237,14 @@ def _tending(
     everyone: tuple[RuleContext, ...],
     catalog: Catalog,
 ) -> _Tending:
-    named, specialists = {_NOBODY: "Nobody"}, set[str]()
+    named, specialists = {NOBODY: "Nobody"}, set[str]()
     for each in everyone:
         if score := tends_with(each, cause):
             value = f"{_WHO}{each.character.id}"
             named[value] = tending_as(each.character.name, score, cause, catalog)
             if is_specialist(each, cause):
                 specialists.add(value)
-    starts = _NOBODY
+    starts = NOBODY
     if said := medic_named(held, cause, medics, catalog):
         by_id = held.character_id if held else None
         starts = f"{_WHO}{by_id}" if by_id in medics.read else _HELD

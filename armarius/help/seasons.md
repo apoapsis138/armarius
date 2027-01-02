@@ -185,17 +185,24 @@ In a **lesson** one character, the teacher, spends a season teaching an Ability 
 1. **The teacher plans it first**: what they teach, where, and which Exposure they gain from it.
 2. **Each student joins it** with a plan of their own. Their season is spent where the teacher is.
 
-Someone who plans for both the teacher and a student can plan both at once. Either both plans are made or neither is. The teacher must have nothing planned for those seasons yet.
+Someone who plans for both the teacher and a student can plan both at once, from either one's form. Pick the student on the teacher's, or the teacher on the student's. Either both plans are made or neither is. The other one must have nothing planned for those seasons yet.
 
 ### Finding a lesson
 <!-- help: lessons-finding -->
 
-The lessons a character can join are listed with the places left in each and what it would give them, those at their own covenant first. A full one is still listed. After them come the characters who could teach them, with what each is to do that season as it is. Only teachers and Places you know of are listed.
+Choose Taught or Trained on [Plan Season](help:plan-season) and pick a row from one of two lists:
+
+- **Lessons you can join** has the places left in each and what it would give them, those at their own covenant first. A full one is still listed, and can't be picked.
+- **Could teach you** has the characters who could teach them, with what each is to do that season as it is. Pick one whom you plan for too, and saving plans the lesson for both.
+
+Only teachers and Places you know of are listed.
 
 ### A hidden character in a lesson
 <!-- help: lessons-hidden -->
 
 Sharing a lesson with a hidden character, as teacher or student, makes them known by name to the player of everyone else in it. Nothing else of them is shown. Someone who joins later knows the name from then on, and so does the player of anyone whose lessons go on into one with a hidden character. Nobody is asked first.
+
+Plan Season says who will know whom before you save. It also says so when nobody in the lesson would learn a name, but anyone who joined it would.
 
 The name stays known, even if the lesson is cancelled or the season is undone. Their storyguide can have a player [forget it](help:known-by-name).
 
