@@ -45,6 +45,9 @@ from .taking import (
     with_room,
 )
 
+#: Picked for how it came about while nobody has said.
+_UNSAID: Final = "(unsaid)"
+
 
 @dataclass(frozen=True, slots=True, kw_only=True)
 class GainOrLoseForm:
@@ -117,22 +120,26 @@ class _InPlay:
         if not (self.change.takes or self.change.drops):
             return
         self.change = replace(self.change, cause=cause, story=story)
-        if story:
-            self.problem = self.problem or refusal(self._context, self.change)
+        if not self.problem:
+            try:
+                self.change.check_account(self._context)
+            except ValueError as error:
+                self.problem = str(error)
         if cause and not self.problem:
             self.lines.append(CAUSES[kind][cause].note)
 
     def _how(self, kind: InPlayChange) -> Cause | None:
-        """Ask how it came about, if there is a list of ways for its kind."""
         ways = CAUSES[kind]
         if not ways:
             return None
-        named = {str(key): way.label for key, way in ways.items()}
-        first = next(iter(ways))
+        # The line can't be edited after, so it says only a way somebody picked.
+        named = {_UNSAID: "Not said"} | {
+            str(key): way.label for key, way in ways.items()
+        }
         # Asked of each kind apart, so one's answer is never taken for another's.
         key = f"came_about:{kind}"
-        picked = self.asking.pick(key, "How it came about", named, first)
-        return cast("Cause", picked or first)
+        picked = self.asking.pick(key, "How it came about", named, _UNSAID)
+        return cast("Cause", picked) if picked in ways else None
 
     def _readers(self) -> str:
         who = self.found.character

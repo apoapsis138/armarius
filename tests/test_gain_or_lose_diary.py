@@ -17,6 +17,7 @@ from seat_permissions_kit import (
     MAKING,
     POOLED,
     SG,
+    UNSEEN,
     path_fixture,  # noqa: F401
 )
 from test_character_conditions import seated
@@ -77,9 +78,9 @@ def _change(
     return ChangeVirtuesAndFlaws(actor=actor, read=read, character_id=who, **said)
 
 
-def _told(path: Path, viewer: Viewer) -> tuple[SeenEntry, ...]:
+def _told(path: Path, viewer: Viewer, who: str = "anas") -> tuple[SeenEntry, ...]:
     with SagaReader.open(path) as saga:
-        return diary_page(saga, viewer, DiaryAsk(character_id="anas")).entries
+        return diary_page(saga, viewer, DiaryAsk(character_id=who)).entries
 
 
 @pytest.mark.parametrize(
@@ -96,9 +97,15 @@ def _told(path: Path, viewer: Viewer) -> tuple[SeenEntry, ...]:
         # Nothing says how several changes at once, or an exchange, came about.
         ({"takes": (HAND, TOUGH), "cause": "warping"}, ANOTHER_WAY),
         ({"takes": (TOUGH,), "drops": ("seen",), "cause": "magic"}, ANOTHER_WAY),
-        (
-            {"takes": (replace(TOUGH, instead_of="large"),), "cause": "warping"},
-            ANOTHER_WAY,
+        *(
+            (
+                {
+                    "takes": (replace(TOUGH, instead_of="large", exchange=exchange),),
+                    "cause": "warping",
+                },
+                ANOTHER_WAY,
+            )
+            for exchange in (False, True)
         ),
         # A second Social Status kept beside the first is a change of it.
         ({"takes": (KNIGHT,), "cause": "deeds"}, ANOTHER_WAY),
@@ -110,9 +117,11 @@ def test_what_a_change_cant_say_is_refused_whole(
     path: Path, writer: SingleWriter, said: dict[str, Any], words: str
 ):
     assert MAKING.play_state == "In Creation"
-    assert_refused_unchanged(
+    refused = assert_refused_unchanged(
         writer, path, _change(path, **said), reason="invalid", match=words
     )
+    for typed in ("fate", "xx", "ford"):
+        assert typed not in refused.words
 
 
 def test_a_player_still_changes_nothing_in_play(path: Path, writer: SingleWriter):
@@ -144,6 +153,20 @@ def test_the_diary_tells_the_player_how_it_came_about_and_what_happened(
     assert told.longer_text == "é" * MOST_LONGER_TEXT
     told = saved(takes=(TOUGH,))
     assert (told.words, told.longer_text) == ("Tough was taken for Tytalus.", "")
+
+
+def test_a_change_to_one_a_player_doesnt_know_of_is_the_storyguides_alone(
+    path: Path, writer: SingleWriter
+):
+    change = _change(path, UNSEEN.id, takes=(HAND,), cause="mishap", story=FORD)
+    assert isinstance(writer.submit(change).result(10), Applied)
+    assert _told(path, STORYGUIDE, UNSEEN.id)[0].longer_text == FORD
+    with SagaReader.open(path) as saga:
+        (line,) = (each for each in saga.diary() if each.longer_text)
+        assert line.about == {UNSEEN.id}
+    for who in (UNSEEN.id, "anas", "bens"):
+        for player in (PLAYER, Viewer("ben", "player")):
+            assert _told(path, player, who) == ()
 
 
 def test_undo_advance_marks_it_undone_and_keeps_what_it_says(
@@ -221,9 +244,9 @@ def test_the_form_asks_what_fits_the_change_and_says_who_will_read_it(
         for kind in CAUSES
     }
     assert ways == {
-        "gain_flaw": ["mishap", "actions", "curse", "warping"],
-        "gain_virtue": ["gift", "initiation", "deeds", "warping"],
-        "lose_flaw": ["magic", "initiation", "story"],
+        "gain_flaw": ["(unsaid)", "mishap", "actions", "curse", "warping"],
+        "gain_virtue": ["(unsaid)", "gift", "initiation", "deeds", "warping"],
+        "lose_flaw": ["(unsaid)", "magic", "initiation", "story"],
         "social_status": [],
         "exchange": [],
     }
@@ -236,12 +259,18 @@ def test_the_form_asks_what_fits_the_change_and_says_who_will_read_it(
     assert "Every player will read it" in pooled.note
 
     lost = {"change": "lose_flaw", "Flaw lost": "seen"}
-    # A way picked for one kind of change isn't taken for another's.
-    given = {**lost, "came_about:gain_flaw": "warping", "what_happened": FORD}
-    asked = form().asked(given)
-    command = form().command({each.key: each.now for each in asked.questions})
-    assert isinstance(command, ChangeVirtuesAndFlaws)
-    assert (command.cause, command.story) == ("magic", FORD)
-    assert CAUSES["lose_flaw"]["magic"].note in form().asked(lost).says
+    # Nobody has said until they pick, and a way picked for one kind of change
+    # isn't taken for another's.
+    picked = {"came_about:gain_flaw": "warping", "what_happened": FORD}
+    for given, cause in (
+        ({**lost, **picked}, None),
+        ({**lost, **picked, "came_about:lose_flaw": "magic"}, "magic"),
+    ):
+        asked = form().asked(given)
+        command = form().command({each.key: each.now for each in asked.questions})
+        assert isinstance(command, ChangeVirtuesAndFlaws)
+        assert (command.cause, command.story) == (cause, FORD)
+        says = "Magic can take away a Flaw that nothing ordinary will"
+        assert (says in asked.says) is (cause == "magic")
     long = form().asked({**lost, "what_happened": "x" * (MOST_LONGER_TEXT + 1)})
     assert "at most 2,000" in long.problem

@@ -1,8 +1,5 @@
 """How a Virtue or Flaw gained, or a Flaw lost, in play came about (Grogs
-pp. 61-63, with Warping from DE p. 391).
-
-Pattern: Strategy, reduced to a dict: a row of `CAUSES` for each way.
-"""
+pp. 61-63, with Warping from DE p. 391)."""
 
 from __future__ import annotations
 

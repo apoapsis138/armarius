@@ -675,6 +675,8 @@ def test_a_change_during_the_saga_says_how_it_came_about_and_what_happened(
     def say(button: str, box: QDialog) -> None:
         assert isinstance(box, FormWindow)
         picks_in_a_list(window, box, "Flaw gained", "Visions")
+        ways = rows(box)["How it came about"]
+        assert isinstance(ways, QComboBox) and ways.currentText() == "Not said"
         pick(box, "How it came about", "warping")
         assert "anyone not aligned to a realm" in box.says.text()
         happened = rows(box)["What happened"]

@@ -105,7 +105,7 @@ class ChangeVirtuesAndFlaws(CharacterCommand):
     drops: tuple[str, ...] = ()
     takes: tuple[Take, ...] = ()
     #: Of one In Play alone, for the Diary: how it came about, if they say, and what
-    #: happened. The character's player reads both.
+    #: happened. Whoever may read that line reads both.
     cause: Cause | None = None
     story: str = ""
 
@@ -113,12 +113,7 @@ class ChangeVirtuesAndFlaws(CharacterCommand):
         if not (self.drops or self.takes):
             raise ValueError("There is nothing to take or drop.")
         character = context.character
-        if self.cause or self.story:
-            if character.play_state != "In Play":
-                raise ValueError("Only a change In Play says how it came about.")
-            check_longer_text(tidied_longer_text(self.story))
-        if self.cause and self.cause not in self._ways(context):
-            raise ValueError("That isn't a way this change comes about.")
+        self.check_account(context)
         if len(self.drops) + len(self.takes) > MOST_CHANGES:
             raise ValueError(f"One change takes and drops at most {MOST_CHANGES}.")
         for copy_id in self.drops:
@@ -142,6 +137,17 @@ class ChangeVirtuesAndFlaws(CharacterCommand):
                     now, take.entry, take.picks, realm=take.realm
                 )
         return character
+
+    def check_account(self, context: RuleContext) -> None:
+        """ValueError, in plain words, unless the Diary can keep how it came about
+        and what happened. A form asks this alone as they are typed, since neither
+        alters what the character becomes."""
+        if self.cause or self.story:
+            if context.character.play_state != "In Play":
+                raise ValueError("Only a change In Play says how it came about.")
+            check_longer_text(tidied_longer_text(self.story))
+        if self.cause and self.cause not in self._ways(context):
+            raise ValueError("That isn't a way this change comes about.")
 
     def _ways(self, context: RuleContext) -> Mapping[Cause, CauseRow]:
         """How it may have come about: none for anything but one gained, or one
