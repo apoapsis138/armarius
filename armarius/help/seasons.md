@@ -303,6 +303,7 @@ A character works at a subject by their own efforts, for the whole season (DE p.
   - 5 to 7 for an Area Lore, by how thoroughly they can explore the area;
   - 5 for a trade or craft they are forced to practice where they see at once how well they do.
 - **Several Abilities** can share the points. If they would have different Source Qualities, the lowest counts for all of them.
+- **Several seasons:** what the storyguide gives is for the seasons they plan. Any that is added later has 4, unless they give it more.
 
 ### Adventure
 <!-- help: ways-adventure -->
@@ -320,7 +321,7 @@ You can plan an Adventure before its Source Quality is set. The season waits unt
 
 A Christian character keeps a demanding daily routine of "fasting, prayer, and meditation" at a chapel or church (DE p. 378).
 
-- **Source Quality:** the Divine aura there. Plan it at a Place where the Divine [holds sway](help:places-sway).
+- **Source Quality:** the Divine aura there. Plan it at a Place where the Divine [holds sway](help:places-sway). A player can choose one with a Divine aura of its own. Their storyguide can also choose one that has the aura of the Place it is inside.
 - **What it teaches:** Organization Lore: Church, Concentration, Music, or a Supernatural Ability aligned to the Divine that they have a score in. Several can share the points.
 - **Worship they owe** is done by a season of it.
 

@@ -50,6 +50,7 @@ from ..store import SagaReads
 from .due import SeasonWorking
 from .lessons import lesson_given
 from .making import in_their_season
+from .place_auras import church_quality
 
 
 def when(plan: SeasonPlan) -> SeasonYear:
@@ -460,6 +461,8 @@ def _carry_on(working: SeasonWorking, context: RuleContext, spent: SeasonPlan) -
             return " No more of these lessons are planned for them."
         if activity.is_reading:
             return " No more reading of it is planned for them."
+        if activity.name == "worship":
+            return " No more worship is planned for them."
         return " They have no season free to go on with it."
     working.plan(more)
     return f" They are to go on with it in {when(more)}."
@@ -478,7 +481,15 @@ def _next_to_spend(
     teacher gives the lesson in, a reader in one they have the book in, and a
     student only if the season told of says nothing of a
     teacher to a player who can't read them."""
-    if not may_go_on_with(saga, context.character, spent.teacher_id):
+    who = context.character
+    if not may_go_on_with(saga, who, spent.teacher_id):
+        return None
+    if (
+        activity.name == "worship"
+        and can_read(TABLE, who)
+        and church_quality(spent.place_id, saga, TABLE) is None
+    ):
+        # Going on would tell a player of an aura they don't know of.
         return None
     taken = {when(each) for each in plans}
     again = replace(
@@ -489,6 +500,8 @@ def _next_to_spend(
         days_away=0,
         days_away_settled=0,
         book_shared=False,
+        # What its storyguide said of one season says nothing of another.
+        source_quality=None,
     )
     season = next_season(when(spent))
     while season.year <= min(spent.year + MOST_YEARS_AHEAD, LAST_YEAR):

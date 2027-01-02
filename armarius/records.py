@@ -1219,6 +1219,8 @@ class Activity(Kept):
             _check_words(self.what, "What the work is")
             if len(self.what) > MOST_WORK_WORDS:
                 raise ValueError("What the work is, is too long.")
+            if self.what != one_line(self.what):
+                raise ValueError("What the work is must be on one line.")
         elif self.what:
             raise ValueError("Only Other work is described.")
         splits = self.name in SHARED_OUT or self.name in ("exposure", "other")
@@ -1274,8 +1276,20 @@ class Activity(Kept):
     @property
     def turns_on_others(self) -> bool:
         """Whether more than their own record can keep them from it: nobody gives
-        the lesson then, or the book they read or work on isn't theirs to use."""
-        return self.is_taken or self.is_reading or self.makes_book
+        the lesson then, the book they read or work on isn't theirs to use, or the
+        Divine no longer holds sway where they worship."""
+        return (
+            self.is_taken
+            or self.is_reading
+            or self.makes_book
+            or self.name == "worship"
+        )
+
+    @property
+    def is_only_planned(self) -> bool:
+        """Whether nobody does it by default, as it needs something said of the one
+        season."""
+        return self.is_given or self.turns_on_others or self.name == "adventure"
 
     def is_lesson_of(self, taken: Activity) -> bool:
         """Whether it gives what one who does `taken` is to learn."""
@@ -1297,10 +1311,8 @@ def is_same_activity(one: Activity | None, other: Activity | None) -> bool:
 
 
 def _check_default(activity: Activity | None) -> None:
-    if activity and (activity.is_given or activity.turns_on_others):
-        raise ValueError("A lesson or a book is planned for one season or run.")
-    if activity and activity.name in ("adventure", "worship"):
-        raise ValueError("Adventure and Worship are planned season by season.")
+    if activity and activity.is_only_planned:
+        raise ValueError("That is planned for one season or run, not by default.")
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)

@@ -27,6 +27,7 @@ from armarius.commands import (
     SingleWriter,
     UndoAdvance,
 )
+from armarius.commands.place_auras import church_quality
 from armarius.records import (
     Activity,
     Aura,
@@ -114,8 +115,14 @@ GROVE = Place(
     auras=(Aura(realm="divine", rating=4, known=False),),
 )
 SHRINE = replace(CHAPEL, id="shrine", name="The Shrine", known=False)
+#: A magus, who owes no seasons of work.
 MARCUS = person(
-    "marcus", "Marcus", owner="ana", covenant_id="home", abilities=scores(awareness=1)
+    "marcus",
+    "Marcus",
+    type="magus",
+    owner="ana",
+    covenant_id="home",
+    abilities=scores(awareness=1),
 )
 HUGO = person("hugo", "Hugo", type="grog", known=True, abilities=scores(brawl=1))
 JULIA = person("julia", "Julia", owner="ben", known=True)
@@ -214,6 +221,7 @@ def test_a_players_message_has_no_room_for_one_and_a_storyguides_has_a_limit():
         "activity": {"name": "adventure"},
     }
     ruling = {"type": "plan_season_ruled", "days_away": 0, "work_excused": False}
+    ruled_teacher = {"days_away": 0, "work_excused": False}
     subject = {"ability_id": "ab_awareness"}
 
     def sent(**said: Any) -> PlanSeason:
@@ -229,9 +237,11 @@ def test_a_players_message_has_no_room_for_one_and_a_storyguides_has_a_limit():
         {"activity": {"name": "adventure", "source_quality": 8}},
         ruling | {"source_quality": 11},
         ruling | {"source_quality": True},
+        {"teacher_ruling": ruled_teacher | {"source_quality": 8}},
         {"activity": work},
         {"activity": work | {"what": "x" * 201}},
         {"activity": work | {"what": " "}},
+        {"activity": work | {"what": "a roof\nand a wall"}},
         {"activity": {"name": "practice", "subjects": [subject], "what": "a roof"}},
         {"activity": {"name": "adventure", "subjects": [subject]}},
         {"activity": {"name": "adventure", "subjects": [subject], "shares": [0]}},
@@ -424,7 +434,7 @@ def test_an_apprentice_practices_their_craft_when_nobody_plans_for_them():
 def test_neither_adventure_nor_worship_is_what_somebody_does_by_default(
     activity: Activity,
 ):
-    with pytest.raises(ValueError, match="season by season"):
+    with pytest.raises(ValueError, match="not by default"):
         Character(id="ann", name="Ann", type="companion", default_plan=activity)
 
 
@@ -477,9 +487,7 @@ def test_worship_is_held_once_the_divine_no_longer_holds_sway_there(
     julia_is_busy(writer, path)
     plan(writer, path, activity=worship(MUSIC), place_id="chapel")
     give_the_chapel(writer, path, *CHAPEL.auras, Aura(realm="magic", rating=5))
-    said = held(writer, path)
-    assert "where the Divine holds sway" in said
-    assert "Chapel" not in said
+    assert "They can't worship as planned." in held(writer, path)
     give_the_chapel(writer, path, *CHAPEL.auras)
     assert isinstance(advance(writer, path), Applied)
     assert [each.gains for each in plans(path)] == [(PlanGain(subject=MUSIC, xp=3),)]
@@ -518,3 +526,69 @@ def test_practice_until_a_score_goes_on_at_the_number_it_was_given(
     assert [each.source_quality for each in plans(path)] == [7, 7]
     until = planning(path, SG, activity=WAITING, until=3, season=SUMMER)
     assert_refused_unchanged(writer, path, until, match="number of seasons")
+
+
+def test_a_number_given_for_one_season_isnt_carried_on_to_others(
+    path: Path, writer: SingleWriter
+):
+    """By a player who goes on with it until a score, and drops all but the first."""
+    julia_is_busy(writer, path)
+    plan(writer, path, SG, activity=practice(PROVENCE), ruling=ruled(7))
+    plan(writer, path, activity=practice(PROVENCE), until=3)
+    done(writer, planning(path, ANA, activity=None, season=SUMMER, later=True))
+    assert isinstance(advance(writer, path), Applied)
+    spring, *more = plans(path)
+    assert spring.gains == (PlanGain(subject=PROVENCE, xp=7),)
+    assert [each.source_quality for each in more] == [None]
+
+
+@pytest.mark.parametrize("place", ["shrine", "grove", "chapel"])
+def test_worship_goes_on_only_where_every_player_reads_that_it_may(
+    path: Path, writer: SingleWriter, place: str
+):
+    julia_is_busy(writer, path)
+    plan(writer, path, SG, activity=worship(MUSIC), place_id=place)
+    plan(writer, path, activity=worship(MUSIC), until=5)
+    if len(plans(path)) > 1:
+        done(writer, planning(path, ANA, activity=None, season=SUMMER, later=True))
+    assert isinstance(advance(writer, path), Applied)
+    _, *more = plans(path)
+    assert [each.place_id for each in more] == (["chapel"] * (place == "chapel"))
+    assert ("No more worship" in told(path)[-2]) == (place != "chapel")
+
+
+def test_what_holds_up_worship_tells_nobody_how_strong_the_aura_is(
+    path: Path, writer: SingleWriter
+):
+    """Every seat may read whom a season waits for."""
+    julia_is_busy(writer, path)
+    both = worship(MUSIC, CONCENTRATION, shares=(2, 1))
+    plan(writer, path, activity=both, place_id="chapel")
+    give_the_chapel(writer, path, Aura(realm="divine", rating=5))
+    stronger = held(writer, path)
+    give_the_chapel(writer, path)
+    assert held(writer, path) == stronger
+    assert "They can't worship as planned." in stronger
+
+
+@pytest.mark.parametrize(
+    "auras",
+    [
+        (),
+        (Aura(realm="divine", rating=3, known=False),),
+        (Aura(realm="magic", rating=1, known=False),),
+    ],
+)
+def test_a_player_isnt_told_that_a_place_has_the_aura_of_the_one_it_is_in(
+    tmp_path: Path, auras: tuple[Aura, ...]
+):
+    """That it does would say that it has none of its own which they don't know of."""
+    nave = Place(
+        id="nave", name="The Nave", known=True, parent_id="chapel", auras=auras
+    )
+    ana, sg = Viewer("ana", "player"), Viewer("sg", "storyguide")
+    with SagaReader.open(a_saga(tmp_path / "other", CHAPEL, nave)) as saga:
+        assert church_quality("nave", saga, ana) is None
+        holds = None if auras and auras[0].realm == "magic" else 3
+        assert church_quality("nave", saga, sg) == holds
+        assert church_quality("chapel", saga, ana) == 3

@@ -272,8 +272,9 @@ class PlanSeason(Command):
         could add."""
 
         def placed(new: SeasonPlan, _: SeasonPlan | None) -> _Placed:
-            there = replace(context, season_quality=new.source_quality)
-            there = around(new) if around else there
+            there = around(new) if around else context
+            if new.source_quality is not None:
+                there = replace(there, season_quality=new.source_quality)
             return _Placed(new, there, knows_source)
 
         by_season = {when(each): each for each in plans}
@@ -588,10 +589,12 @@ class PlanSeason(Command):
             self._refuse_no_work(change, context, new, old)
             used = (*new.source_ids, *([new.making_id] if new.making_id else ()))
             return _Placed(new, around, all(_reads(change, each) for each in used))
-        if doing and doing.name == "worship" and not _worships_there(old, new):
-            # What they can't read of its aura, no plan may tell them.
-            known = church_quality(new.place_id, change.saga, change.viewer)
-            around = replace(around, season_quality=known)
+        if doing and doing.name == "worship":
+            if not _worships_there(old, new):
+                # What they can't read of its aura, no plan may tell them.
+                known = church_quality(new.place_id, change.saga, change.viewer)
+                around = replace(around, season_quality=known)
+            return _Placed(new, around, True)
         source_id = new.book_id if doing and doing.is_reading else new.teacher_id
         return _Placed(new, around, _reads(change, source_id))
 

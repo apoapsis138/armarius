@@ -8,6 +8,7 @@ church they worship in. It is `RuleContext.season_quality`.
 from __future__ import annotations
 
 from collections.abc import Callable, Mapping
+from dataclasses import replace
 from typing import Final
 
 from ..catalog import DE_BOOK, Ability, Citation
@@ -32,9 +33,14 @@ NATIVE_LIMIT: Final = 5
 #: The most points of an Adventure that go to one subject.
 MOST_EACH: Final = 5
 
+#: What is said of Worship to one who may not read the Place's aura, whatever of it
+#: stops them.
+NOT_THERE: Final = "They can't worship as planned."
 NO_CHURCH: Final = Hindrance(
     words="Worship needs a Place where the Divine holds sway.",
     citation=WORSHIP_CITATION,
+    about_another=True,
+    instead=NOT_THERE,
 )
 NOT_GIVEN: Final = Hindrance(
     words="The storyguide hasn't given this Adventure a Source Quality.",
@@ -104,7 +110,11 @@ def worship_hindrance(context: RuleContext, activity: Activity) -> Hindrance | N
             return Hindrance(words=words, citation=WORSHIP_CITATION)
     if context.season_quality is None:
         return NO_CHURCH
-    return unexposed(context, activity.subjects) or unshared(context, activity)
+    if stops := unexposed(context, activity.subjects):
+        return stops
+    # How many points there are is how strong the aura is.
+    stops = unshared(context, activity)
+    return replace(stops, about_another=True, instead=NOT_THERE) if stops else None
 
 
 def worship_gains(
