@@ -18,6 +18,7 @@ from ..commands import (
     EditBook,
     GiveBook,
     RecordsRead,
+    in_their_year,
     opened,
 )
 from ..commands.books import KEEPS_HOLDER, why_kept
@@ -114,27 +115,31 @@ def would_teach(
     said: dict[str, Teaches] = {}
     season = season_of(context.saga.date)
     with saga.snapshot():
-        for each in opened(saga, context, books):
-            around = replace(context, reading=each.reading(season, shared=True))
-            subjects = unread_subjects(around, each.book) or (each.book.subject,)
-            reads = [Activity(name="reading", subjects=(it,)) for it in subjects]
-            stops = [season_hindrance(around, it) for it in reads]
-            gives = {
-                it.subjects[0]: label
-                for it, stopped in zip(reads, stops, strict=True)
-                if stopped is None
-                and (label := gains_label(around, season_gains(around, it)))
-            }
-            why = next((f"✘ {it.words}" for it in stops if it), "")
-            wrote = each.book.author_id
-            author = wrote and character_read(saga, viewer, wrote, context.catalog)
-            made = {
-                it: reader_breakdown(around, it, author[0].rules if author else None)
-                for it in gives
-            }
-            said[each.book.id] = Teaches(
-                ", or ".join(gives.values()) or why, _made_up(around, made)
-            )
+        context = in_their_year(saga, context, season)
+        copies = opened(saga, context, books)
+        wrote = {it.book.author_id for it in copies if it.book.author_id}
+        authors = {
+            who: found[0].rules
+            for who in wrote
+            if (found := character_read(saga, viewer, who, context.catalog))
+        }
+    for each in copies:
+        around = replace(context, reading=each.reading(season, shared=True))
+        subjects = unread_subjects(around, each.book) or (each.book.subject,)
+        reads = [Activity(name="reading", subjects=(it,)) for it in subjects]
+        stops = [season_hindrance(around, it) for it in reads]
+        gives = {
+            it: label
+            for it, stopped in zip(reads, stops, strict=True)
+            if stopped is None
+            and (label := gains_label(around, season_gains(around, it)))
+        }
+        why = next((f"✘ {it.words}" for it in stops if it), "")
+        author = authors.get(each.book.author_id or "")
+        made = {it.subjects[0]: reader_breakdown(around, it, author) for it in gives}
+        said[each.book.id] = Teaches(
+            ", or ".join(gives.values()) or why, _made_up(around, made)
+        )
     return said
 
 

@@ -11,24 +11,19 @@ from collections import Counter
 from dataclasses import replace
 from typing import Final
 
-from ..catalog import DE_BOOK, Ability, Citation, PondersUnreadBooks
+from ..catalog import DE_BOOK, Ability, BarredFrom, Citation, PondersUnreadBooks
 from ..records import Activity, Book, PlanGain, PlanSubject
 from .abilities import ability_held
 from .breakdown import Breakdown, Line
-from .context import Reading, RuleContext
+from .context import Reading, RuleContext, StudyPart
 from .counted_xp import ability_score
 from .ledger import label_of
-from .modifiers import facts_in_force
-from .study import (
-    STUDY_CITATION,
-    Study,
-    StudyGain,
-    source_quality,
-    study_gain,
-)
+from .modifiers import collect_modifiers, facts_in_force
+from .season_study import own_gain, studied
+from .study import STUDY_CITATION, Study, StudyGain
 from .subjects import closed, is_language, subject_score
-from .time_lost import NO_TIME_LOST, TimeLost
-from .traditions import Hindrance
+from .time_lost import TimeLost
+from .traditions import Hindrance, barred
 
 READING_CITATION: Final = Citation(book=DE_BOOK, page=378, verified=True)
 CORRUPTED_CITATION: Final = Citation(book=DE_BOOK, page=380, verified=True)
@@ -38,6 +33,8 @@ IGNORANCE_CITATION: Final = Citation(book=DE_BOOK, page=116, verified=True)
 #: them read at all.
 FLUENT: Final = 4
 LITERATE: Final = 1
+#: What a language's Ability is called that some who speak it can't read.
+LATIN: Final = "latin"
 #: The least score in a Supernatural Ability that a book can add to.
 LEAST_SUPERNATURAL: Final = 1
 
@@ -60,7 +57,11 @@ def reader_hindrance(context: RuleContext, activity: Activity) -> Hindrance | No
     """What stops them learning from the book. That another has it comes last, so
     where that is all, sharing it would do."""
     reading, subject = context.reading, activity.subjects[0]
-    if stops := closed(context, subject) or _unstarted(context, subject):
+    if stops := (
+        closed(context, subject)
+        or _unstarted(context, subject)
+        or _away_from_art(context, activity)
+    ):
         return stops
     if reading is None:
         return NO_BOOK
@@ -80,33 +81,45 @@ def reader_gains(
     reading, subject = context.reading, activity.subjects[0]
     if reading is None:
         return ()
-    _, gain = _studied(context, reading, subject, lost)
-    return (PlanGain(subject=subject, xp=gain.xp),) if gain.xp else ()
+    return studied(
+        context,
+        _study(reading, activity),
+        subject,
+        lost,
+        gain_limit=reading.book.level,
+        insight=activity.secondary_insight_arts,
+    )
 
 
 def reader_breakdown(
-    context: RuleContext, subject: PlanSubject, known_author: RuleContext | None
+    context: RuleContext, activity: Activity, known_author: RuleContext | None
 ) -> Breakdown | None:
-    """What a whole season with the book gives one whom nothing stops, from its
-    Quality to what its Level holds it to, each step's lines after the last's;
-    None if it gives nothing. `known_author` is the author as whoever it is for
-    may read them, None if they may not: whatever else the author has is counted
-    without being named."""
-    reading = context.reading
+    """What a whole season with the book gives one whom nothing stops in what they
+    read it for, from its Quality to what holds it back, each step's lines after
+    the last's; None if it gives nothing. What they learn beside it is left out.
+    `known_author` is the author as whoever it is for may read them, None if they
+    may not: whatever else the author has is counted without being named."""
+    reading, subject = context.reading, activity.subjects[0]
     if reading is None:
         return None
-    source, gain = _studied(context, reading, subject)
+    most = reading.book.level
+    source, gain = own_gain(
+        context, _study(reading, activity), subject, gain_limit=most
+    )
     if not gain.xp:
         return None
     lines = _steps(source, gain)
-    told = _steps(*_studied(context, replace(reading, author=known_author), subject))
+    as_told = _study(replace(reading, author=known_author), activity)
+    told = _steps(*own_gain(context, as_told, subject, gain_limit=most))
     # By source, as what the author has may change the amount of another line.
     untold = Counter(each.source_id for each in lines)
     untold.subtract(each.source_id for each in told)
     lines = tuple(_unnamed(each) if untold[each.source_id] else each for each in lines)
-    most = gain.experience_gained.most
-    if most and (over := gain.xp - sum(each.amount for each in lines)):
-        lines = (*lines, replace(most, amount=over, citation=READING_CITATION))
+    held = gain.experience_gained.most
+    if held and (over := gain.xp - sum(each.amount for each in lines)):
+        by_level = held.source_id == "gain_limit"
+        cited = READING_CITATION if by_level else held.citation
+        lines = (*lines, replace(held, amount=over, citation=cited))
     return Breakdown(total_kind="experience_gained", lines=lines)
 
 
@@ -130,30 +143,20 @@ def _steps(source: Breakdown, gain: StudyGain) -> tuple[Line, ...]:
     )
 
 
-def _studied(
-    context: RuleContext,
-    reading: Reading,
-    subject: PlanSubject,
-    lost: TimeLost = NO_TIME_LOST,
-) -> tuple[Breakdown, StudyGain]:
-    """The Source Quality of the book, and what comes of it."""
+def _study(reading: Reading, activity: Activity) -> Study:
+    """A season with the book, whose author is its teacher."""
     quality = Line(
         source_id="book",
         label="Book's Quality",
         amount=reading.book.quality,
         citation=READING_CITATION,
     )
-    study = Study(source="reading", quality=(quality,), teacher=reading.author)
-    source = source_quality(context, study)
-    gain = study_gain(
-        context,
-        study,
-        subject,
-        source.total,
-        gain_limit=reading.book.level,
-        lost=lost,
+    return Study(
+        source="reading",
+        quality=(quality,),
+        teacher=reading.author,
+        in_presence_of_art=activity.in_presence_of_art,
     )
-    return source, gain
 
 
 def rereading_hindrance(
@@ -207,6 +210,34 @@ def _unstarted(context: RuleContext, subject: PlanSubject) -> Hindrance | None:
     return Hindrance(words=words, citation=READING_CITATION)
 
 
+def asks_presence(context: RuleContext) -> tuple[tuple[str, Citation], ...]:
+    """Each thing they hold that turns on whether an Art they read of is present,
+    and where it is printed (DE pp. 110 and 145)."""
+    away, there = (
+        collect_modifiers(
+            replace(context, study=StudyPart("reading", "learner", present)),
+            "source_quality",
+        )[0]
+        for present in (False, True)
+    )
+    helps = ((e.label, e.citation) for e in there if e not in away)
+    needs = (
+        (context.catalog.label(taken), entry.citation)
+        for entry, taken, fact in facts_in_force(context, BarredFrom)
+        if fact.target == "studying_arts_alone"
+    )
+    return (*helps, *needs)
+
+
+def _away_from_art(context: RuleContext, activity: Activity) -> Hindrance | None:
+    """What keeps them from reading of an Art that isn't present (DE p. 145)."""
+    if not activity.studies_art or activity.in_presence_of_art:
+        return None
+    return barred(
+        context, "studying_arts_alone", "reading of an Art away from its presence"
+    )
+
+
 def _useless(book: Book) -> Hindrance | None:
     if book.corrupted:
         return _about_book(
@@ -233,6 +264,13 @@ def _unreadable(
     if book.subject.key != subject.key:
         return _about_book("The book is about something else.")
     return _illegible(context, book)
+
+
+def latin_hindrance(context: RuleContext, language: str) -> Hindrance | None:
+    """What keeps one who may speak Latin from it on a page (DE p. 75)."""
+    if LATIN not in language.casefold().split():
+        return None
+    return barred(context, "reading_latin", "reading and writing Latin")
 
 
 def language_score(context: RuleContext, language: str) -> int:
@@ -262,6 +300,8 @@ def is_lettered(context: RuleContext) -> bool:
 
 def _illegible(context: RuleContext, book: Book) -> Hindrance | None:
     """What they lack to read it (DE p. 378)."""
+    if stops := latin_hindrance(context, book.language):
+        return _about_book(f"{stops.words}.", stops.citation)
     if language_score(context, book.language) < FLUENT:
         return _about_book(
             f"They need a score of {FLUENT} in {book.language} to read it."

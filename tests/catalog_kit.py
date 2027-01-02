@@ -660,7 +660,7 @@ BAD_PACK_CASES: list[tuple[dict[str, Any], str]] = [
             "facts": [{"name": "barred_from", "target": "alchemy"}],
         },
         "pack.json: entries.1.virtue.facts.0.target: Input should be "
-        "'hermetic_magic', 'improving_arts' or 'parma_magica'",
+        "'hermetic_magic', 'improving_arts', 'parma_magica', 'studying_arts_alone' or 'reading_latin'",
     ),
 ]
 

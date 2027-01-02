@@ -67,6 +67,7 @@ from .dates import (
     seasons_between,
     why_no_run,
 )
+from .decided_rolls import ConfirmDecidedRoll
 from .deeds import NoteDeed
 from .deleting import Delete, sigils_held, trained_by
 from .disclosing import (
@@ -129,6 +130,7 @@ from .house_rules import (
 from .lessons import (
     Students,
     in_their_lesson,
+    in_their_year,
     lesson_among,
     lesson_given,
     lesson_of,
@@ -299,6 +301,7 @@ __all__ = [
     "ChooseMythicKind",
     "ChooseTradition",
     "Command",
+    "ConfirmDecidedRoll",
     "ConsumeVisPawn",
     "CoverageDraft",
     "Create",
@@ -455,6 +458,7 @@ __all__ = [
     "falls_short",
     "in_their_lesson",
     "in_their_season",
+    "in_their_year",
     "kinds_on",
     "known_to",
     "lacking_plans",

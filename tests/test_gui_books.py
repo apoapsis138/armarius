@@ -1,5 +1,5 @@
-"""Writing and copying books on Plan Season, by mouse and by keyboard (DE
-pp. 379-381)."""
+"""What Plan Season asks of whoever reads, writes or copies a book, and of a score
+that stops, by mouse and by keyboard (DE pp. 83, 106-110 and 379-381)."""
 
 from __future__ import annotations
 
@@ -23,15 +23,23 @@ from gui_kit import (
     words,
 )
 from lesson_kit import HALL, HOME, LATIN, person, scores
-from PySide6.QtCore import Qt
+from PySide6.QtCore import QPoint, Qt
 from PySide6.QtTest import QTest
-from PySide6.QtWidgets import QComboBox, QDialog, QTableView
+from PySide6.QtWidgets import QCheckBox, QComboBox, QDialog, QTableView
 from season_kit import plans
 
 from armarius.gui.form_window import FormWindow
 from armarius.gui.widgets import codex_of
 from armarius.gui.window import MainWindow
-from armarius.records import ArtXp, Book, NewBook, PlanSubject
+from armarius.records import (
+    AbilityXp,
+    ArtXp,
+    Book,
+    Character,
+    NewBook,
+    PlanSubject,
+    TakenEntry,
+)
 
 CREO = PlanSubject(art="creo")
 LEANDRO = person(
@@ -85,17 +93,26 @@ def _ask(window: MainWindow, label: str, does: Callable[[FormWindow], None]) -> 
     press_on(shown, label, "this_season")
 
 
-def _chooses(box: FormWindow, label: str, name: str, *, by_key: bool) -> None:
-    """Choose what starts with `name` in the short list with that label."""
-    field = rows(box)[label]
-    assert isinstance(field, QComboBox)
+def _list(box: FormWindow, label: str, nth: int) -> QComboBox:
+    """The short list with that label, or the one that many after it."""
+    fields = [each for each in box.grid.parentWidget().findChildren(QComboBox)]
+    first = rows(box)[label]
+    assert isinstance(first, QComboBox)
+    return fields[fields.index(first) + nth]
+
+
+def _chooses(
+    box: FormWindow, label: str, name: str, *, by_key: bool, nth: int = 0
+) -> None:
+    """Choose what starts with `name` in that `_list`."""
+    field = _list(box, label, nth)
     at = field.findText(name, Qt.MatchFlag.MatchStartsWith)
     assert at >= 0, name
     if by_key:
         field.setFocus(Qt.FocusReason.TabFocusReason)
         QTest.keyClick(field, Qt.Key.Key_Home)
         for _ in range(at):
-            QTest.keyClick(rows(box)[label], Qt.Key.Key_Down)
+            QTest.keyClick(_list(box, label, nth), Qt.Key.Key_Down)
     else:
         field.showPopup()
         view = field.view()
@@ -103,8 +120,22 @@ def _chooses(box: FormWindow, label: str, name: str, *, by_key: bool) -> None:
         QTest.mouseClick(
             view.viewport(), Qt.MouseButton.LeftButton, Qt.KeyboardModifier(0), where
         )
+    assert _list(box, label, nth).currentText().startswith(name)
+
+
+def _ticks(box: FormWindow, label: str, *, by_key: bool) -> None:
+    field = rows(box)[label]
+    assert isinstance(field, QCheckBox) and not field.isChecked()
+    if by_key:
+        field.setFocus(Qt.FocusReason.TabFocusReason)
+        QTest.keyClick(field, Qt.Key.Key_Space)
+    else:
+        box_at = QPoint(8, field.height() // 2)
+        QTest.mouseClick(
+            field, Qt.MouseButton.LeftButton, Qt.KeyboardModifier(0), box_at
+        )
     again = rows(box)[label]
-    assert isinstance(again, QComboBox) and again.currentText().startswith(name)
+    assert isinstance(again, QCheckBox) and again.isChecked()
 
 
 def _row(box: FormWindow, title: str) -> list[list[str]]:
@@ -176,3 +207,62 @@ def test_three_tractatus_are_picked_to_copy(
     (plan,) = plans(path, "leandro")
     assert plan.work and plan.work.quickly
     assert plan.source_ids == ("seeds", "flame")
+
+
+def _with(*held: str) -> Character:
+    """Leandro with those as well."""
+    more = tuple(TakenEntry(id=each, copy_id=each) for each in held)
+    return replace(LEANDRO, virtues_and_flaws=(*LEANDRO.virtues_and_flaws, *more))
+
+
+@pytest.mark.parametrize("by_key", [False, True])
+def test_arts_are_picked_and_an_arts_presence_ticked_to_read(
+    window: MainWindow, sagas: Path, by_key: bool
+):
+    who = _with("vf_secondary_insight", "vf_study_bonus")
+    path = saga(sagas, records=(HALL, HOME, who, SEEDS))
+    window.open_saga(path)
+
+    def reads(box: FormWindow) -> None:
+        picks_in_a_list(window, box, "Activity", "Reading")
+        _chooses(box, "Book", "Seeds", by_key=by_key)
+        for nth, each in enumerate(("Animal", "Aquam", "Auram", "Corpus")):
+            _chooses(box, "Secondary Insight", each, by_key=by_key, nth=nth)
+        given = _row(box, "This Season Would Give")
+        assert [each[1] for each in given] == ["+9 xp", *["+1 xp"] * 4]
+        _ticks(box, "In the presence of the Art", by_key=by_key)
+        assert _row(box, "This Season Would Give")[0][1] == "+11 xp"
+        press(box, "Save")
+
+    _ask(window, "Plan", reads)
+    (plan,) = plans(path, "leandro")
+    assert plan.activity and plan.activity.in_presence_of_art
+    assert plan.activity.secondary_insight_arts == (
+        "animal",
+        "aquam",
+        "auram",
+        "corpus",
+    )
+
+
+@pytest.mark.parametrize("by_key", [False, True])
+def test_a_score_that_stops_is_allowed_to_rise(
+    window: MainWindow, sagas: Path, by_key: bool
+):
+    wise = AbilityXp(id="ab_enigmatic_wisdom", xp=74)
+    who = replace(_with("vf_gorgiastic"), abilities=(*LEANDRO.abilities, wise))
+    path = saga(sagas, records=(HALL, HOME, who))
+    window.open_saga(path)
+
+    def watches(box: FormWindow) -> None:
+        picks_in_a_list(window, box, "Activity", "Exposure")
+        picks_in_a_list(window, box, "Experience in", "Enigmatic Wisdom")
+        assert "Stopped at 4 by Gorgiastic." in words(box)
+        _ticks(box, "Allow Enigmatic Wisdom above 4", by_key=by_key)
+        assert "Stopped at 4 by Gorgiastic." not in words(box)
+        assert _row(box, "This Season Would Give")[0][1] == "+2 xp"
+        press(box, "Save")
+
+    _ask(window, "Plan", watches)
+    (plan,) = plans(path, "leandro")
+    assert plan.limit_lifted

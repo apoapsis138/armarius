@@ -452,6 +452,10 @@
     "What the ability is, and when it appears"
   ],
   [
+    "vf_learn_ability_from_mistakes",
+    "5 experience points for the first roll each session that botches or fails by exactly 1, if it came up naturally in the story"
+  ],
+  [
     "vf_lesser_benediction",
     "What the blessing does"
   ],

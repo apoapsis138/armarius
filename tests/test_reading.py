@@ -237,7 +237,7 @@ def test_what_a_season_with_a_book_gives(
     context = reader(path, who, author=wrote)
     assert season_gains(context, reads()) == (PlanGain(subject=AWARENESS, xp=xp),)
     for known, called in ((wrote, "Incomprehensible"), (None, "Hard to learn from")):
-        made = reader_breakdown(context, AWARENESS, known)
+        made = reader_breakdown(context, reads(), known)
         assert made and made.total == xp
         told = {each.label: each.amount for each in made.lines}
         named = {"Incomprehensible": called}
@@ -248,9 +248,21 @@ def test_a_summa_takes_nobody_past_its_level(path: Path):
     awareness = AbilityXp(id="ab_awareness", xp=XP[3] - 2)
     who = replace(MARCUS, abilities=(*LETTERED, awareness))
     assert season_gains(reader(path, who), reads())[0].xp == 2
-    made = reader_breakdown(reader(path, who), AWARENESS, None)
+    made = reader_breakdown(reader(path, who), reads(), None)
     assert made and made.total == 2
     assert (made.lines[-1].label, made.lines[-1].amount) == ("Gain Limit of 3", -5)
+
+    # What something they hold keeps them to is its own, and not the book's.
+    wisdom = PlanSubject(ability_id="ab_enigmatic_wisdom")
+    book = replace(SUMMA, subject=wisdom, level=10)
+    knows = AbilityXp(id="ab_enigmatic_wisdom", xp=XP[4] - 2)
+    stopped = held("vf_gorgiastic")
+    who = replace(who, abilities=(*LETTERED, knows), virtues_and_flaws=stopped)
+    made = reader_breakdown(reader(path, who, book=book), reads(wisdom), None)
+    assert made and made.total == 2
+    last = made.lines[-1]
+    assert (last.label, last.amount) == ("Stopped at 4 by Gorgiastic", -5)
+    assert last.citation and last.citation.page == 83
 
 
 def test_wisdom_from_ignorance_learns_only_from_a_book_they_cant_read(path: Path):
@@ -491,14 +503,16 @@ def test_a_seat_plans_and_shares_a_book_over_the_wire(path: Path, writer: Single
     command = build_command(asked, "ana")
     assert isinstance(command, PlanSeason) and command.book_id == "summa"
     assert command.activity == reads() and command.season == SPRING
-    ruled = {"days_away": 0, "work_excused": False, "shares_book": True}
+    ruled = {"days_away": 0, "work_excused": False, "shares_book": True} | {
+        "lifts_limit": True
+    }
     asked = decode_client_message(
         json.dumps({**said, **ruled, "type": "plan_season_ruled"}).encode()
     )
     assert isinstance(asked, PlanSeasonRuledMsg)
     command = build_command(asked, "sg")
     assert isinstance(command, PlanSeason) and command.ruling is not None
-    assert command.ruling.shares_book is True
+    assert command.ruling.shares_book is True and command.ruling.lifts_limit is True
     as_player = build_command(asked, "ana")
     assert_refused_unchanged(writer, path, as_player, reason="not permitted")
     # One that says nothing of it leaves what was ruled as it was.

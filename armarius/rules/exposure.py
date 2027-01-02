@@ -8,6 +8,7 @@ from ..catalog import DE_BOOK, Citation
 from ..records import PlanGain, PlanSubject
 from .breakdown import Line
 from .context import RuleContext
+from .season_study import studied
 from .study import Study, evenly, source_quality, study_gain
 from .subjects import closed, is_first_learned
 from .time_lost import TimeLost
@@ -47,9 +48,12 @@ def exposure(
         citation=EXPOSURE_CITATION,
     )
     study = Study(source="exposure", quality=(quality,))
+    if len(subjects) == 1:
+        return studied(context, study, subjects[0], lost)
     shares = evenly(source_quality(context, study).total, len(subjects))
     return tuple(
         PlanGain(subject=each, xp=gain.xp)
         for each, share in zip(subjects, shares, strict=True)
-        if (gain := study_gain(context, study, each, share, lost=lost)).xp
+        if each.key not in context.improved_this_year
+        and (gain := study_gain(context, study, each, share, lost=lost)).xp
     )

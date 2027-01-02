@@ -53,6 +53,7 @@ from .season_questions import (
     days_said,
     subject_key,
     subjects_listed,
+    with_insight,
 )
 from .sheet import Entry, SectionView
 
@@ -132,11 +133,14 @@ class _Gives:
         partner = None
         if student_id:
             who, plans = self.lessons.other_to_plan(student_id, self.planner.viewer)
+            takes = as_taken(activity)
+            if takes.studies_art:
+                takes = with_insight(asking, who.context, takes, None)
             partner = Partner(
                 who=who,
                 plans=plans,
                 lesson=lambda at, place_id: lesson.without(student_id, at, place_id),
-                takes=as_taken(activity),
+                takes=takes,
             )
 
         def exposes(at: SeasonYear, place_id: str | None) -> Exposed:
@@ -317,7 +321,9 @@ class _Gives:
             score = xp = ""
             if read and read.is_run:
                 there = lesson.without(who.id, season, place_id)
-                gains = would_learn(read.context, there, takes, read.lost(season))
+                gains = would_learn(
+                    read.in_year(season), there, takes, read.lost(season)
+                )
                 xp = "✘" if gains is None else f"+{sum(x.xp for x in gains)} xp"
                 score = str(subject_score(read.context, subject))
             named.append((name, score, xp, read is not None))

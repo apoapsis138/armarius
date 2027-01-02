@@ -23,7 +23,8 @@ from .context import InLesson, Lesson, RuleContext
 from .counted_xp import ability_score, art_score
 from .exposure import FIRST_LEARNED_CITATION, unexposed
 from .modifiers import collect_modifiers
-from .study import Study, source_quality, study_gain
+from .season_study import studied
+from .study import Study
 from .subjects import closed, is_first_learned, is_language, subject_score
 from .the_gift import gift_line, other_person, usable_parma
 from .time_lost import Effort, TimeLost, kept_from, time_lost
@@ -85,7 +86,7 @@ def teacher_hindrance(context: RuleContext, activity: Activity) -> Hindrance | N
         stops = _no_exposure(context, activity) or _no_teaching(context, activity)
     else:
         stops = _no_subject_said(context, activity)
-    return stops or unexposed(context, activity.exposure or activity.subjects)
+    return stops or unexposed(context, activity.learnt)
 
 
 def unattended(context: RuleContext, activity: Activity) -> Hindrance | None:
@@ -99,7 +100,7 @@ def learner_hindrance(context: RuleContext, activity: Activity) -> Hindrance | N
     """What stops them learning from the lesson. That it is full comes last, so
     where that is all, they could have joined it."""
     lesson = context.lesson
-    if stops := closed(context, activity.subjects[0]):
+    if stops := closed(context, activity.subjects[0], taught=True):
         return stops
     if lesson is None:
         return NO_LESSON
@@ -130,16 +131,15 @@ def learner_gains(
         ),
         teacher=teacher,
     )
-    gain = study_gain(
+    return studied(
         context,
         study,
         subject,
-        source_quality(context, study).total,
+        lost,
         gain_limit=subject_score(teacher, subject),
-        lost=lost,
+        least=LEAST_FIRST_XP if is_first_learned(context, subject) else 1,
+        insight=activity.secondary_insight_arts,
     )
-    least = LEAST_FIRST_XP if is_first_learned(context, subject) else 1
-    return (PlanGain(subject=subject, xp=gain.xp),) if gain.xp >= least else ()
 
 
 def places_in(teacher: RuleContext, activity: Activity) -> int:
@@ -262,7 +262,8 @@ def _class(lesson: Lesson, context: RuleContext) -> list[RuleContext]:
             each.context
             for each in lesson.students
             if _is_about(each)
-            and closed(each.context, subject) is None
+            and closed(each.context, subject, taught=True) is None
+            and subject.key not in each.context.improved_this_year
             and _unsuited(lesson, each.context) is None
             and kept_from("study", _lost(lesson, each)) is None
         ),

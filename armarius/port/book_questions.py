@@ -38,6 +38,7 @@ from ..rules import (
     is_language,
     joined,
     language_score,
+    latin_hindrance,
     may_write_about,
     most_level,
     points_needed,
@@ -299,9 +300,12 @@ def _language(context: RuleContext) -> str:
     spoken = {
         each.detail: language_score(context, each.detail)
         for each in context.character.abilities
-        if each.detail and is_language(context, each.id)
+        if each.detail
+        and is_language(context, each.id)
+        and not latin_hindrance(context, each.detail)
     }
-    if language_score(context, USUAL_LANGUAGE) >= LEAST_LANGUAGE:
+    usual = language_score(context, USUAL_LANGUAGE)
+    if usual >= LEAST_LANGUAGE and not latin_hindrance(context, USUAL_LANGUAGE):
         return USUAL_LANGUAGE
     best = max(spoken, key=lambda each: spoken[each], default=USUAL_LANGUAGE)
     return best if spoken.get(best, 0) >= LEAST_LANGUAGE else USUAL_LANGUAGE
@@ -417,6 +421,11 @@ def _spoils(context: RuleContext, sources: list[Book]) -> list[str]:
     for each in sources:
         if each.corrupted:
             said.append(f"☞ {each.title} is corrupted, so a copy of it is too.")
+        elif stops := latin_hindrance(context, each.language):
+            said.append(
+                f"☞ Their copy of {each.title} will be corrupted, so nobody can learn "
+                f"from it. {stops.words}."
+            )
         elif lacks := copyist_lacks(context, each):
             said.append(
                 f"☞ Their copy of {each.title} will be corrupted, so nobody can learn "
