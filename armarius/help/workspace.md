@@ -674,6 +674,13 @@ Everyone who can open the sheet reads **What it's in**, so keep a hidden Taint o
 
 **Infernal vis used** counts the pawns of Infernal vis a character has ever used, known or not. The storyguide finds it in the character's [Secrets](help:section-secrets), once there are any. **Edit** sets it, for vis used before Armarius counted it. Giving a lot away or deleting it adds nothing.
 
+### Studying from vis
+<!-- help: study-vis -->
+
+A magus can spend a season [studying an Art from raw vis](help:ways-vis-study). Choose **Vis study** on [Plan Season](help:plan-season), then the **Art**, and then how many pawns to take from each lot of it they have. The form says how many it takes, and counts what you have chosen.
+
+It starts with pawns from the lots not known to have a Taint. If you choose some that are known to be Infernal, it says that they count toward **Infernal vis used**. A Taint the players don't know of isn't named to anyone on the form, so that a storyguide can plan while a player looks on. Once the season has ended, the storyguide's Diary says what was tainted.
+
 ### Consume a Pawn
 <!-- help: consume-vis -->
 

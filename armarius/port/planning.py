@@ -181,20 +181,25 @@ def _subjects(context: RuleContext, activity: Activity) -> str:
 
 
 def gains_named(
-    context: RuleContext, gained: tuple[PlanGain, ...], *, named: bool = True
+    context: RuleContext,
+    gained: tuple[PlanGain, ...],
+    *,
+    named: bool = True,
+    by_die: bool = False,
 ) -> str:
-    """ "+1 xp, +1 xp", or "Latin +1 xp, Magic Theory +1 xp"."""
+    """ "+1 xp, +1 xp", or "Latin +1 xp, Magic Theory +1 xp". What is still to be
+    settled `by_die` is "Ignem about +6 xp"."""
+    about = "about " if by_die else ""
     return ", ".join(
-        f"{subject_label(context, each.subject)} +{each.xp} xp"
+        f"{subject_label(context, each.subject)} {about}+{each.xp} xp"
         if named
-        else f"+{each.xp} xp"
+        else f"{about}+{each.xp} xp"
         for each in gained
     )
 
 
 def _gives(context: RuleContext, spent: PlannedSeason, *, named: bool = True) -> str:
-    gained = gains_named(context, spent.gained, named=named)
-    return f"about {gained}" if gained and spent.is_by_die else gained
+    return gains_named(context, spent.gained, named=named, by_die=spent.is_by_die)
 
 
 def _called(season: _Season) -> str:

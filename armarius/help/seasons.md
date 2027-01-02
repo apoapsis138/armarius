@@ -319,6 +319,21 @@ A master shows one apprentice how to do their work (DE pp. 377-378). An Art can'
 - **The master gains** Exposure to the Ability, and the season counts as work.
 - **The apprentice** can't earn a living, so the season isn't work for them.
 
+### Vis study
+<!-- help: ways-vis-study -->
+
+A magus studies one Art from [raw vis](help:raw-vis) of that Art (DE p. 378). The vis is used up.
+
+- **Source Quality:** a stress die + the aura at the Place. The aura helps or hinders as it does any Hermetic magic. A new plan is at the Place where their covenant stands. With no Place said, no aura counts.
+- **Pawns:** one "for every five levels or part thereof" of their score in the Art, and always at least one. Say how many come from each lot they have. Waster of Vis makes it more (DE p. 152).
+- **Botch dice:** as many as the pawns used. A botch teaches nothing, and the vis is still used up. If the die "double botches, the maga may enter Wizard's Twilight". Armarius tells the storyguide when one does.
+- **No Confidence** can be spent on the die, as it stands for a whole season (DE p. 29).
+- **No laboratory** is needed.
+
+The die is thrown as the season ends, by [whoever throws the saga's dice](help:entered-dice-moves). Until then, what the season would give is marked **about**. It counts 6 for the die, which is near the average, and only the aura you know of.
+
+A plan doesn't set the vis aside. If some of it is gone when the season ends, the season waits until you change the plan. A plan to study vis is for one season at a time, and can't be a default plan.
+
 ### Practice
 <!-- help: ways-practice -->
 
@@ -431,9 +446,9 @@ When a season is split, the Abilities or Arts share its Source Quality. Each the
 
 - **Elemental Magic.** A season spent on Aquam, Auram, Ignem or Terram gives half the Source Quality, rounded up, in each of the other three. So a Source Quality of 13 gives 7 in each (DE p. 77).
 - **Magian Lineage.** A season spent on one of its three Abilities gives half the Source Quality, rounded up, in each of the other two. What would go into a Supernatural Ability they don't have is lost (DE p. 92).
-- **Secondary Insight.** Studying a Technique from a book or a teacher gives 1 experience in each of four Forms, and studying a Form gives 1 in each of two Techniques. Pick them under **Secondary Insight** on the plan. They can be different ones each season (DE pp. 106-107).
+- **Secondary Insight.** Studying a Technique from a book, a teacher or raw vis gives 1 experience in each of four Forms, and studying a Form gives 1 in each of two Techniques. Pick them under **Secondary Insight** on the plan. They can be different ones each season (DE pp. 106-107).
 - **Master of None.** A season's study can't improve an Ability or Art that one has improved already that year (DE pp. 136-137). A plan that would is refused. So is one made earlier in the year than another for the same thing.
-- **Study Bonus.** Reading about an Art where that Art is present adds 2 to the Quality of the book (DE p. 110). Tick **In the presence of the Art** on the plan. The higher their score in the Art, the more of it there has to be:
+- **Study Bonus.** Reading about an Art, or studying vis of it, where that Art is present adds 2 to the Source Quality (DE p. 110). Tick **In the presence of the Art** on the plan. The higher their score in the Art, the more of it there has to be:
 
 | Art Score | The least that will do |
 | --- | --- |
@@ -446,7 +461,7 @@ When a season is split, the Abilities or Arts share its Source Quality. Each the
 | 30 | In the middle of a large fire (Ignem), in a building covered with elaborate figured decoration in many media, where music is constantly played (Imaginem), in the presence of a magical shapeshifter whose transformations you can control (Muto) |
 | 35 | Flying in the middle of a hurricane (Auram), while dissecting several magical animals (Animal), while surrounded by scrying devices showing every detail of the country for miles around (Intellego) |
 
-- **Study Requirement.** They can't read about an Art unless it is present in the same way (DE p. 145). Someone can have both this and Study Bonus.
+- **Study Requirement.** They can't study an Art from a book or from vis unless it is present in the same way (DE p. 145). Someone can have both this and Study Bonus.
 - **Suppressed Gift.** They can't learn or improve an Art (DE p. 146).
 - **Custos.** One who took Martial or Arcane Abilities may learn to speak Latin, and can't read or write it (DE p. 75). They can't write a book in Latin, and a copy they make of one is corrupted.
 - **Restricted Learning.** They learn all but their five chosen Abilities, and the Supernatural Abilities their Virtues give, from a teacher or a master alone (DE p. 143).
@@ -460,7 +475,7 @@ When a season is split, the Abilities or Arts share its Source Quality. Each the
 - **Practicing a language.** Among those who speak it, a season can take the score to 5 and no further.
 - **Church Lore.** The book says Church Lore, which is Organization Lore: Church on a character's sheet.
 - **Wounds on an Adventure.** The book lets someone who loses months go on an Adventure instead of their study (DE p. 379). Armarius takes off only what wounds take.
-- **Which aura counts for Worship.** It is the Place's usual one, whatever the day.
+- **Which aura counts for Worship and for studying vis.** It is the Place's usual one, whatever the day.
 - **One reader for each copy.** The book doesn't say how many can read a copy in one season. Armarius takes one, and their storyguide can let others share it. Another copy of the same book is free for someone else.
 - **Able to read and write.** The book asks a scribe to "be able to read and write the language" (DE p. 381). Armarius takes that as a score of 1 in Artes Liberales, for an author as well.
 - **A season cut short.** Each month lost takes a third off the points toward a summa, rounded up, as it does off what they learn. Of three quick copies, each takes a month. A tractatus written or copied on its own is finished in whatever is left of the season.
