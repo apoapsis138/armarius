@@ -41,6 +41,7 @@ def told_by_lessons(lessons: Iterable[Exposed]) -> tuple[str, ...]:
     every = tuple(lessons)
     now = {each.hidden.id for one in every for each in one.now}
     more = {each.hidden.id for one in every if one.is_open for each in one.now}
+    more |= {who.id for one in every for who in one.later}
     said = [
         reveal_told(each, joining=each.hidden.id in more)
         for one in every

@@ -37,9 +37,10 @@ from lesson_kit import (
 from season_kit import SPRING, planning, plans
 
 from armarius.calendarium import SeasonYear
-from armarius.commands import SingleWriter
+from armarius.commands import Reveal, SingleWriter
 from armarius.port import Asked
 from armarius.port.plan_season import EditSeasonForm
+from armarius.port.reveals import Exposed, told_by_lessons
 from armarius.records import PlanSubject
 from armarius.store import SagaReader
 
@@ -311,3 +312,13 @@ def test_a_lesson_warns_of_every_name_it_makes_known(path: Path, writer: SingleW
     assert (joining.advice, joining.confirm) == ("", "")
     assert rows(joining, "lessons")[0][3] == "3"
     assert "Tytalus" not in repr(joining) and "veiled" not in repr(joining)
+
+
+def test_a_run_full_in_one_season_and_open_in_the_next_warns_of_who_may_join():
+    """Told of at once in the first, and by whoever joins in the second."""
+    full = Exposed(now=(Reveal(VEILED, MARCUS),))
+    still_open = Exposed(later=(VEILED,), is_open=True)
+    assert told_by_lessons([full, still_open]) == (
+        "☞ Marcus's player will know Tytalus by name, and so will anyone who joins "
+        "this lesson. Nothing else of theirs is shown.",
+    )
