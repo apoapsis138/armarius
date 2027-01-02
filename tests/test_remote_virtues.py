@@ -34,6 +34,7 @@ from armarius.commands import (
     TakeStartingSpells,
 )
 from armarius.commands.taking import MOST_CHANGES
+from armarius.diary_lines import MOST_LONGER_TEXT
 from armarius.records import (
     MOST_GEAR_QUANTITY,
     AbilityXp,
@@ -432,3 +433,35 @@ def test_every_command_has_a_message_or_a_reason_it_has_none() -> None:
     built |= {TakeStartingSpells, PlanPath}
     assert built | set(waiting) == set(PERMISSIONS)
     assert not built & set(waiting)
+
+
+async def test_what_happened_is_sent_with_a_change_and_is_as_long_as_its_cap(
+    host: RemoteHost,
+    writer: SingleWriter,
+    identity: ident.HostIdentity,
+    saga_path: Path,
+) -> None:
+    place_ana(writer, saga_path, play_state="In Play", storyguide_id="sg")
+    hers, her_pipe, _ = await join_and_sign_in(host, identity.pin, "ana")
+    channel, pipe, _ = await join_and_sign_in(host, identity.pin, "sg", "storyguide")
+    ask = _asking(channel, saga_path, "storyguide")
+    gained = {"takes": [{"id": "vf_missing_hand"}], "cause": "mishap"}
+    longest = "x" * (MOST_LONGER_TEXT - 2) + "\ny"
+
+    before = saga_snapshot(saga_path)
+    for odd in ({"story": longest + "x"}, {"story": None}, {"cause": "fate"}):
+        answer = await ask("change_virtues_and_flaws", **{**gained, **odd})
+        assert answer["code"] == "malformed"
+        assert "fate" not in str(answer) and "xx" not in str(answer)
+    asked = _asking(hers, saga_path)
+    _refused(await asked("change_virtues_and_flaws", **gained), "not permitted")
+    assert saga_snapshot(saga_path) == before
+
+    # Windows line endings and blank edges don't count against it.
+    pasted = f" {longest}\n".replace("\n", "\r\n")
+    sent = await ask("change_virtues_and_flaws", **gained, story=pasted)
+    assert sent["status"] == "applied"
+    [line] = [each for each in _diary(saga_path) if each.longer_text]
+    assert line.longer_text == longest and "came about by mishap" in line.words
+    pipe.close_peer()
+    her_pipe.close_peer()

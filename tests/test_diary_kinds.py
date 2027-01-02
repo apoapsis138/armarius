@@ -100,8 +100,9 @@ def test_a_player_reads_a_line_of_a_listed_kind_that_names_nothing_hidden(
     before = pages()
     hidden_things = ("unknown-id", "ch-unknown", "hidden-place", "gone")
     for hidden in (*hidden_things, "unknown-book", "ben-draft"):
-        _keep(path, WHO, hidden, kind=kind, words="HIDDEN", actor="ana", as_player=True)
-        _keep(path, WHO, kind=kind, named={hidden}, words="HIDDEN", as_player=True)
+        for said in ({"words": "HIDDEN"}, {"longer_text": "HIDDEN"}):
+            _keep(path, WHO, hidden, kind=kind, actor="ana", as_player=True, **said)
+            _keep(path, WHO, kind=kind, named={hidden}, as_player=True, **said)
     assert pages() == before
 
     read = {

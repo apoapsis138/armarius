@@ -61,6 +61,9 @@ async def test_a_seats_messages_add_edit_remove_and_put_back(
         assert (await ask(bad))["code"] == "malformed"
     assert (await ask(added))["code"] == "rate_limited"
     assert held(saga_path) == [entry]
+    # As long as it may be once its line endings are tidied.
+    longest = "x" * (MOST_LONGER_TEXT - 2)
+    edited["longer_text"] = f"{longest}\r\ny"
     assert (await ask(edited))["status"] == "applied"
     gone = {"type": "remove_diary_entry", "entry_id": entry.typed.id, "version": 2}
     assert (await ask(gone))["status"] == "applied"
@@ -71,4 +74,5 @@ async def test_a_seats_messages_add_edit_remove_and_put_back(
     assert (await ask(back))["status"] == "applied"
     [kept] = held(saga_path)
     assert kept.words == "Said again." and kept.typed and not kept.typed.removed
+    assert kept.longer_text == f"{longest}\ny"
     pipe.close_peer()
