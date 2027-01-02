@@ -18,7 +18,7 @@ from .widgets.ledgers import rows_model, rows_view
 #: How high a row with a button in it is, and the least its button is wide.
 HIGH, _BUTTON = 40, 150
 #: The least each column but the last is wide, so lists one over another line up.
-LEAST = 120
+_LEAST = 120
 
 
 def act_rows(
@@ -41,7 +41,7 @@ def act_rows(
     view = rows_view(model, p, choose, stretch=last - 1, high=HIGH)
     view.setAccessibleName(listed.title)
     for column in range(last - 1):
-        view.setColumnWidth(column, max(LEAST, view.columnWidth(column) + M))
+        view.setColumnWidth(column, max(_LEAST, view.columnWidth(column) + M))
     wide = _BUTTON
     for place, entry in enumerate(listed.entries):
         for act in entry.acts[:1]:

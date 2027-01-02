@@ -11,7 +11,7 @@ from PySide6.QtGui import QColor, QKeyEvent
 from PySide6.QtWidgets import QVBoxLayout, QWidget
 
 from ..port import SectionView
-from .act_rows import HIGH, LEAST
+from .act_rows import HIGH
 from .acts import act_button, asks_for_menu, build_row_menu
 from .places import at
 from .sections import hint_line
@@ -57,16 +57,15 @@ class PickRows(QWidget):
                 self._model,
                 p,
                 lambda _: None,
-                stretch=last,
+                stretch=0,
                 high=HIGH,
                 shown=SHOWN,
             ),
             listed.key,
         )
         self.view.setAccessibleName(listed.title)
-        for column in range(last):
-            wide = self.view.columnWidth(column) + M
-            self.view.setColumnWidth(column, max(LEAST, wide))
+        for column in range(1, last + 1):
+            self.view.setColumnWidth(column, self.view.columnWidth(column) + M)
         if named:
             self._add_buttons(last + 1, p)
         column = QVBoxLayout(self)

@@ -49,6 +49,7 @@ _ANY: Final = "any"
 _LESSON: Final = "lesson"
 _JOIN_COLUMNS: Final = ("Teacher", "Subject", "Would gain", "Places left", "Where")
 _TEACHER_COLUMNS: Final = ("Teacher", "Subject", "Would gain", "Their season")
+_NUMBERS: Final = ("Would gain", "Places left")
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -362,6 +363,7 @@ def _table(
         key=key,
         title=title,
         columns=columns,
+        numeric_columns=tuple(each for each in columns if each in _NUMBERS),
         entries=entries,
         empty=empty,
         answers=_LESSON,

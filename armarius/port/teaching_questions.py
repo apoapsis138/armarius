@@ -340,7 +340,9 @@ class _Gives:
         more = len(people) - len(entries)
         columns = (
             "Name",
-            f"{subject_label(self.context, subject)} now",
+            "Score now"
+            if lesson.activity.name == "training"
+            else f"{subject_label(self.context, subject)} now",
             "Would gain",
             "Places",
         )

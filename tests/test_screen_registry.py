@@ -44,7 +44,7 @@ PART_KINDS = {
     "section": 651,
     "action": 251,
     "control": 786,
-    "dialog-part": 95,
+    "dialog-part": 97,
     "inspector": 105,
 }
 
