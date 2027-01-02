@@ -283,12 +283,7 @@ class _Mover:
 
     def work_season(self, steps: tuple[SeasonStep, ...]) -> None:
         for step in steps:
-            try:
-                work = step(self._working)
-            except NeedDie as need:
-                raise Refusal(
-                    "The season needed more dice than were entered."
-                ) from need
+            work = step(self._working)
             if work is not None:
                 self._enter(work.line, work.about)
             elif self._untold:
@@ -296,8 +291,6 @@ class _Mover:
                 raise RuntimeError(
                     "A season's work changed something and told nothing."
                 )
-        if any(each.unused for each in self._entered.values()):
-            raise Refusal("More dice were entered than the season needed.")
 
     def unready(self) -> str:
         """Why the season can't end as things stand; empty if it can."""
@@ -383,17 +376,26 @@ def _entered(
     change: Change, entered: tuple[SeasonFaces, ...], sources: tuple[DueSource, ...]
 ) -> dict[str, EnteredDice]:
     """The faces the host read off their own dice, for each whose die the date
-    rests at and nobody else."""
+    rests at and nobody else. Each is thrown once here to see that the faces are
+    what it takes, as a refusal after the app's own dice fell would use them up."""
     require_entered_allowed(change.saga.info())
     due = season_dice_due(change.saga, change.viewer, change.catalog, sources)
     if not due:
         raise Refusal("The season doesn't wait for any dice yet.")
     if sorted(each.character_id for each in entered) != [each.who.id for each in due]:
         raise Refusal("Enter the dice of each whose roll the season waits for.")
+    fell = {each.character_id: each.faces for each in entered}
     try:
-        return {each.character_id: EnteredDice(each.faces) for each in entered}
+        for throw in due:
+            tried = EnteredDice(fell[throw.who.id])
+            throw.made(tried)
+            if tried.unused:
+                raise Refusal("More dice were entered than the season needed.")
+    except NeedDie as need:
+        raise Refusal("The season needed more dice than were entered.") from need
     except ValueError as error:
         raise Refusal(str(error)) from error
+    return {who: EnteredDice(faces) for who, faces in fell.items()}
 
 
 def enters_dice_for(viewer: Viewer, info: SagaInfo, *, asked: bool) -> bool:

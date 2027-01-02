@@ -85,10 +85,12 @@ def picked_vis(
     what: str,
     had: Mapping[str, int],
     why: str,
+    using: str,
 ) -> tuple[VisPawns, ...] | None:
     """Ask how many pawns of each of `lots` go to `what`, which takes as many as
     `needed`, and say `why` once they do. It starts from those it `had`, or else
-    from the first there are. None while they aren't that many."""
+    from the first there are. None while they aren't that many. `using` is what is done
+    with it, for what is said of a Taint with a warning: "Studying"."""
     context, whole = asking.context, needed.total
     offered = vis_in_order(lots, context.catalog)
     first = had or _first_pawns(offered, whole)
@@ -107,7 +109,7 @@ def picked_vis(
             chosen.append(VisPawns(lot_id=lot.id, pawns=pawns))
             if taint and has_warning(lot.taint, context.catalog):
                 asking.advice.append(
-                    f"{named}: {taint} vis. Studying it counts toward your tainted vis."
+                    f"{named}: {taint} vis. {using} it counts toward your tainted vis."
                 )
     if asking.problem:
         return None
@@ -140,10 +142,13 @@ def _vis_study(saga: SagaReads, planner: Planner, began: Began) -> Asks:
     listed = subjects_listed(context, subjects)
     start = was or (arts[0] if len(arts) == 1 else "")
 
+    # The same vis can't be used up again in another season.
+    once = Doing(auras=auras, once=True, may_last=False)
+
     def asks(asking: Asking, _: SeasonYear) -> Doing:
         if not held:
             asking.wrong(_NO_VIS)
-            return Doing()
+            return once
         picked = asking.picked(
             Question(
                 key="vis_art",
@@ -157,16 +162,15 @@ def _vis_study(saga: SagaReads, planner: Planner, began: Began) -> Asks:
         )
         subject = subjects.get(picked)
         if subject is None or subject.art is None:
-            return Doing()
+            return once
         had = before.vis if before and began.keeps and subject.art == was else ()
         vis = _vis_for(asking, subject.art, held, had)
         if vis is None:
-            return Doing()
+            return once
         studies = Activity(name="vis_study", subjects=(subject,), vis=vis)
         studies = with_insight(asking, asking.context, studies, before)
         studies = in_presence(asking, studies, before, "vis")
-        # The same vis can't be used up again in another season.
-        return Doing(activity=studies, auras=auras, once=True, may_last=False)
+        return replace(once, activity=studies)
 
     return asks
 
@@ -174,8 +178,8 @@ def _vis_study(saga: SagaReads, planner: Planner, began: Began) -> Asks:
 def _vis_for(
     asking: Asking, art: Art, held: Iterable[VisLot], had: tuple[VisPawns, ...]
 ) -> tuple[VisPawns, ...] | None:
-    """The vis they study that Art from, with how many pawns of it there are to
-    choose said under the last lot."""
+    """The vis they study that Art from. None while it isn't what the study takes,
+    and what is wrong is then said."""
     context, subject = asking.context, PlanSubject(art=art)
     needed = pawns_to_study(context, art)
     what = f"{subject_label(context, subject)} {subject_score(context, subject)}"
@@ -189,7 +193,7 @@ def _vis_for(
     wasted = (f", and {e.amount} for {e.label}" for e in needed.terms[1:])
     why = f"one for every {LEVELS_A_PAWN} levels or part{''.join(wasted)}"
     pawns = {each.lot_id: each.pawns for each in had}
-    return picked_vis(asking, lots, needed, what, pawns, why)
+    return picked_vis(asking, lots, needed, what, pawns, why, "Studying")
 
 
 VIS_OFFERED: Final[Mapping[ActivityName, Offered]] = {

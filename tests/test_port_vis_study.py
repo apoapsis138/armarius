@@ -71,6 +71,11 @@ def notes(found: Asked) -> list[str]:
     return [e.note for e in found.questions if e.key.startswith("vis:") and e.note]
 
 
+def _lengths(found: Asked) -> list[str]:
+    (length,) = [each for each in found.questions if each.key == "for"]
+    return [each.label for each in length.choices]
+
+
 def save(path: Path, viewer: Viewer, given: Mapping[str, Answer]) -> None:
     request = _request(path, viewer)
     found = request.asked(given)
@@ -96,6 +101,7 @@ def test_each_lot_of_the_art_has_its_pawns_chosen(tmp_path: Path):
 
     few = asked(path, PLAYER, {**STUDY, "vis:acorns": 1})
     assert few.problem == "Choose 2 more pawns: Ignem 11 takes 3."
+    assert _lengths(few) == ["This season only"]
     many = asked(path, PLAYER, {**STUDY, "vis:coal": 1})
     assert many.problem == "Choose 1 fewer pawn: Ignem 11 takes 3."
     over = asked(path, PLAYER, {**STUDY, "vis:acorns": 0, "vis:coal": 3})
@@ -110,8 +116,7 @@ def test_each_lot_of_the_art_has_its_pawns_chosen(tmp_path: Path):
     # Changing it starts from what was chosen, and is for that season only.
     again = asked(path, PLAYER, {})
     assert [now for _, now in pawns(again)] == [2, 0, 1]
-    (length,) = [each for each in again.questions if each.key == "for"]
-    assert [each.label for each in length.choices] == ["This season only"]
+    assert _lengths(again) == ["This season only"]
 
 
 @pytest.mark.parametrize("viewer", [PLAYER, STORYGUIDE])

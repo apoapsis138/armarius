@@ -27,6 +27,7 @@ from armarius.commands import (
     SeasonFaces,
     Seat,
     SingleWriter,
+    SwitchRule,
     UndoAdvance,
     WholeSaga,
     season_dice_due,
@@ -317,6 +318,18 @@ def test_the_window_asks_for_each_die_of_the_season_once_the_date_rests(
     assert now(path)[0] == SagaDate(year=1220, month=6, day=1)
 
 
+def test_with_stress_dice_off_the_season_throws_a_simple_die(tmp_path: Path):
+    """DE p. 524. A 0 is then a ten, and nothing botches."""
+    path = saga(tmp_path, who_rolls="every", day=LAST_NIGHT)
+    with writer_on(path, dice=Falls()) as writer:
+        off = SwitchRule(actor=Desk(), key="stress_dice", on=False)
+        assert isinstance(writer.submit(off).result(10), Applied)
+        window = asked_of(path, ENDS)
+        assert labels(window, {"simple_1_face_0": "0"}) == ["Simple die"]
+        made(writer, window, {"simple_1_face_0": "0"})
+    assert ignem(now(path)[1]) - ignem(MARCUS) == 14
+
+
 def test_only_the_host_is_asked_to_throw_and_for_those_they_run(tmp_path: Path):
     theirs = replace(BRUNA, storyguide_id="sg", owner="", known=False)
     path = saga(tmp_path, theirs, who_rolls="allowed")
@@ -327,7 +340,14 @@ def test_only_the_host_is_asked_to_throw_and_for_those_they_run(tmp_path: Path):
         (throw,) = season_dice_due(read, DESKTOP, CATALOG)
     # Nor is the host told of an aura that another storyguide may hide.
     assert (throw.who.id, throw.context.aura) == ("marcus", NO_AURA)
-    with writer_on(both, dice=Falls(7)) as writer:
+    app = Falls(7)
+    with writer_on(both, dice=app) as writer:
+        # Nor does a refusal use up the die that falls for whoever they don't run.
+        for fell, words in (((), "needed more dice"), ((2, 5), "More dice were")):
+            asked = AdvanceSeason(
+                actor=Desk(), read=whole(both), entered=faces(marcus=fell)
+            )
+            assert_refused_unchanged(writer, both, asked, match=words, dice=app)
         made(writer, asked_of(both, ENDS), {"stress_1_face_0": "2"})
     gained = [ignem(now(both, each)[1]) - ignem(MARCUS) for each in ("bruna", "marcus")]
     assert gained == [11, 6]
@@ -401,6 +421,11 @@ def test_vis_is_planned_by_their_player_for_one_season_at_a_time(tmp_path: Path)
         for actor, said, words in refusals:
             asked = planning(path, actor, summer, vis, **said)
             assert_refused_unchanged(writer, path, asked, match=words)
+        # The feather has a Taint she doesn't know of, and the acorns have none.
+        for short in (studies(feather=3), studies(acorns=9)):
+            asked = planning(path, Seat("ana"), summer, short)
+            refused = assert_refused_unchanged(writer, path, asked)
+            assert refused.words == NOT_THEIRS
         asked = planning(path, Seat("ana"), summer, vis)
         assert isinstance(writer.submit(asked).result(10), Applied)
     planned = next(each for each in plans(path) if each.season == "Summer")
