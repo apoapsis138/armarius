@@ -34,7 +34,7 @@ from gui_kit import (
     words,
 )
 from joined_kit import joined
-from PySide6.QtCore import Qt
+from PySide6.QtCore import QEventLoop, Qt
 from PySide6.QtTest import QTest
 from PySide6.QtWidgets import (
     QApplication,
@@ -53,7 +53,7 @@ from seat_kit import (
 from test_port_calendarium import BELL, COUNCIL, GUNNAR, INFO, MARKET
 
 from armarius.commands import Applied, Create, Desk
-from armarius.gui import changes, source
+from armarius.gui import source, waiting
 from armarius.gui.cautions import ASK_NO_MORE, CautionsPart
 from armarius.gui.date_field import SmallMonthPanel
 from armarius.gui.form_window import FormWindow
@@ -351,15 +351,18 @@ def test_the_keyboard_keeps_its_place_when_the_page_is_drawn_under_a_box(
 def test_a_window_gone_before_its_page_is_drawn_again_is_left_alone(
     app: QApplication, sagas: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    kept: list[Callable[[], object]] = []
-    monkeypatch.setattr(changes, "when_free", kept.append)
+    waits = [QEventLoop()]
+    monkeypatch.setattr(waiting, "_waits", waits)
     window = MainWindow()
     window.open_saga(new_saga(sagas, *KEPT, info=INFO))
     window.changes.on_saga_changed()
     window.close()
     shiboken6.delete(window)
-    (draw,) = kept
-    draw()
+    waits.clear()
+    told: list[str] = []
+    waiting.when_free(lambda: told.append("what was kept after it"))
+    QApplication.processEvents()
+    assert told == ["what was kept after it"]
 
 
 def test_advance_until_finds_a_day_by_typing(window: MainWindow, path: Path) -> None:

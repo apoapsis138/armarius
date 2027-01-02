@@ -81,25 +81,26 @@ def _take[Out](got: list[Out], wake: Callable[[], None], out: Out) -> None:
     wake()
 
 
-def when_free(do: Callable[[], object]) -> None:
-    """Do `do` now, or as soon as nothing waits."""
+def when_free(do: Callable[[], object], owner: QObject | None = None) -> None:
+    """Do `do` now, or as soon as nothing waits, unless `owner` is gone by
+    then."""
+
+    def unless_gone() -> None:
+        if owner is None or isValid(owner):
+            do()
+
     if _waits or _kept:
-        _kept.append(do)
+        _kept.append(unless_gone)
         _let_go_soon()
     else:
-        do()
+        unless_gone()
 
 
 def later(owner: QObject, do: Callable[[], object]) -> None:
     """Do `do` once what is being done now is over and nothing waits, unless
     `owner` is gone by then."""
-
-    def unless_gone() -> None:
-        # It may go while this is kept, which is after the timer looked.
-        if isValid(owner):
-            do()
-
-    QTimer.singleShot(0, owner, lambda: when_free(unless_gone))
+    # It may go while this is kept, which is after the timer looked.
+    QTimer.singleShot(0, owner, lambda: when_free(do, owner))
 
 
 def _let_go_soon() -> None:
