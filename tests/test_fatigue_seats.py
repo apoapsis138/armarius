@@ -11,6 +11,7 @@ import pytest
 from conftest import (
     Falls,
     assert_refused_unchanged,
+    diary_read,
     new_saga,
     saga_snapshot,
     writer_on,
@@ -45,7 +46,7 @@ from armarius.records import Character, SagaDate
 from armarius.remote import identity as ident
 from armarius.remote.host import RemoteHost
 from armarius.remote.limits import Limits
-from armarius.seats import Role, Viewer, seat_view
+from armarius.seats import Role, Viewer
 from armarius.store import SagaReader
 
 #: What only a Fatigue Command or the date changes, with a value to try.
@@ -154,7 +155,7 @@ def test_only_a_storyguide_rests_everyone_and_hears_of_none_they_cant_read(
     with SagaReader.open(path) as saga:
         assert not any(c.record.short_term_fatigue for c in saga.find(Character))
         told = {
-            seat: [entry.words for entry in seat_view(saga, Viewer(seat, role)).diary]
+            seat: [entry.words for entry in diary_read(saga, Viewer(seat, role))]
             for seat, role in (("ana", "player"), ("other", "storyguide"))
         }
     assert told["ana"] == []

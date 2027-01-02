@@ -11,6 +11,7 @@ from .seat_view import (
     SeenRecord,
     as_read_by,
     as_seen,
+    diary_grew,
     known_by_name,
     named_parens,
     names_told,
@@ -18,6 +19,7 @@ from .seat_view import (
     reads,
     runs_all,
     seat_view,
+    seen_entries,
     with_parens_told,
 )
 from .viewer import (
@@ -50,6 +52,7 @@ __all__ = [
     "as_read_by",
     "as_seen",
     "can_read",
+    "diary_grew",
     "known_by_name",
     "link_to_keep",
     "may_take",
@@ -61,5 +64,6 @@ __all__ = [
     "runs_all",
     "seat_view",
     "seen",
+    "seen_entries",
     "with_parens_told",
 ]

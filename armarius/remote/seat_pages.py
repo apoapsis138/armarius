@@ -44,6 +44,7 @@ from ..port import (
     Told,
     prepare_next,
 )
+from ..port.diary import DiaryAsk, diary_page
 from ..port.forms import actor_for
 from ..port.identity import SetScoreForm
 from ..port.pages import PageAsk, read_page
@@ -144,6 +145,8 @@ class SeatPages:
         match asking:
             case PageAsk():
                 return read_page(look.saga, look.viewer, look.catalog, asking)
+            case DiaryAsk():
+                return diary_page(look.saga, look.viewer, asking)
             case OpenForm():
                 form = self._handles.get(asking.handle)
                 return _CLOSED if form is None else self._prepare(look, form)

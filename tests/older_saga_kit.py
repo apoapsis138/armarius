@@ -1,0 +1,59 @@
+"""Sagas as an older Armarius left them, made from one of this version's."""
+
+from __future__ import annotations
+
+import sqlite3
+from pathlib import Path
+
+from conftest import drop_books, without_parens
+
+from armarius.store.schema import MIGRATIONS
+
+_NO_DIARY_TRIGGERS = (
+    "DROP TRIGGER IF EXISTS diary_entry_kept; "
+    "DROP TRIGGER IF EXISTS diary_about_changed; "
+)
+
+
+def set_user_version(path: Path, version: int) -> None:
+    raw = sqlite3.connect(path)
+    raw.executescript(_NO_DIARY_TRIGGERS)
+    if 0 < version < 35:
+        drop_books(raw)
+    raw.execute("DROP TABLE IF EXISTS disclosure")
+    if 0 < version < 30:
+        raw.execute("DROP TABLE season_plan")
+    if 0 < version < 36:
+        without_parens(raw)
+    if 0 < version < 26:
+        raw.executescript(
+            "DROP INDEX covenant_place; ALTER TABLE covenant DROP COLUMN place_id; "
+            "DROP TABLE place; DELETE FROM record WHERE kind = 'place';"
+        )
+    if 0 < version < 23:
+        raw.execute("ALTER TABLE diary DROP COLUMN read_by_all")
+    if 0 < version < 22:
+        raw.execute("DROP TABLE calendar_entry")
+    if 0 < version < 17:
+        raw.execute("ALTER TABLE saga DROP COLUMN undoable_at")
+    # A saga before version 16 has a season column and no Saga date.
+    for table in ("saga", "diary") if 0 < version < 16 else ():
+        for column in ("month", "day", "night"):
+            raw.execute(f"ALTER TABLE {table} DROP COLUMN {column}")
+        raw.execute(
+            f"ALTER TABLE {table} ADD COLUMN season TEXT NOT NULL DEFAULT 'Spring'"
+        )
+    if 14 <= version < 40:
+        without_diary_lookups(raw)
+        MIGRATIONS[13](raw)
+        raw.commit()
+    raw.execute(f"PRAGMA user_version = {version}")
+    raw.close()
+
+
+def without_diary_lookups(raw: sqlite3.Connection) -> None:
+    """Take away what version 14 adds, as an older saga lacks it."""
+    raw.executescript(
+        f"{_NO_DIARY_TRIGGERS}DROP TABLE diary_about; DROP TABLE diary_record_id; "
+        "DROP INDEX diary_change_counter;"
+    )

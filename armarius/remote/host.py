@@ -28,7 +28,7 @@ import socket
 import sys
 import threading
 import time
-from collections import Counter
+from collections import Counter, defaultdict
 from collections.abc import Callable, Coroutine
 from concurrent.futures import Future, ThreadPoolExecutor
 from dataclasses import dataclass, field, replace
@@ -57,8 +57,9 @@ from ..commands import (
     SingleWriter,
 )
 from ..commands.writer import Request
+from ..port.diary import DiaryAsk
 from ..rules import Check
-from ..seats import Role, SeatView, Viewer, names_told, seat_view
+from ..seats import Role, SeatView, Viewer, diary_grew, names_told, seat_view
 from ..store import (
     InvalidRecord,
     MissingRecord,
@@ -173,6 +174,9 @@ _CREATES = (
     PlanSeason,
     DaysAway,
 )
+#: How many times as long as its last Diary read took a seat waits for its next:
+#: at three, it keeps the worker at most a quarter of the time.
+_RESTS = 3
 _ROLE_CHANGED = Refused("stale", "That seat's role has changed since it asked.")
 _NOT_BEING_SENT = Refused("invalid", "That picture isn't being sent any more.")
 _NO_PICTURES = Refused("invalid", "This host takes no pictures from a seat.")
@@ -341,6 +345,10 @@ class RemoteHost:
         self._reader: SagaReader | None = None
         #: The bytes of Pictures let in from each seat. The worker's too.
         self._pictures_sent: Counter[str] = Counter()
+        #: Whose turn it is among one seat's connections to read the Diary, and
+        #: when its next may begin, which the worker notes before the turn ends.
+        self._diary_turns: defaultdict[str, asyncio.Lock] = defaultdict(asyncio.Lock)
+        self._diary_rests: dict[str, float] = {}
         self._runner: web.AppRunner | None = None
         self._stopping = False
 
@@ -834,10 +842,29 @@ class RemoteHost:
         self._view_cache[key] = read
         return read
 
+    def _read_news(
+        self, seat_id: str, role: Role, last: SeatView | None
+    ) -> tuple[_ReadView, bool]:
+        """The seat's view, and whether its Diary has grown since `last`. Damage
+        in what was added counts as growth, so it holds back no view or role,
+        and no sound entry beside it goes unheard of. For the worker alone."""
+        assert self._reader is not None
+        with self._reader.snapshot():
+            read = self._read_view(seat_id, role)
+            viewer, grew = Viewer(seat_id, role), False
+            if last is not None:
+                try:
+                    grew = diary_grew(self._reader, viewer, last.change_counter)
+                except StoreError:
+                    log.exception("Failed to read the Diary for %s.", seat_id)
+                    grew = True
+        return read, grew
+
     async def _push_view(self, session: _Session, *, always: bool = False) -> None:
         """Send a connection its seat's view as it is now, with the role if
         that has changed; if neither has since the last, nor the entries the
-        saga is played by, nor whom its pages may name, only `always`."""
+        saga is played by, nor whom its pages may name, nor the Diary it may
+        read, only `always`."""
         async with session.view_lock:
             session.view_owed = False
             while not session.closed and session.seat_id and session.role:
@@ -846,8 +873,13 @@ class RemoteHost:
                     await self._end_session(session)
                     return
                 try:
-                    read = await self._in_worker(
-                        partial(self._read_view, session.seat_id, state.role)
+                    read, grew = await self._in_worker(
+                        partial(
+                            self._read_news,
+                            session.seat_id,
+                            state.role,
+                            session.last_view,
+                        )
                     )
                 except StoreError:
                     log.exception("Failed to build seat view for %s.", session.seat_id)
@@ -857,12 +889,14 @@ class RemoteHost:
                 if (
                     not always
                     and same_role
+                    and not grew
                     and prev is not None
                     and session.last_catalog is read.catalog
                     and session.last_names == read.names
                     and replace(prev, change_counter=read.view.change_counter)
                     == read.view
                 ):
+                    session.last_view = read.view
                     return
                 told = None if same_role and not always else state.role
                 if await self._send_safe(
@@ -1640,10 +1674,14 @@ class RemoteHost:
         step: Callable[[Look], page_asks.Answering | ToSend] = partial(
             pages.answer, asking=msg.asking, request_id=msg.request_id
         )
+        slow = isinstance(msg.asking, DiaryAsk)
         try:
             while True:
-                found = await self._in_worker(
-                    partial(self._read_page, pages, msg, step)
+                read = partial(self._read_page, pages, msg, step)
+                found = await (
+                    self._in_turn(session, msg.as_role, read)
+                    if slow
+                    else self._in_worker(read)
                 )
                 if not isinstance(found, ToSend):
                     break
@@ -1659,26 +1697,51 @@ class RemoteHost:
                 step = partial(found.then, result)
         except StoreError:
             log.exception("Failed to read a page for %s.", session.seat_id)
-            if not applied:
-                await self._send_error(
-                    session,
-                    "unavailable",
-                    "Saga cannot be read.",
+            found = (
+                _page_message(msg, page_asks.Made())
+                if applied
+                else ErrorServerMsg(
+                    code="unavailable",
+                    message="Saga cannot be read.",
                     request_id=msg.request_id,
                 )
-                return
-            found = _page_message(msg, page_asks.Made())
+            )
         except ValueError, KeyError:
             # An answer that fits its field may still name nothing its form has.
             log.exception("A question of %s's made no sense.", session.seat_id)
             made = page_asks.Made() if applied else _turned_down(_NO_SENSE)
             found = _page_message(msg, made)
-        sent = not isinstance(found, ToSend) and await self._send_safe(
+        sent = not isinstance(found, ToSend | None) and await self._send_safe(
             session, found, require_role=msg.as_role
         )
         if not sent and self._live_state(session) is not None:
             blind = page_asks.Made() if applied else _turned_down(_ROLE_CHANGED)
             await self._send_safe(session, _page_message(msg, blind))
+
+    async def _in_turn[A](
+        self, session: _Session, role: Role, read: Callable[[], A]
+    ) -> A | None:
+        """What `read` finds in the worker, once the seat has rested from its
+        read before, so that none keeps the worker from the others. None if the
+        connection has closed or lost `role` meanwhile, with nothing read."""
+        assert session.seat_id is not None
+        seat_id = session.seat_id
+
+        def timed() -> A:
+            began = time.perf_counter()
+            try:
+                return read()
+            finally:
+                ended = time.perf_counter()
+                self._diary_rests[seat_id] = ended + _RESTS * (ended - began)
+
+        async with self._diary_turns[seat_id]:
+            rests = self._diary_rests.get(seat_id, 0.0) - time.perf_counter()
+            await asyncio.sleep(max(0.0, rests))
+            live = self._live_state(session)
+            if session.closed or live is None or live.role != role:
+                return None
+            return await self._in_worker(timed)
 
     def _read_page(
         self,

@@ -13,6 +13,7 @@ from typing import Any, get_args
 import pytest
 from conftest import (
     assert_refused_unchanged,
+    diary_read,
     drop_books,
     new_saga,
     without_parens,
@@ -57,7 +58,7 @@ from armarius.remote.protocol import (
 from armarius.rules import NO_TIME_LOST, TimeLost, seasons, time_lost
 from armarius.rules.breakdown import Breakdown, Line
 from armarius.rules.time_lost import WOUNDS_CITATION, Effort, kept_from
-from armarius.seats import Viewer, seat_view
+from armarius.seats import Viewer
 from armarius.store import SagaReader, SagaReads, SagaStore
 
 SUMMER = SeasonYear("Summer", 1220)
@@ -210,13 +211,13 @@ def test_days_hurt_are_told_only_to_whoever_reads_of_them(
     with SagaReader.open(path) as saga:
         told = [entry.words for entry in saga.diary()]
         mine, theirs = (
-            seat_view(saga, viewer)
+            diary_read(saga, viewer)
             for viewer in (Viewer("sg", "storyguide"), Viewer("ana", "player"))
         )
     line = "Ann has been badly hurt in Spring 1220: 92 days at -3 to -5."
     assert line in told
-    assert line in [entry.words for entry in mine.diary]
-    assert "Ann" not in " ".join(entry.words for entry in theirs.diary)
+    assert line in [entry.words for entry in mine]
+    assert "Ann" not in " ".join(entry.words for entry in theirs)
 
 
 @pytest.mark.parametrize(

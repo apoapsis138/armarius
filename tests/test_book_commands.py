@@ -14,6 +14,7 @@ from typing import Any
 import pytest
 from conftest import (
     assert_refused_unchanged,
+    diary_read,
     drop_books,
     new_saga,
     watching,
@@ -165,7 +166,7 @@ def _version(path: Path, book_id: str) -> int:
 
 def _diary(path: Path, viewer: Viewer) -> list[str]:
     with SagaReader.open(path) as saga:
-        return [entry.words for entry in seat_view(saga, viewer).diary]
+        return [entry.words for entry in diary_read(saga, viewer)]
 
 
 @pytest.mark.parametrize(

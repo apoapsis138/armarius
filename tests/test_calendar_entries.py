@@ -12,6 +12,7 @@ from typing import Any, Literal
 import pytest
 from conftest import (
     assert_refused_unchanged,
+    diary_read,
     made_up_pack,
     new_saga,
     saga_snapshot,
@@ -370,7 +371,7 @@ def test_a_reveal_writes_in_the_diaries_of_the_covenants_it_names(
     with SagaReader.open(path) as saga:
         lines = [(entry.words, set(entry.about or ())) for entry in saga.diary()]
         # `other` runs Irencillia too, but may not know of the entry.
-        read = {who: seat_view(saga, who).diary for who in (SG, OTHER_SG, ANA)}
+        read = {who: diary_read(saga, who) for who in (SG, OTHER_SG, ANA)}
     falls = "It falls every year on 24 June."
     assert sorted(lines) == [
         (f"Durenmar was told of CLOSED-DAY. {falls}", {"cov", "closed"}),
@@ -427,7 +428,7 @@ def test_no_player_reads_an_entrys_diary_lines(seated: SingleWriter, path: Path)
         assert isinstance(seated.submit(asked).result(10), Applied)
         with SagaReader.open(path) as saga:
             read = {
-                viewer: len(seat_view(saga, viewer).diary)
+                viewer: len(diary_read(saga, viewer))
                 for viewer in (SG, OTHER_SG, DESKTOP, ANA)
             }
         assert read == {SG: lines, OTHER_SG: 0, DESKTOP: 0, ANA: 0}
@@ -489,7 +490,7 @@ def test_deleting_an_entry_drops_every_rating_for_it(tmp_path: Path, runs: str):
         left = {each.record.id: each.record for each in saga.find(Place)}
         versions = {each.record.id: each.version for each in saga.find(Place)}
         diary = {
-            viewer: {entry.words for entry in seat_view(saga, viewer).diary}
+            viewer: {entry.words for entry in diary_read(saga, viewer)}
             for viewer in (SG, OTHER_SG, ANA)
         }
     assert left == {

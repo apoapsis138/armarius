@@ -10,7 +10,7 @@ from pathlib import Path
 from typing import Literal, cast
 
 import pytest
-from conftest import PURE_MEMORY, assert_refused_unchanged
+from conftest import PURE_MEMORY, assert_refused_unchanged, diary_read
 from hypothesis import given
 from hypothesis import strategies as st
 from seat_permissions_kit import ANA, ANAS, BEN, BENS, OTHER_SG, SEEDED, SG
@@ -119,7 +119,7 @@ def test_who_may_set_how_much_tainted_vis_was_used(
         others = [Viewer("ana", "player"), Viewer("ben", "player")]
         if who == "bens":  # Any storyguide runs one who has none of their own.
             others.append(Viewer("other", "storyguide"))
-        assert not any(seat_view(saga, viewer).diary for viewer in others)
+        assert not any(diary_read(saga, viewer) for viewer in others)
 
 
 def test_a_count_that_cant_be_kept_is_refused(tmp_path: Path):

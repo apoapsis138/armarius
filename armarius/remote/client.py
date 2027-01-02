@@ -30,7 +30,6 @@ from pydantic import TypeAdapter, ValidationError
 
 from ..records import (
     Record,
-    SagaDate,
     SagaInfo,
     check_plain_id,
     is_whole_number,
@@ -38,7 +37,7 @@ from ..records import (
 from ..seats import Role
 from ..settings import normalize_host_url
 from ..store import InvalidRecord
-from ..store.boundary import parse_date, validate
+from ..store.boundary import validate
 from ..store.kinds import BY_NAME, SAGA, kind_of
 from .identity import KeychainStore, KeyStore, NoKeychainError, normalise_pin
 from .invites import (
@@ -444,16 +443,6 @@ def decode_server_message(
 
 
 @dataclass(frozen=True, slots=True)
-class RemoteDiaryEntry:
-    """One Diary entry received from the host."""
-
-    date: SagaDate
-    #: None if this seat isn't told who asked for the change.
-    actor: str | None
-    words: str
-
-
-@dataclass(frozen=True, slots=True)
 class RemoteView:
     """Validated snapshot of the saga as this seat may read it."""
 
@@ -464,7 +453,6 @@ class RemoteView:
     records: Mapping[type[Record], tuple[Record, ...]]
     versions: Mapping[str, int]
     pictures: frozenset[str]
-    diary: tuple[RemoteDiaryEntry, ...]
 
     def records_of[R: Record](self, kind: type[R]) -> tuple[R, ...]:
         """The records of `kind` this seat may read; empty if there are none."""
@@ -513,26 +501,6 @@ def _parse_records(
     return {kind: tuple(found) for kind, found in records.items()}, versions
 
 
-def _parse_diary(raw_diary: object) -> tuple[RemoteDiaryEntry, ...]:
-    if not isinstance(raw_diary, list):
-        raise UnreadableReply("Host view diary must be a list.")
-    entries: list[RemoteDiaryEntry] = []
-    for entry in cast("list[object]", raw_diary):
-        if not isinstance(entry, dict):
-            raise UnreadableReply("Host view diary entry must be an object.")
-        item = cast("dict[str, object]", entry)
-        # A withheld name is sent as null, never left out.
-        actor, words = item.get("actor", ...), item.get("words")
-        if not isinstance(actor, str | None) or not isinstance(words, str):
-            raise UnreadableReply("Host view diary entry is malformed.")
-        try:
-            date = parse_date(item.get("date"))
-        except InvalidRecord as exc:
-            raise UnreadableReply("Host view diary entry has no such date.") from exc
-        entries.append(RemoteDiaryEntry(date=date, actor=actor, words=words))
-    return tuple(entries)
-
-
 def parse_remote_view(raw: object) -> RemoteView:
     """Validate a `SeatView` payload sent by the host at the boundary."""
     if not isinstance(raw, dict):
@@ -556,14 +524,12 @@ def parse_remote_view(raw: object) -> RemoteView:
     ):
         raise UnreadableReply("Host view pictures must be a list of names.")
     pictures = frozenset(cast("list[str]", raw_pictures))
-    diary = _parse_diary(obj.get("diary"))
     return RemoteView(
         change_counter=counter,
         info=info,
         records=records,
         versions=versions,
         pictures=pictures,
-        diary=diary,
     )
 
 
@@ -2227,7 +2193,6 @@ __all__ = [
     "LockedOutError",
     "OtherSagaError",
     "RefusalError",
-    "RemoteDiaryEntry",
     "RemoteView",
     "SeatClient",
     "SeatClientError",

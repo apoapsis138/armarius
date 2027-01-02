@@ -65,6 +65,7 @@ from armarius.port import (
     saga_content_view,
     saga_view,
 )
+from armarius.port.diary import DiaryAsk, DiaryPage
 from armarius.port.identity import SetScoreForm
 from armarius.port.month_grid import MonthGridView
 from armarius.port.pages import Page, PageAsk, PageKind, read_page
@@ -111,7 +112,7 @@ from armarius.remote.seat_pages import (
 )
 from armarius.remote.secure import SecureChannel
 from armarius.remote.view_codec import CodecError, HeldForm, decode
-from armarius.seats import DESKTOP, Role, Viewer
+from armarius.seats import DESKTOP, Role, SeenEntry, Viewer
 from armarius.settings import SavedSagaSettings
 from armarius.store import DamagedSaga, SagaReader, SagaStore, Stored, StoreError
 
@@ -194,7 +195,9 @@ def everything_sent(saga: SagaReader, writer: SingleWriter, viewer: Viewer) -> s
         return read_answer(json.loads(json.dumps(said)), listings)
 
     who = [each.record.id for each in saga.find(Character)]
-    asks = [PageAsk(kind="saga"), PageAsk(kind="content"), PageAsk(kind="seasons")]
+    asks: list[Asking] = [PageAsk(kind="saga"), PageAsk(kind="content")]
+    asks += [PageAsk(kind="seasons")]
+    asks += [DiaryAsk(character_id=each) for each in who]
     asks += [PageAsk(kind="sheet", character_id=each) for each in who]
     asks += [PageAsk(kind="worksheet", character_id=each) for each in who]
     sent = [ask(each) for each in asks]
@@ -296,6 +299,12 @@ def test_a_seats_pages_leave_out_what_only_the_host_changes(path: Path) -> None:
     [
         {"": "PageAsk", "kind": "sheet", "character_id": "../saga"},
         {"": "PageAsk", "kind": "diary"},
+        {"": "DiaryAsk", "character_id": "ch-ana", "search": "x" * 101},
+        {"": "DiaryAsk", "character_id": "ch-ana", "older": -1},
+        {"": "DiaryAsk", "character_id": "ch-ana", "older": 10**9},
+        {"": "DiaryAsk", "character_id": "ch-ana", "activity": "Gaming"},
+        {"": "DiaryAsk", "character_id": "../saga"},
+        {"": "DiaryAsk"},
         {"": "SetPortrait", "picture": "x"},
         {"": "SubmitForm", "form_id": "f-1", "given": {"trait": 1.5}},
         {"": "SubmitForm", "form_id": "f-1", "given": {"trait": "\ud800"}},
@@ -565,9 +574,16 @@ async def test_a_table_row_is_saved_by_its_player_alone(
         pipe.close_peer()
 
 
-@pytest.mark.parametrize("changes", [False, True])
+@pytest.mark.parametrize(
+    "ask",
+    [
+        AskForm(form_id="f-1", given={}),
+        DiaryAsk(character_id="ch-ana"),
+        SubmitForm(form_id="f-1", given={}),
+    ],
+)
 async def test_reads_are_limited_apart_from_changes(
-    writer: SingleWriter, saga_path: Path, identity: ident.HostIdentity, changes: bool
+    writer: SingleWriter, saga_path: Path, identity: ident.HostIdentity, ask: Asking
 ) -> None:
     host = RemoteHost(
         writer=writer,
@@ -578,13 +594,10 @@ async def test_reads_are_limited_apart_from_changes(
     try:
         channel, pipe, _ = await join_and_sign_in(host, identity.pin, "ana")
         seat = Seat(channel)
-        ask: Asking = AskForm(form_id="f-1", given={})
-        if changes:
-            ask = SubmitForm(form_id="f-1", given={})
         answered = 0
         while (await seat.raw(write_asking(ask))).get("code") != "rate_limited":
             answered += 1
-        assert answered < 8 if changes else answered == 12
+        assert answered < 8 if isinstance(ask, SubmitForm) else answered == 12
         pipe.close_peer()
     finally:
         host.stop()
@@ -705,6 +718,21 @@ def test_an_answer_with_a_number_no_field_holds_is_refused(now: int) -> None:
     for odd in (float("nan"), float("inf")):
         with pytest.raises(CodecError):
             decode(odd, float)
+
+
+@pytest.mark.parametrize(
+    ("lines", "count", "older"), [(101, 101, 0), (0, -1, 0), (0, 0, -1), (1, 1, 1)]
+)
+def test_a_diary_page_no_host_makes_is_refused(
+    lines: int, count: int, older: int
+) -> None:
+    line = SeenEntry(SagaDate(year=1220, month=3, day=1), None, "Read.")
+    said, listings = write_answer(DiaryPage(entries=(line,), count=1), no_form)
+    assert isinstance(read_answer(deepcopy(said), listings), DiaryPage)
+    page = cast("dict[str, Any]", said)
+    page |= {"entries": page["entries"] * lines, "count": count, "older": older}
+    with pytest.raises(CodecError):
+        read_answer(page, listings)
 
 
 async def test_a_form_closes_once_its_seat_may_no_longer_have_it(

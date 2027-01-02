@@ -9,7 +9,8 @@ from dataclasses import asdict, replace
 from pathlib import Path
 
 import pytest
-from conftest import bare, drop_books, new_saga, without_parens, writer_on
+from conftest import bare, new_saga, writer_on
+from older_saga_kit import set_user_version, without_diary_lookups
 
 from armarius.catalog import load_definitive_edition
 from armarius.commands import AdvanceSeason, Applied, Desk, UndoAdvance, WholeSaga
@@ -53,48 +54,33 @@ def _user_version(path: Path) -> int:
         raw.close()
 
 
-def _set_user_version(path: Path, version: int) -> None:
-    raw = sqlite3.connect(path)
-    if 0 < version < 35:
-        drop_books(raw)
-    raw.execute("DROP TABLE IF EXISTS disclosure")
-    if 0 < version < 30:
-        raw.execute("DROP TABLE season_plan")
-    if 0 < version < 36:
-        without_parens(raw)
-    if 0 < version < 26:
-        raw.executescript(
-            "DROP INDEX covenant_place; ALTER TABLE covenant DROP COLUMN place_id; "
-            "DROP TABLE place; DELETE FROM record WHERE kind = 'place';"
-        )
-    if 0 < version < 23:
-        raw.execute("ALTER TABLE diary DROP COLUMN read_by_all")
-    if 0 < version < 22:
-        raw.execute("DROP TABLE calendar_entry")
-    if 0 < version < 17:
-        raw.execute("ALTER TABLE saga DROP COLUMN undoable_at")
-    # A saga before version 16 has a season column and no Saga date.
-    for table in ("saga", "diary") if 0 < version < 16 else ():
-        for column in ("month", "day", "night"):
-            raw.execute(f"ALTER TABLE {table} DROP COLUMN {column}")
-        raw.execute(
-            f"ALTER TABLE {table} ADD COLUMN season TEXT NOT NULL DEFAULT 'Spring'"
-        )
-    raw.execute(f"PRAGMA user_version = {version}")
-    raw.close()
+def test_an_older_sagas_diary_is_sorted_by_who_may_read_it(tmp_path: Path):
+    def found() -> list[tuple[object, ...]]:
+        raw = sqlite3.connect(path)
+        rows = raw.execute("SELECT * FROM diary_about ORDER BY record_id, entry_id")
+        kept = rows.fetchall()
+        raw.close()
+        return kept
 
-
-def _without_diary_lookups(raw: sqlite3.Connection) -> None:
-    """Take away what version 14 adds, as an older saga lacks it."""
-    raw.executescript(
-        "DROP TRIGGER diary_entry_kept; DROP TRIGGER diary_about_changed; "
-        "DROP TABLE diary_about; DROP TABLE diary_record_id; "
-        "DROP INDEX diary_change_counter;"
-    )
+    path = _saga(tmp_path)
+    with SagaStore.open(path) as saga, saga.write() as tx:
+        today = saga.info().date
+        tx.keep_diary(today, "ana", "Ana's.", {"ch-1", "ch-2"}, as_player=True)
+        tx.keep_diary(today, "ana", "As storyguide.", {"ch-1"})
+        tx.keep_diary(today, "", "Nobody's.", {"ch-1"}, as_player=True)
+        tx.keep_diary(today, "sg", "Everyone's.", {"ch-1"}, read_by_all=True)
+    sorted_as_written = found()
+    assert [row[2] for row in sorted_as_written] == ["ana", None, None, "", "ana"]
+    set_user_version(path, 39)
+    with SagaStore.open(path) as saga:
+        read = [entry.words for entry in saga.diary_of("ch-1", "ana")]
+        for unnamed in (saga.diary_of("ch-1", ""), saga.diary_since(0, "")):
+            assert [entry.words for entry in unnamed] == ["Everyone's."]
+    assert found() == sorted_as_written and read == ["Everyone's.", "Ana's."]
 
 
 def test_a_new_saga_is_at_this_versions_schema(tmp_path: Path):
-    assert _user_version(_saga(tmp_path)) == len(MIGRATIONS) == 39
+    assert _user_version(_saga(tmp_path)) == len(MIGRATIONS) == 40
 
 
 def test_a_saga_from_before_copies_had_ids_gives_each_one_its_own(tmp_path: Path):
@@ -130,10 +116,10 @@ def test_a_saga_from_before_copies_had_ids_gives_each_one_its_own(tmp_path: Path
         *("player", "retired_player"),
     ):
         raw.execute(f"DROP TABLE {table}")
-    _without_diary_lookups(raw)
+    without_diary_lookups(raw)
     raw.commit()
     raw.close()
-    _set_user_version(path, 5)
+    set_user_version(path, 5)
 
     with SagaStore.open(path) as saga:
         stored = saga.get(Character, "ch-1")
@@ -174,10 +160,10 @@ def test_a_spell_from_before_the_focus_was_kept_opens_as_outside_it(tmp_path: Pa
     raw.execute(
         "UPDATE character SET body = ? WHERE id = 'ch-1'", (json.dumps(fields),)
     )
-    _without_diary_lookups(raw)
+    without_diary_lookups(raw)
     raw.commit()
     raw.close()
-    _set_user_version(path, 12)
+    set_user_version(path, 12)
 
     ticked = replace(old, spells=(replace(pilum, within_focus=True),))
     with SagaStore.open(path) as saga:
@@ -200,7 +186,7 @@ def _with_fields(path: Path, version: int, **fields: object) -> None:
         )
     raw.commit()
     raw.close()
-    _set_user_version(path, version)
+    set_user_version(path, version)
 
 
 def test_what_an_older_saga_holds_twice_in_another_case_becomes_one(tmp_path: Path):
@@ -356,7 +342,7 @@ def test_an_older_saga_with_a_copy_id_it_cant_have_is_refused_untouched(
     raw.commit()
     (body,) = raw.execute("SELECT body FROM character").fetchone()
     raw.close()
-    _set_user_version(path, 5)
+    set_user_version(path, 5)
 
     with pytest.raises(InvalidRecord, match="copy id"):
         SagaStore.open(path)
@@ -369,7 +355,7 @@ def test_an_older_saga_with_a_copy_id_it_cant_have_is_refused_untouched(
 
 def test_a_saga_from_a_newer_armarius_is_refused_untouched(tmp_path: Path):
     path = _saga(tmp_path)
-    _set_user_version(path, len(MIGRATIONS) + 1)
+    set_user_version(path, len(MIGRATIONS) + 1)
     before = path.read_bytes()
 
     with pytest.raises(NewerSaga, match="newer Armarius"):
@@ -391,7 +377,7 @@ def test_a_file_that_isnt_a_saga_is_refused(tmp_path: Path, content: bytes):
 
 def test_a_saga_with_a_negative_version_is_refused_untouched(tmp_path: Path):
     path = _saga(tmp_path)
-    _set_user_version(path, -1)
+    set_user_version(path, -1)
     before = path.read_bytes()
 
     with pytest.raises(NotASaga):
@@ -402,7 +388,7 @@ def test_a_saga_with_a_negative_version_is_refused_untouched(tmp_path: Path):
 
 def test_a_reader_refuses_what_the_writer_refuses(tmp_path: Path):
     path = _saga(tmp_path)
-    _set_user_version(path, len(MIGRATIONS) + 1)
+    set_user_version(path, len(MIGRATIONS) + 1)
     other = tmp_path / "Notes.armarius"
     other.write_bytes(b"not a database at all, just words")
 
@@ -416,7 +402,7 @@ def test_a_reader_waits_for_an_older_saga_to_be_brought_up_to_date(
     tmp_path: Path,
 ):
     path = _saga(tmp_path)
-    _set_user_version(path, len(MIGRATIONS) - 1)
+    set_user_version(path, len(MIGRATIONS) - 1)
 
     with pytest.raises(StoreError, match="brought up to date"):
         SagaReader.open(path)
@@ -688,7 +674,7 @@ def test_a_v9_saga_gains_storyguide_change_table_without_altering_data(
     assert _user_version(path) == 9
 
     with SagaStore.open(path) as saga:
-        assert _user_version(path) == len(MIGRATIONS) == 39
+        assert _user_version(path) == len(MIGRATIONS) == 40
         assert saga.change_counter == 3
         covenant = saga.get(Covenant, "cov-1").record
         assert replace(covenant, place_id=None) == Covenant(id="cov-1", name="Durenmar")
@@ -741,7 +727,7 @@ def test_a_v10_saga_gains_stained_glass_medallion_style_without_altering_data(
     assert _user_version(path) == 10
 
     with SagaStore.open(path) as saga:
-        assert _user_version(path) == len(MIGRATIONS) == 39
+        assert _user_version(path) == len(MIGRATIONS) == 40
         assert saga.change_counter == 4
         assert saga.info().medallions == "stained_glass"
         covenant = saga.get(Covenant, "cov-1").record
@@ -788,7 +774,7 @@ def test_a_v11_saga_gains_default_who_rolls_without_altering_data(
     assert _user_version(path) == 11
 
     with SagaStore.open(path) as saga:
-        assert _user_version(path) == len(MIGRATIONS) == 39
+        assert _user_version(path) == len(MIGRATIONS) == 40
         assert saga.change_counter == 5
         assert saga.info().medallions == "wax_seal"
         assert (saga.info().who_rolls, saga.info().aura_changes) == ("app", ())
@@ -897,7 +883,7 @@ def test_a_v16_sagas_last_season_can_still_be_undone(tmp_path: Path):
     with writer_on(path) as single:
         asked = AdvanceSeason(actor=Desk(), read=read)
         assert isinstance(single.submit(asked).result(10), Applied)
-    _set_user_version(path, 16)
+    set_user_version(path, 16)
 
     with writer_on(path) as single:
         assert isinstance(single.submit(UndoAdvance(actor=Desk())).result(10), Applied)

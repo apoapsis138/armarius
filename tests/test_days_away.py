@@ -12,7 +12,14 @@ from pathlib import Path
 from typing import Any
 
 import pytest
-from conftest import INFO, MAY_CAST, assert_refused_unchanged, new_saga, writer_on
+from conftest import (
+    INFO,
+    MAY_CAST,
+    assert_refused_unchanged,
+    diary_read,
+    new_saga,
+    writer_on,
+)
 from season_kit import SPRING, STUDY, advance, planning, plans
 
 from armarius.calendarium import SeasonYear
@@ -117,7 +124,7 @@ def test_the_diary_tells_each_storyguide_of_their_own_and_no_player_of_any(
     with SagaReader.open(path) as saga:
 
         def told(viewer: Viewer) -> set[str]:
-            return {each.words for each in seat_view(saga, viewer).diary}
+            return {each.words for each in diary_read(saga, viewer)}
 
         assert told(Viewer("other", "storyguide")) >= {marcus, tremere}
         for viewer in (Viewer("sg", "storyguide"), DESKTOP):
@@ -235,7 +242,7 @@ def test_a_grog_away_with_nothing_to_do_has_a_diary_entry_of_their_own(
     assert plans(path, first) == []
     with SagaReader.open(path) as saga:
         theirs, hosts = (
-            {each.words for each in seat_view(saga, viewer).diary}
+            {each.words for each in diary_read(saga, viewer)}
             for viewer in (Viewer("other", "storyguide"), DESKTOP)
         )
     idled = "Tremere had no plan for Spring 1220, and did nothing."

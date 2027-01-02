@@ -29,6 +29,7 @@ from ..port import (
     Typed,
     XpRows,
 )
+from ..port.diary import DiaryAsk, DiaryPage
 from ..port.identity import SetScoreForm
 from ..port.pages import Page, PageAsk
 from ..port.table_asks import AddRow, ReadRows, SaveLabSeasons, SaveRow
@@ -89,6 +90,7 @@ class LostRoll:
 type FormAsk = AskForm | TickEntry | SubmitForm | CloseForm
 type Asking = (
     PageAsk
+    | DiaryAsk
     | OpenForm
     | SetScoreForm
     | FormAsk
@@ -164,6 +166,7 @@ class TurnedDown:
 
 type Answering = (
     Page
+    | DiaryPage
     | OpenedForm
     | Asked
     | Nothing
