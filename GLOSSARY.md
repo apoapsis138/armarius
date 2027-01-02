@@ -1661,6 +1661,13 @@ Whoever tends a character's diseases and poisonings, adding their Medicine to
 each Recovery roll. (DE pp. 405-406)
 _Avoid_: Doctor, healer
 
+**Goal**:
+Something a character is working toward, in their player's words, which may
+name an Art or Ability with the score to reach, and a year to do it by. It is
+read by the character's player and storyguide, and by the troupe once it is
+shared. It gives no experience, and is **met** once the score is reached.
+_Avoid_: Ambition, objective, target
+
 ### Books
 
 **Summa**:

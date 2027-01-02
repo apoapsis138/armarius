@@ -202,7 +202,7 @@ def test_the_vis_that_goes_with_a_character_is_said(
         request = form.request(saga, DESKTOP, load_definitive_edition())
     assert request is not None
     says = request.asked({}).says
-    assert f"notes and portrait.\n{said}\n" in says and "Infernal" not in says
+    assert f"notes, Goals and portrait.\n{said}\n" in says and "Infernal" not in says
 
 
 #: Every stored link to a record or a character, and what `Delete` does about it.
@@ -255,6 +255,7 @@ SAID = {
     "spells": "spells",
     "Secrets": "secrets",
     "notes": "private_notes",
+    "Goals": "goals",
     "portrait": "portrait",
 }
 

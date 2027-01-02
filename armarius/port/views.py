@@ -96,6 +96,7 @@ from .description import (
 )
 from .entry_choices import given_by_copy
 from .forms import Act, actor_for
+from .goals import with_goal_acts
 from .health import HEALTH, header_labels, health_added
 from .houses import sigil_holder, with_sigil
 from .identity import header_acts, score_edits
@@ -786,6 +787,7 @@ _ADDED: Final[Mapping[str, Callable[[Subject, SectionView], SectionView]]] = {
     "personality_traits": with_trait_acts,
     "reputations": with_reputation_acts,
     "tradition_line": with_choose_act,
+    "goals": with_goal_acts,
     "tradition": as_chapter,
     "notes": with_notes_act,
     "biographical_detail": with_biography_act,

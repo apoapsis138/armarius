@@ -12,6 +12,7 @@ from ..records import (
     UNNAMED,
     Character,
     Chosen,
+    Goal,
     Grant,
     Kept,
     Reputation,
@@ -58,7 +59,7 @@ def bulleted(lines: Sequence[str], most: int = MOST_LINES) -> str:
 def _record_ids(record: Kept, under: str = "") -> Iterator[tuple[str, Kept, str, str]]:
     """Each id that `FIELD_ROLES` says `record` or anything on it holds: the
     field of the outermost record it is under, the record and field that hold
-    it, and the id."""
+    it, and the id. What a Goal is for is left out, since they needn't have it."""
     for name, role in FIELD_ROLES[type(record)].items():
         if role == "plain":
             continue
@@ -67,6 +68,8 @@ def _record_ids(record: Kept, under: str = "") -> Iterator[tuple[str, Kept, str,
             cast("tuple[object, ...]", value) if isinstance(value, tuple) else (value,)
         )
         for each in held:
+            if isinstance(each, Goal):
+                continue
             if role == "nested" and isinstance(each, Kept):
                 yield from _record_ids(each, under or name)
             elif role == "entry_id" and isinstance(each, str) and each:
