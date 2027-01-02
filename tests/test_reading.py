@@ -16,7 +16,12 @@ from lesson_kit import ANA, AWARENESS, BEN, HALL, HOME, SG, XP, person, scores
 from season_kit import SPRING, advance, planning, plans
 
 from armarius.calendarium import SeasonYear
-from armarius.catalog import load_definitive_edition
+from armarius.catalog import (
+    Modifier,
+    Studying,
+    VirtueOrFlaw,
+    load_definitive_edition,
+)
 from armarius.commands import (
     Applied,
     DeleteBook,
@@ -50,6 +55,7 @@ from armarius.rules import (
     NO_AURA,
     Reading,
     RuleContext,
+    reader_breakdown,
     season_gains,
     season_hindrance,
 )
@@ -201,12 +207,24 @@ def test_a_supernatural_ability_needs_a_score_before_a_book_teaches_it(path: Pat
 
 
 @pytest.mark.parametrize(
-    ("has", "author", "score", "xp"),
+    ("has", "author", "score", "xp", "lines"),
     [
-        ((), (), 0, 7),
-        ((), (), 2, 7),
-        (held("vf_book_learner"), (), 0, 10),
-        ((), held("vf_incomprehensible"), 0, 3),
+        ((), (), 0, 7, {"Book's Quality": 7}),
+        ((), (), 2, 7, {"Book's Quality": 7}),
+        (
+            held("vf_book_learner"),
+            (),
+            0,
+            10,
+            {"Book's Quality": 7, "Book Learner": 3},
+        ),
+        (
+            (),
+            held("vf_incomprehensible"),
+            0,
+            3,
+            {"Book's Quality": 7, "Incomprehensible": -4},
+        ),
     ],
 )
 def test_what_a_season_with_a_book_gives(
@@ -215,18 +233,62 @@ def test_what_a_season_with_a_book_gives(
     author: tuple[TakenEntry, ...],
     score: int,
     xp: int,
+    lines: dict[str, int],
 ):
-    """Book Learner is on DE p. 72, Incomprehensible on DE p. 134."""
+    """Book Learner is on DE p. 72, Incomprehensible on DE p. 134. What its
+    author has is named only to who may read them."""
     wrote = reader(path, replace(HERMIT, virtues_and_flaws=author))
     who = replace(MARCUS, virtues_and_flaws=has, abilities=knowing(awareness=score))
     context = reader(path, who, author=wrote)
     assert season_gains(context, reads()) == (PlanGain(subject=AWARENESS, xp=xp),)
+    for known, called in ((wrote, "Incomprehensible"), (None, "Hard to learn from")):
+        made = reader_breakdown(context, reads(), known)
+        assert made and made.total == xp
+        told = {each.label: each.amount for each in made.lines}
+        named = {"Incomprehensible": called}
+        assert told == {named.get(each, each): n for each, n in lines.items()}
+
+
+def test_what_the_reader_shares_with_a_hidden_author_keeps_its_name(path: Path):
+    entry = CATALOG.entries["vf_incomprehensible"]
+    assert isinstance(entry, VirtueOrFlaw)
+    slow = Modifier(
+        total="advancement_total", amount=-1, when=Studying(sources=("reading",))
+    )
+    both = replace(entry, modifiers=(*entry.modifiers, slow))
+    catalog = replace(CATALOG, entries={**CATALOG.entries, both.id: both})
+    flawed = held("vf_incomprehensible")
+    wrote = reader(path, replace(HERMIT, virtues_and_flaws=flawed))
+    who = replace(MARCUS, virtues_and_flaws=flawed)
+    context = reader(path, who, author=replace(wrote, catalog=catalog))
+    made = reader_breakdown(replace(context, catalog=catalog), reads(), None)
+    assert made
+    assert [(each.label, each.amount) for each in made.lines] == [
+        ("Book's Quality", 7),
+        ("Incomprehensible", -1),
+        ("Hard to learn from", -3),
+    ]
 
 
 def test_a_summa_takes_nobody_past_its_level(path: Path):
     awareness = AbilityXp(id="ab_awareness", xp=XP[3] - 2)
     who = replace(MARCUS, abilities=(*LETTERED, awareness))
     assert season_gains(reader(path, who), reads())[0].xp == 2
+    made = reader_breakdown(reader(path, who), reads(), None)
+    assert made and made.total == 2
+    assert (made.lines[-1].label, made.lines[-1].amount) == ("Gain Limit of 3", -5)
+
+    # What something they hold keeps them to is its own, and not the book's.
+    wisdom = PlanSubject(ability_id="ab_enigmatic_wisdom")
+    book = replace(SUMMA, subject=wisdom, level=10)
+    knows = AbilityXp(id="ab_enigmatic_wisdom", xp=XP[4] - 2)
+    stopped = held("vf_gorgiastic")
+    who = replace(who, abilities=(*LETTERED, knows), virtues_and_flaws=stopped)
+    made = reader_breakdown(reader(path, who, book=book), reads(wisdom), None)
+    assert made and made.total == 2
+    last = made.lines[-1]
+    assert (last.label, last.amount) == ("Stopped at 4 by Gorgiastic", -5)
+    assert last.citation and last.citation.page == 83
 
 
 def test_wisdom_from_ignorance_learns_only_from_a_book_they_cant_read(path: Path):

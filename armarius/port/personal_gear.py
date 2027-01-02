@@ -84,6 +84,7 @@ _PLACES_OF: Final[Mapping[Kind, tuple[GearPlace, ...]]] = MappingProxyType(
     }
 )
 GIVE: Final = "Give to…"
+GIFT_RECORDED: Final = "Both sides' Diaries record the gift."
 _WHERE: Final = "Where"
 WEAPON_COLUMNS: Final = (
     "Name",
@@ -724,6 +725,17 @@ def others_known(
     }
 
 
+def to_whom(
+    asking: Asking, others: Mapping[str, Stored[Character]], note: str = ""
+) -> str:
+    """Ask which of the `others` something is given to."""
+    named = {id: each.record.name or UNNAMED for id, each in others.items()}
+    to = asking.pick("to", "To", in_name_order(named), note=note)
+    if not named:
+        asking.wrong("There is nobody to give it to.")
+    return to
+
+
 @dataclass(frozen=True, slots=True, kw_only=True)
 class GiveGearForm:
     """Whom to give a piece of their gear to, of everyone the viewer knows of,
@@ -745,11 +757,7 @@ class GiveGearForm:
 
         def answered(given: Mapping[str, Answer]) -> tuple[Asking, str, int]:
             asking = Asking(found.context, given)
-            named = {id: each.record.name or UNNAMED for id, each in others.items()}
-            note = "Both sides' Diaries record the gift."
-            to = asking.pick("to", "To", in_name_order(named), note=note)
-            if not named:
-                asking.wrong("There is nobody to give it to.")
+            to = to_whom(asking, others, GIFT_RECORDED)
             many = most
             if most > 1:
                 many = asking.number("many", "How many", 1, f"{giver} has {most}.")
