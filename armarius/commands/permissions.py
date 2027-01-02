@@ -9,7 +9,6 @@ host's desktop included.
 from __future__ import annotations
 
 from collections.abc import Callable, Mapping
-from dataclasses import replace
 from typing import Never, cast
 
 from ..records import Book, CalendarEntry, Character, Covenant, Place, Record
@@ -255,13 +254,14 @@ def _may_edit_background(
 def _may_plan_season(viewer: Viewer, asked: PlanSeason, saga: SagaReads) -> bool:
     """Whoever runs or plays the character, but their storyguide alone says that
     they are away or need not work. A teacher planned along with them is asked
-    about as anyone is."""
+    about as anyone is, in the same way."""
     if asked.ruling is not None and not _runs_the_character(viewer, asked, saga):
         return False
-    if asked.teaches is not None and asked.teacher_id is not None:
-        theirs = replace(asked, character_id=asked.teacher_id)
-        if not _may_act_for(viewer, theirs, saga):
-            return False
+    plans_both = asked.teaches is not None and asked.teacher_id is not None
+    if asked.teacher_ruling is not None and not plans_both:
+        return False
+    if plans_both and not _may_plan_season(viewer, asked.teachers_half(), saga):
+        return False
     return _may_act_for(viewer, asked, saga)
 
 

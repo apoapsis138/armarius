@@ -6,6 +6,7 @@ its reader may not know.
 
 from __future__ import annotations
 
+from collections.abc import Iterable, Mapping
 from dataclasses import replace
 
 from ..calendarium import SeasonYear
@@ -20,6 +21,9 @@ from ..rules import (
     within_year,
 )
 from ..store import SagaReads
+
+#: Each student with the plan that makes them one.
+type Students = tuple[tuple[SeasonPlan, InLesson], ...]
 
 
 def in_their_year(
@@ -79,14 +83,19 @@ def students_of(saga: SagaReads, given: SeasonPlan) -> list[SeasonPlan]:
     found = saga.season_plans(
         teacher_id=given.character_id, in_season=(given.year, given.season)
     )
-    return [
-        each.record
-        for each in found
-        if not each.record.applied
-        and each.record.activity
-        and lesson.is_lesson_of(each.record.activity)
-        and each.record.place_id == given.place_id
-    ]
+    return [each.record for each in found if given.is_joined_by(each.record)]
+
+
+def students_by_teacher(
+    saga: SagaReads, context: RuleContext
+) -> Mapping[str, Students]:
+    """Everyone who is to be taught in any season to come, by who teaches them."""
+    found: dict[str, Students] = {}
+    for plan in (stored.record for stored in saga.season_plans()):
+        if plan.teacher_id and plan.activity and not plan.applied:
+            student = (plan, _in_lesson(saga, context, plan))
+            found[plan.teacher_id] = (*found.get(plan.teacher_id, ()), student)
+    return found
 
 
 def lesson_of(
@@ -94,21 +103,35 @@ def lesson_of(
 ) -> Lesson | None:
     """What is `given`, with everyone in it but the character of `context`.
     None if it gives none."""
-    lesson = given.activity
-    if lesson is None:
-        return None
-    left_out = (given.character_id, context.character.id)
-    students = (
-        _in_lesson(saga, context, each)
-        for each in students_of(saga, given)
-        if each.character_id not in left_out
+    students = ((x, _in_lesson(saga, context, x)) for x in students_of(saga, given))
+    return lesson_among(
+        given, _in_lesson(saga, context, given), students, context.character.id
     )
+
+
+def lesson_among(
+    given: SeasonPlan,
+    teacher: InLesson,
+    students: Iterable[tuple[SeasonPlan, InLesson]],
+    character_id: str,
+) -> Lesson | None:
+    """As `lesson_of`, for the character with that id, of a `given` that may not be
+    saved and whichever of its teacher's `students` are in it."""
+    if given.activity is None:
+        return None
+    left_out = (given.character_id, character_id)
     return Lesson(
         season=SeasonYear(given.season, given.year),
-        teacher=_in_lesson(saga, context, given),
-        activity=lesson,
+        teacher=teacher,
+        activity=given.activity,
         parma_covers_students=given.parma_covers_students,
-        students=tuple(each for each in students if has_days(each.context.character)),
+        students=tuple(
+            who
+            for plan, who in students
+            if given.is_joined_by(plan)
+            and plan.character_id not in left_out
+            and has_days(who.context.character)
+        ),
     )
 
 

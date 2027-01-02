@@ -1813,6 +1813,8 @@
 {"screen": "dialog/trait-roll", "part": "Resisting mental influence and the familiar's rescue", "kind": "dialog-part", "moment": 6},
 {"screen": "dialog/vf-change", "part": "Temporary Virtue or Flaw: Ends in season and year, and A temporary one ends", "kind": "dialog-part", "moment": 3},
 {"screen": "dialog/verditius-hubris", "part": "Mystery Cults' list of what raises Hubris", "kind": "dialog-part", "left": "supplement only, waits for Houses of Hermes: Mystery Cults"},
+{"screen": "dialog/plan-season", "part": "Lessons you can join", "kind": "dialog-part", "on_screen": true, "test": "tests/test_gui_lessons.py::test_a_lesson_or_a_teacher_is_picked_from_its_row"},
+{"screen": "dialog/plan-season", "part": "Could teach you", "kind": "dialog-part", "on_screen": true, "test": "tests/test_gui_lessons.py::test_a_lesson_or_a_teacher_is_picked_from_its_row"},
 {"screen": "dialog/plan-season", "part": "Gloss it (+1 Quality)", "kind": "dialog-part", "left": "supplement only, waits for Covenants"},
 {"screen": "dialog/plan-season", "part": "Correspondence on", "kind": "dialog-part", "left": "supplement only, waits for Covenants"},
 {"screen": "dialog/plan-season", "part": "The camp's disease", "kind": "dialog-part", "left": "supplement only, waits for Lords of Men"},

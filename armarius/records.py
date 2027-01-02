@@ -1264,6 +1264,19 @@ class SeasonPlan(Record):
     known: bool = False
     storyguide_id: str = ""
 
+    def is_joined_by(self, student: SeasonPlan) -> bool:
+        """Whether whoever has the plan `student` is to be in the lesson that
+        this one, saved or not, gives."""
+        return bool(
+            not student.applied
+            and student.teacher_id == self.character_id
+            and self.activity
+            and student.activity
+            and self.activity.is_lesson_of(student.activity)
+            and (student.year, student.season) == (self.year, self.season)
+            and student.place_id == self.place_id
+        )
+
     def __post_init__(self) -> None:
         _check_up_to(self.year, "A plan's year", FIRST_YEAR - 1, LAST_YEAR)
         if self.goal is not None:

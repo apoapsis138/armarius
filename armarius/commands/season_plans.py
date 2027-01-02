@@ -42,7 +42,8 @@ from ..rules import (
     time_lost,
     too_little_work,
 )
-from ..seats import seen
+from ..seats import Viewer, seen
+from ..store import SagaReads
 from .character_command import CharacterCommand, read_character
 from .command import Change, Command, RecordsRead, Refusal
 from .disclosing import reveal, revealed_by_lesson
@@ -140,6 +141,8 @@ class PlanSeason(Command):
     #: The lesson their teacher, who has nothing planned, is to give in the same
     #: seasons, for an asker who plans for both. `place_id` is then where.
     teaches: Activity | None = None
+    #: What their storyguide says of the teacher's seasons then.
+    teacher_ruling: SeasonRuling | None = None
     #: What they read. None keeps whatever they read already, which the asker may
     #: not be shown.
     book_id: str | None = None
@@ -202,31 +205,42 @@ class PlanSeason(Command):
         *,
         knows_source: bool = True,
     ) -> Refusal | None:
-        """Why it would be refused for the character in `context`, whose plans
-        are `plans`, apart from what a Place or who asks could add; None if
-        nothing would stop it. A lesson or a book is judged as the one in what
-        `around` gives for a plan, or in `context`; `knows_source` says whether
-        the asker can read it."""
+        """Why `would_plan` refuses it; None if nothing would stop it."""
+        try:
+            self.would_plan(context, plans, around, knows_source=knows_source)
+        except Refusal as refusal:
+            return refusal
+        return None
+
+    def would_plan(
+        self,
+        context: RuleContext,
+        plans: Iterable[SeasonPlan],
+        around: Callable[[SeasonPlan], RuleContext] | None = None,
+        *,
+        knows_source: bool = True,
+    ) -> list[SeasonPlan]:
+        """Every plan it would save for the character in `context`, whose plans
+        are `plans`; none if it drops them. A lesson or a book is judged as the one
+        in what `around` gives for a plan, or in `context`; `knows_source` says
+        whether the asker can read it. Refusal for all but what a Place or who asks
+        could add."""
 
         def placed(new: SeasonPlan, _: SeasonPlan | None) -> _Placed:
             there = around(new) if around else context
             return _Placed(new, there, knows_source)
 
         by_season = {when(each): each for each in plans}
-        try:
-            self._refuse_odd_lesson()
-            changing = self._open(context, by_season)
-            if self.activity is not None:
-                made = self._made(context.character, self.activity, self.place_id)
-                olds = changing or [made]
-                first = [
-                    self._checked(placed, self._changed(each, self.place_id), each)
-                    for each in olds
-                ]
-                self._whole(first, changing, by_season, placed)
-        except Refusal as refusal:
-            return refusal
-        return None
+        self._refuse_odd_lesson()
+        changing = self._open(context, by_season)
+        if self.activity is None:
+            return []
+        made = self._made(context.character, self.activity, self.place_id)
+        first = [
+            self._checked(placed, self._changed(each, self.place_id), each)
+            for each in changing or [made]
+        ]
+        return self._whole(first, changing, by_season, placed)
 
     def _open(
         self, context: RuleContext, plans: dict[SeasonYear, SeasonPlan]
@@ -305,6 +319,8 @@ class PlanSeason(Command):
                 raise Refusal("Only a student in a lesson has a teacher.")
         elif self.place_id is not None and self.teaches is None:
             raise Refusal("A lesson is held where its teacher is.")
+        if self.teacher_ruling is not None and self.teaches is None:
+            raise Refusal("Nothing is planned for a teacher to be ruled on.")
         if self.book_id is not None and not (doing and doing.is_reading):
             raise Refusal("Only a reader has a book.")
         gives = self.teaches or doing
@@ -328,13 +344,19 @@ class PlanSeason(Command):
         for season in _from(self.season, min(self.times, MOST_SEASONS_IN_RUN)):
             if (held := theirs.get(season)) and held.activity:
                 raise Refusal(f"Their teacher already has a plan for {season}.")
+        return self.teachers_half()
+
+    def teachers_half(self) -> PlanSeason:
+        """What of it is the teacher's, for one who plans for both."""
+        assert self.teacher_id is not None
         return replace(
             self,
             character_id=self.teacher_id,
             activity=self.teaches,
             teacher_id=None,
             teaches=None,
-            ruling=None,
+            ruling=self.teacher_ruling,
+            teacher_ruling=None,
         )
 
     def _changed(self, old: SeasonPlan, place_id: str | None) -> SeasonPlan:
@@ -656,13 +678,7 @@ class PlanSeason(Command):
             if stored is None or not isinstance(stored.record, Place):
                 raise Refusal("There is no such Place to spend a season at.")
             return self.place_id
-        if who.covenant_id is None:
-            return None
-        # Its Place would tell them of a covenant they aren't shown.
-        home = seen(change.viewer, change.saga, who.covenant_id)
-        if home is None or not isinstance(home.record, Covenant):
-            return None
-        return home.record.place_id
+        return home_place(change.viewer, change.saga, who)
 
     def _seasons(self, context: RuleContext) -> list[SeasonYear]:
         """The seasons it is for, the first first."""
@@ -694,6 +710,15 @@ class PlanSeason(Command):
         if first == last:
             return str(first)
         return f"{len(seasons)} seasons from {first} to {last}"
+
+
+def home_place(viewer: Viewer, saga: SagaReads, who: Character) -> str | None:
+    """Where a new plan of theirs is if none is said. None for a covenant the
+    asker isn't shown, which its Place would tell them of."""
+    home = seen(viewer, saga, who.covenant_id) if who.covenant_id else None
+    if home is None or not isinstance(home.record, Covenant):
+        return None
+    return home.record.place_id
 
 
 def _plans_of(change: Change, character_id: str) -> dict[SeasonYear, SeasonPlan]:
