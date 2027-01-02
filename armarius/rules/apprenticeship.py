@@ -15,7 +15,7 @@ from ..catalog import DE_BOOK, Citation, Spell
 from ..records import UNNAMED, Activity, Art, Form, PlanGain, TakenEntry, Technique
 from .arts import ARTS
 from .casting import short_arts
-from .context import Lesson, RuleContext
+from .context import FewerLevels, Lesson, RuleContext
 from .counted_xp import art_score
 from .experience import apprenticeship_stage
 from .exposure import exposure, unexposed
@@ -91,6 +91,15 @@ def below_five(lesson: Lesson) -> tuple[Art, ...]:
     return tuple(art for art in ARTS if art_score(teacher, art) < LEAST_TO_OPEN)
 
 
+def deficiencies(context: RuleContext, lesson: Lesson) -> tuple[Art, ...]:
+    """Those of `below_five` whose Deficiency they don't hold yet."""
+    who = context.character
+    held = {context.catalog.label(each) for each in who.virtues_and_flaws}
+    return tuple(
+        art for art in below_five(lesson) if f"Deficient {art.capitalize()}" not in held
+    )
+
+
 def spells_hindrance(context: RuleContext, activity: Activity) -> Hindrance | None:
     """What keeps them from teaching those spells, or from learning them."""
     if activity.is_given:
@@ -128,6 +137,7 @@ class SpellsTaught:
     """How many levels of spells a season teaches, of how many it could."""
 
     by_arts: tuple[ArtsTaught, ...]
+    fewer: FewerLevels | None = None
 
     @property
     def levels(self) -> int:
@@ -135,6 +145,11 @@ class SpellsTaught:
 
     @property
     def most(self) -> int:
+        """`highest`, less what their apprenticeship takes."""
+        return max(self.highest - (self.fewer.levels if self.fewer else 0), 0)
+
+    @property
+    def highest(self) -> int:
         """Their teacher's highest Lab Total among those they teach."""
         return max((each.most or 0 for each in self.by_arts), default=0)
 
@@ -153,7 +168,7 @@ def spells_taught(
                 most = max(most, had.most)
         levels = spell.level + (had.levels if had else 0)
         found[key] = ArtsTaught(short_arts(*key), levels, most, own)
-    return SpellsTaught(tuple(found.values()))
+    return SpellsTaught(tuple(found.values()), context.fewer_levels)
 
 
 def _spells_of(
@@ -206,10 +221,17 @@ def _too_high(
     if taught.levels > taught.most:
         words = (
             f"{taught.levels} levels are more than their teacher's highest Lab Total "
-            f"among these, {taught.most}."
+            f"among these, {taught.highest}{less_of(taught)}."
         )
         return _spells(words, theirs=False)
     return None
+
+
+def less_of(taught: SpellsTaught) -> str:
+    """What is taken from a teacher's highest Lab Total: ", less 2 for Weak
+    Parens"."""
+    fewer = taught.fewer
+    return f", less {fewer.levels} for {fewer.because}" if fewer else ""
 
 
 def _opening(words: str) -> Hindrance:

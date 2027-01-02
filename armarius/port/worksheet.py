@@ -20,7 +20,6 @@ from ..rules import (
     apprenticeship_stage,
     as_created,
     belongs_to_tradition,
-    broken_seasons,
     characteristic_total,
     concept_begun,
     confidence_points,
@@ -36,6 +35,7 @@ from ..rules import (
     points_held,
     shared_apprenticeship,
     virtue_points,
+    with_spent,
     worst,
 )
 from ..seats import Viewer
@@ -294,7 +294,7 @@ def _experience(
     """A step for each budget of experience, the checks about no one of them
     on the last. A magus's `parens` is chosen on their apprenticeship's."""
     context, character = found.context, found.character
-    lived = replace(context, broken_seasons=broken_seasons(spent.spent))
+    lived = with_spent(context, spent.spent, spent.knows)
     checks, steps = checks_of(lived, "experience"), xp_steps(found.viewed)
     shown = [stage.id for step in steps for stage in step.stages]
     stepless = {check.stage for check in checks}.difference(shown)

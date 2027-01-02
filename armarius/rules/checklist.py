@@ -12,7 +12,7 @@ from .creation import (
     check_personality_traits,
     check_reputations,
 )
-from .creation_seasons import check_seasons
+from .creation_seasons import check_opening, check_seasons
 from .experience import (
     check_aging_rolls,
     check_apprenticeship_years,
@@ -39,7 +39,7 @@ CHECKS_BY_PART: Final[Mapping[CreationPart, tuple[CreationCheck, ...]]] = {
     ),
     "virtues": VIRTUE_AND_FLAW_CHECKS,
     "characteristics": (check_characteristics,),
-    "experience": (check_experience, check_seasons),
+    "experience": (check_experience, check_seasons, check_opening),
     "equipment": (check_starting_gear,),
     "finishing": (
         check_aging_rolls,

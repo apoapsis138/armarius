@@ -26,6 +26,7 @@ from ..rules import (
     apprenticeship_stage,
     begins_at,
     count,
+    deficiencies,
     is_by_seasons,
     is_theirs,
     seasons_before,
@@ -54,6 +55,7 @@ from .subject import Subject
 BY_SEASONS: Final = "Season by season"
 COLUMNS: Final = ("Year", "Age", "Activity", "Subject", "Gain")
 _NOTHING: Final = "-"
+_NO_MASTER: Final = "Nothing from the master"
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -84,6 +86,10 @@ class SeasonsRead:
     parens: str = ""
     #: Any of those named that the viewer can't read, and is told no more of.
     hidden: frozenset[str] = frozenset()
+
+    def knows(self, done: SeasonBefore) -> bool:
+        """Whether the viewer may read all it came from."""
+        return _source(self, done.plan)[1]
 
 
 def seasons_read(
@@ -192,10 +198,13 @@ def _listed(
 ) -> SectionView:
     entries: list[Entry] = []
     groups: list[Group] = []
+    lived = any(each.plan and each.plan.applied for each in spent)
+    trains = not lived and stage == apprenticeship_stage(found.context)
     for year, those in groupby(spent, key=lambda each: each.season.year):
         seasons = [*those]
         groups.append(Group(key=str(year), title=str(year)))
-        entries.append(_year(found, seasons, year, year - born))
+        alone = trains and not any(each.is_from_master for each in seasons)
+        entries.append(_year(found, seasons, year, year - born, alone=alone))
         entries += (_season(found, read, each) for each in seasons)
     return SectionView(
         key=f"seasons:{stage.id}",
@@ -212,12 +221,23 @@ def _about(found: Subject, done: SeasonBefore) -> list[str]:
     return about(found.context, done.activity) if done.activity else []
 
 
-def _year(found: Subject, seasons: list[SeasonBefore], year: int, at_age: int) -> Entry:
+def _year(
+    found: Subject,
+    seasons: list[SeasonBefore],
+    year: int,
+    at_age: int,
+    *,
+    alone: bool,
+) -> Entry:
+    """One of an apprentice's that is `alone` has no season from their master, as
+    each should (DE p. 270)."""
     did = Counter(_did(each.activity) for each in seasons if each.activity)
     subjects = dict.fromkeys(name for each in seasons for name in _about(found, each))
     xp = sum(gain.xp for each in seasons for gain in each.gains)
     levels = sum(map(levels_learnt, seasons))
     activities = ", ".join(f"{name} x{times}" for name, times in did.items())
+    if alone and not any(each.plan for each in seasons):
+        activities = _NO_MASTER
     return Entry(
         key=str(year),
         cells=(
@@ -228,6 +248,7 @@ def _year(found: Subject, seasons: list[SeasonBefore], year: int, at_age: int) -
             _gain(xp, levels),
         ),
         is_broken=any(each.problem for each in seasons),
+        is_advised=alone,
         details=Summary(
             title=str(year),
             subtitle=f"Age {at_age}",
@@ -235,6 +256,7 @@ def _year(found: Subject, seasons: list[SeasonBefore], year: int, at_age: int) -
                 Fact(label="Activities", value=activities or _NOTHING),
                 Fact(label="Experience", value=str(xp)),
             ),
+            remarks=(Remark(mark="☞", words=f"{_NO_MASTER}."),) if alone else (),
         ),
     )
 
@@ -252,6 +274,7 @@ def _season(found: Subject, read: SeasonsRead, done: SeasonBefore) -> Entry:
         said = f"{label}: {done.activity.what}"
     xp = sum(each.xp for each in done.gains)
     opens = done.activity and done.activity.name == "opening_the_arts" and not xp
+    lesson = done.context.lesson if opens and knows and not done.problem else None
     gain = "0" if opens and not done.problem else _gain(xp, levels_learnt(done))
     return Entry(
         key=str(at),
@@ -259,6 +282,7 @@ def _season(found: Subject, read: SeasonsRead, done: SeasonBefore) -> Entry:
         cells=(at.season, "", said, ", ".join(_about(found, done)), gain),
         alone=str(at),
         is_broken=bool(done.problem),
+        is_advised=bool(lesson and deficiencies(found.context, lesson)),
         details=_details(found, done, said, done.told(knows_source=knows)),
         acts=_acts(found, done, at),
     )
@@ -305,7 +329,7 @@ def _details(found: Subject, done: SeasonBefore, said: str, problem: str) -> Sum
         subtitle=said,
         facts=tuple(Fact(label=each, value=value) for each, value in facts if value),
         remarks=(Remark(mark="✘", words=problem),) if problem else (),
-        note=note,
+        note=f"{note} {done.fewer}".strip(),
     )
 
 

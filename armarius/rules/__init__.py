@@ -14,7 +14,9 @@ from .apprenticeship import (
     OPENING_CITATION,
     SPELLS_CITATION,
     below_five,
+    deficiencies,
     in_apprenticeship,
+    less_of,
     spells_taught,
 )
 from .arts import art_total
@@ -116,6 +118,7 @@ from .creation_seasons import (
     seasons_begin,
     typed_as_book,
     uncountable_before,
+    with_spent,
 )
 from .decided_rolls import decided_xp, with_decided_xp
 from .dice import (
@@ -764,6 +767,7 @@ __all__ = [
     "declared_circumstances",
     "default_activity",
     "default_group",
+    "deficiencies",
     "details_asked",
     "diary_activity",
     "done_with_reserves",
@@ -866,6 +870,7 @@ __all__ = [
     "language_score",
     "latin_hindrance",
     "learning_limit",
+    "less_of",
     "lesson_quality",
     "limit_reached",
     "load_total",
@@ -1025,6 +1030,7 @@ __all__ = [
     "with_realms",
     "with_reputation",
     "with_season",
+    "with_spent",
     "with_type_gifts",
     "with_vis_used",
     "with_wounds",

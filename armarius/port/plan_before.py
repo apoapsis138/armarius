@@ -361,7 +361,8 @@ def _quality(done: SeasonBefore) -> str:
 def expected(done: SeasonBefore) -> str:
     if done.activity and done.activity.spells:
         return f"Expected gain: {count(levels_learnt(done), 'level')}."
-    return f"Expected gain: {sum(each.xp for each in done.gains)} experience."
+    gain = f"Expected gain: {sum(each.xp for each in done.gains)} experience."
+    return f"{gain} {done.fewer}".rstrip()
 
 
 def levels_learnt(done: SeasonBefore) -> int:

@@ -24,11 +24,11 @@ from ..rules import (
     SeasonBefore,
     ThrownForVis,
     as_history,
-    broken_seasons,
     seasons_before,
     teacher_hindrance,
     uncountable_before,
     with_season,
+    with_spent,
     without_season,
 )
 from ..seats import TABLE, Viewer, can_read, seen
@@ -149,6 +149,7 @@ class KnownSources:
             parma_covers_students=True,
             students=(),
             teacher_busy=parens.busy.get(season, "") if parens else "",
+            by_master=parens is not None,
         )
 
     def _given(
@@ -429,7 +430,7 @@ def with_seasons(saga: SagaReads, context: RuleContext, who: Character) -> RuleC
         return context
     with saga.snapshot():
         spent = replay(saga, context, reader=reader_of(who))
-        return replace(context, broken_seasons=broken_seasons(spent))
+        return with_spent(context, spent)
 
 
 def make_history(change: Change, context: RuleContext) -> None:

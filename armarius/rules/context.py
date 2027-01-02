@@ -197,6 +197,8 @@ class Lesson:
     teacher_busy: str = ""
     #: What was typed of a teacher who is no character of the saga's.
     typed: TypedTeacher | None = None
+    #: Whether they are the master its student is apprenticed to.
+    by_master: bool = False
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -237,6 +239,24 @@ class BrokenSeason:
 
     season: SeasonYear
     words: str
+
+
+@dataclass(frozen=True, slots=True)
+class FewerLevels:
+    """How many fewer levels of spells a season may teach, and what takes them."""
+
+    levels: int
+    because: str
+
+
+@dataclass(frozen=True, slots=True)
+class ArtsOpening:
+    """How an apprenticeship planned season by season opens their Arts."""
+
+    #: Who opens them, for a reader who may read them; None if no season does.
+    master: str | None
+    #: The Arts that leaves them a Deficiency in they don't hold, for that reader.
+    below_five: tuple[Art, ...] = ()
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -291,6 +311,11 @@ class RuleContext:
     broken_seasons: tuple[BrokenSeason, ...] = ()
     #: Whether their master is still to open their Arts, in a season before play.
     arts_unopened: bool = False
+    #: For a check of their creation: how the seasons planned for them open their
+    #: Arts. None if they are no apprentice's.
+    arts_opening: ArtsOpening | None = None
+    #: What their apprenticeship takes from the spells of this season.
+    fewer_levels: FewerLevels | None = None
 
     @property
     def year(self) -> int:

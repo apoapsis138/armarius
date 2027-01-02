@@ -327,7 +327,7 @@ def vis_says(asking: Asking, done: SeasonBefore) -> None:
         gained = sum(each.xp for each in done.gains)
         asking.says += [
             f"Source Quality {quality.total}: {parts[0].lower()}{parts[1:]}.",
-            f"Expected gain: {gained} experience.",
+            f"Expected gain: {gained} experience. {done.fewer}".rstrip(),
         ]
 
 

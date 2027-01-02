@@ -45,11 +45,13 @@ from armarius.port.forms import ActForm, Answer, Ticked
 from armarius.port.plan_before import PlanBeforeForm, SeasonBySeasonForm
 from armarius.port.seasons_page import seasons_view
 from armarius.records import (
+    ARTS,
     AbilityXp,
     Activity,
     ArtXp,
     Aura,
     Character,
+    Chosen,
     Grant,
     Place,
     PlanGain,
@@ -59,7 +61,13 @@ from armarius.records import (
     TypedLabTotal,
     TypedTeacher,
 )
-from armarius.rules import NO_AURA, RuleContext, SeasonBefore, without_gains
+from armarius.rules import (
+    NO_AURA,
+    RuleContext,
+    SeasonBefore,
+    experience_left,
+    without_gains,
+)
 from armarius.seats import Viewer
 from armarius.store import SagaReader
 
@@ -687,3 +695,88 @@ def test_opening_and_spells_are_planned_with_what_they_come_to(
     assert told == ("Opening the Arts: Severinus", "All fifteen Arts", "0")
     his = _step(path, "severinus", BEA, "stage_after_apprenticeship")
     assert _row(his, SPRING).cells[2:] == ("Teaching", "All fifteen Arts", "2")
+
+
+def _with(entry: str) -> tuple[TakenEntry, ...]:
+    return (*MAY_CAST, TakenEntry(id=entry))
+
+
+@pytest.mark.usefixtures("magi")
+def test_a_weak_parens_takes_from_what_each_year_teaches_his_lessons_first(
+    writer: SingleWriter, path: Path
+) -> None:
+    """60 experience and 30 levels over fifteen years (DE p. 152), of which she has
+    had five. A skilled one's are to spend instead (DE p. 108)."""
+    _do(writer, _before(path, OPENING, AUTUMN, teacher_id="severinus"))
+    _do(writer, _before(path, taught(THEORY), SUMMER, teacher_id="severinus"))
+    usual = {
+        at: sum(gain.xp for gain in each.gains)
+        for at, each in _spent(path, "petra").items()
+    }
+    _put(writer, path, "petra", virtues_and_flaws=_with("vf_weak_parens"))
+    fewer = {
+        at: usual[at] - sum(gain.xp for gain in each.gains)
+        for at, each in _spent(path, "petra").items()
+    }
+    assert (fewer[SPRING], fewer[SUMMER]) == (0, 4)
+    assert sum(fewer.values()) == 5 * 4 and min(fewer.values()) == 0
+
+    form = PlanBeforeForm(character_id="petra", season=SUMMER)
+    told = _asked(path, form, ANA_SEES).asked({})
+    assert told.says.endswith("Weak Parens: 4 less experience.")
+
+    learn = _before(path, _spells(PALM, ARC), WINTER, teacher_id="severinus")
+    assert_refused_unchanged(writer, path, learn, match="30, less 2 for Weak Parens")
+    _do(writer, replace(learn, activity=_spells(ARC)))
+    _finish(writer, path, "petra")
+
+    for entry, points, levels in (
+        ("vf_weak_parens", 0, 0),
+        ("vf_skilled_parens", 20, 10),
+    ):
+        who = replace(PETRA, virtues_and_flaws=_with(entry))
+        context = RuleContext(saga=INFO, character=who, aura=NO_AURA, catalog=CATALOG)
+        for stage, left in (
+            ("stage_apprenticeship", points),
+            ("stage_starting_spells", levels),
+        ):
+            budget = context.budget(stage)
+            assert budget and experience_left(context, budget).total == left
+
+
+@pytest.mark.usefixtures("magi")
+def test_an_apprenticeship_says_what_its_master_left_undone(
+    writer: SingleWriter, path: Path
+) -> None:
+    """Their Arts unopened, a year without a season of his, and the Arts he was below
+    5 in (DE p. 270)."""
+    unopened = "No season opens their Arts."
+
+    def step(viewer: Viewer) -> StepView:
+        return _step(path, "petra", viewer, "stage_apprenticeship")
+
+    assert [each.mark for each in step(ANA_SEES).checks if each.words == unopened] == [
+        "\u2718"
+    ]
+    _put(
+        writer, path, "severinus", arts=_arts(**dict.fromkeys(ARTS, 15) | {"herbam": 1})
+    )
+    _do(writer, _before(path, OPENING, teacher_id="severinus"))
+    shown = step(BEA)
+    assert unopened not in repr(shown)
+    low = (
+        "Severinus was below 5 in Herbam when Petra's Arts were opened: "
+        "Deficient Herbam."
+    )
+    assert low in [each.words for each in shown.checks]
+    assert "Herbam" not in repr(step(ANA_SEES))
+    assert shown.seasons and shown.seasons.listed
+    years = {each.key: each for each in shown.seasons.listed.entries if not each.group}
+    assert years["1216"].cells[2] == "Nothing from the master"
+    assert years["1216"].is_advised and not years["1215"].is_advised
+
+    flaw = TakenEntry(
+        id="vf_deficient_form", choices=(Chosen(blank="form", value="herbam"),)
+    )
+    _put(writer, path, "petra", virtues_and_flaws=(*MAY_CAST, flaw))
+    assert low not in repr(step(BEA))

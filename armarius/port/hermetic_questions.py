@@ -33,6 +33,7 @@ from ..rules import (
     in_apprenticeship,
     joined,
     learning_limit,
+    less_of,
     spells_taught,
     teacher_hindrance,
     teaching_exposures,
@@ -274,7 +275,7 @@ def spells_say(asking: Asking, done: SeasonBefore) -> None:
     taught = spells_taught(done.context, lesson, doing)
     asking.says.append(
         f"{taught.levels} of {taught.most} levels ({teacher}'s highest Lab Total "
-        "among these)."
+        f"among these{less_of(taught)})."
     )
     asking.says += (
         f"{each.arts}: {each.levels} of {each.most} from {teacher}; each spell within "

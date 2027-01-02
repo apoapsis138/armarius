@@ -35,6 +35,7 @@ from .xp_table import fit_height
 
 _YEAR, _ACTIVITY, _SUBJECT = 0, 2, 3
 _BROKEN: Final = "✘"
+_ADVISED: Final = "☞"
 
 
 def season_switch(
@@ -156,6 +157,9 @@ class SeasonsTree(QTreeView):
             cells[_YEAR].setForeground(QColor(self._p["text-error"]))
             cells[marked].setText(f"{cells[marked].text()} {_BROKEN}")
             cells[_YEAR].setFont(serif(VALUE, symbols=True))
+        elif entry.is_advised:
+            cells[marked].setText(f"{cells[marked].text()} {_ADVISED}")
+            cells[marked].setFont(serif(VALUE, symbols=True))
         return cells
 
     def _folds(self, opens: bool, index: QModelIndex) -> None:
