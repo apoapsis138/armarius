@@ -123,6 +123,8 @@ class OpenedForm:
     caution: Caution | None = None
     #: The handle of what to ask next if it is left; empty for nothing.
     left: str = ""
+    #: Whether the change may take the host many seconds to make.
+    takes_long: bool = False
 
 
 @dataclass(frozen=True, slots=True)

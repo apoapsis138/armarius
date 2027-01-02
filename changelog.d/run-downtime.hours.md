@@ -1,0 +1,1 @@
+**Run Downtime.** Play season after season until the one you pick, up to 25 years at once. It stops as soon as somebody has no plan, a roll waits for your dice or something needs the storyguide, and says why. One **Undo Advance** takes back the whole run.

@@ -21,7 +21,7 @@ from PySide6.QtGui import (
 )
 from PySide6.QtWidgets import QWidget
 
-from ..calendarium import next_season
+from ..calendarium import next_season, season_before
 from ..records import SEASONS, Season, SeasonYear
 from . import motion, season_weather, sounds
 from .medallions import ROOM, paint
@@ -75,11 +75,6 @@ def seasons_from(first: SeasonYear) -> list[SeasonYear]:
     while len(out) < len(SEASONS):
         out.append(next_season(out[-1]))
     return out
-
-
-def season_before(now: SeasonYear) -> SeasonYear:
-    back, at = divmod(SEASONS.index(now.season) - 1, len(SEASONS))
-    return SeasonYear(SEASONS[at], now.year + back)
 
 
 def wheel_place(index: int, turned: float) -> tuple[float, float]:

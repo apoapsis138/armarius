@@ -374,7 +374,7 @@
 {"screen": "dialog/advance-experiment-results", "help": "advance-experiment-results", "moment": 5},
 {"screen": "dialog/advance-interrupted", "help": "advance-interrupted", "moment": 5},
 {"screen": "dialog/advance-retire-flawed", "help": "advance-retire-flawed", "moment": 5},
-{"screen": "dialog/downtime-run", "help": "downtime-run", "moment": 3},
+{"screen": "dialog/downtime-run", "help": "downtime-run", "on_screen": true, "test": "tests/test_gui_downtime.py::test_a_run_opens_the_last_season_it_played_and_turns_the_dial_once"},
 {"screen": "dialog/pass-days", "help": "pass-days", "left": "replaced by Advance Here and Advance Until on the Calendarium"},
 {"screen": "dialog/set-season", "help": "set-season", "on_screen": true, "test": "tests/test_gui_calendarium.py::test_set_date_takes_a_typed_day_and_works_nothing_out"},
 {"screen": "dialog/world-turns", "help": "world-turns", "moment": 7},

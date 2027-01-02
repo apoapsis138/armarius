@@ -338,6 +338,11 @@ def order_of(season: SeasonYear) -> tuple[int, int]:
     return season.year, SEASONS.index(season.season)
 
 
+def season_before(now: SeasonYear) -> SeasonYear:
+    back, at = divmod(SEASONS.index(now.season) - 1, len(SEASONS))
+    return SeasonYear(SEASONS[at], now.year + back)
+
+
 def first_morning(of: SeasonYear) -> SagaDate:
     """The morning a season begins on. The Winter the calendar opens in begins
     with it. ValueError if the calendar doesn't reach the season."""

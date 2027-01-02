@@ -10,6 +10,9 @@ from __future__ import annotations
 from typing import TYPE_CHECKING
 
 from ..calendarium import SeasonYear
+from ..port.downtime import DowntimeForm
+from ..port.forms import ActForm, DowntimeRun
+from ..port.move_forms import AdvanceSeasonForm
 from ..port.pages import PageAsk
 from ..port.seasons_page import SeasonsView
 from .open_saga import SEASONS
@@ -28,9 +31,11 @@ class SeasonsVisit:
         self._window = window
         #: None for the page above it on the trail.
         self._before: tuple[str | None, str | None, bool] | None = None
+        #: The last run of downtime asked for from here.
+        self.downtime: DowntimeRun | None = None
 
     def forget(self) -> None:
-        self._before = None
+        self._before = self.downtime = None
 
     def asks(self, before: QWidget | None) -> PageAsk:
         """The page at the year `before` has on show, if it is that page to be
@@ -39,7 +44,7 @@ class SeasonsVisit:
         from .seasons_page import SeasonsPage
 
         year = before.year if isinstance(before, SeasonsPage) else None
-        return PageAsk(kind="seasons", year=year)
+        return PageAsk(kind="seasons", year=year, downtime=self.downtime)
 
     def open(self) -> None:
         """Open the page at the last season played."""
@@ -50,7 +55,18 @@ class SeasonsVisit:
         if (codex := codex_of(self._window.current_page())) is not None:
             codex.open_chapter(codex.chapters()[0])
 
-    def show_played(self, season: SeasonYear) -> None:
+    def show_after(self, moved: ActForm) -> None:
+        """Open the page at the last season `moved` played, if it played any."""
+        match moved:
+            case AdvanceSeasonForm():
+                self._show_played(moved.ends)
+            case DowntimeForm():
+                if self.downtime and (last := self.downtime.last_played):
+                    self._show_played(last)
+            case _:
+                pass
+
+    def _show_played(self, season: SeasonYear) -> None:
         """Open the page at the season just played, from which Back returns to
         the page on show before. A move that stopped within the season, or a
         season in which nobody did anything, leaves that page on show."""

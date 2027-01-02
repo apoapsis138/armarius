@@ -3,7 +3,7 @@ Command, applied by the one writer that owns its write connection."""
 
 from .abilities import RollAbility
 from .books import AddBook, DeleteBook, EditBook
-from .bound import BoundRoll, FallsShort, falls_short
+from .bound import BoundRoll, FallsShort, falls_short, may_fall_short
 from .calendar_entries import (
     MOST_COVENANTS_TOLD,
     AddCalendarEntry,
@@ -57,7 +57,16 @@ from .creation import (
     FinishEffect,
     FinishSteps,
 )
-from .dates import Advance, AdvanceSeason, SetDate, UndoAdvance
+from .dates import (
+    Advance,
+    AdvanceSeason,
+    RunDowntime,
+    SetDate,
+    UndoAdvance,
+    enters_dice_for,
+    seasons_between,
+    why_no_run,
+)
 from .deeds import NoteDeed
 from .deleting import Delete, sigils_held, trained_by
 from .disclosing import (
@@ -378,6 +387,7 @@ __all__ = [
     "RollReputation",
     "RollTonightsSleep",
     "Rule",
+    "RunDowntime",
     "SagaCommand",
     "SagaDetails",
     "SagaSettingsState",
@@ -439,6 +449,7 @@ __all__ = [
     "draft_of",
     "draft_rules_changed",
     "entered_roll_probe",
+    "enters_dice_for",
     "falls_short",
     "in_their_lesson",
     "in_their_season",
@@ -449,6 +460,7 @@ __all__ = [
     "lesson_given",
     "lesson_of",
     "made_of",
+    "may_fall_short",
     "opened",
     "place_held",
     "player_called",
@@ -456,6 +468,7 @@ __all__ = [
     "revealed_by_lesson",
     "revealed_by_medic",
     "saga_details_problem",
+    "seasons_between",
     "sigils_held",
     "store_error_refusal",
     "students_by_teacher",
@@ -464,4 +477,5 @@ __all__ = [
     "unexposed_tradition_parts",
     "unexposed_virtue_parts",
     "untaken",
+    "why_no_run",
 ]
