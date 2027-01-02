@@ -181,6 +181,13 @@ def test_a_run_until_done_keeps_its_length_however_it_is_edited(
         assert all(each.work and each.work.until_done for each in held)
         assert held[0].run_id == held[1].run_id
         assert held[0].work and len(held[0].work.exposure) == 2
+    # With the season between them free, the two left are still of the one run.
+    done(writer, planning(path, SG, SPRING, None, "leandro", later=True))
+    done(writer, agreed(form_of(path), **WRITE, **FORM, **{"for": "several"}, times=3))
+    done(writer, planning(path, SG, SUMMER, None, "leandro"))
+    alone = request(path, request(path, edits).command({"which": "once"}))
+    assert choices(alone.asked({}), "for") == ["This season only"]
+    done(writer, agreed(alone))
 
 
 def test_a_tractatus_takes_one_season(path: Path, writer: SingleWriter):
@@ -323,7 +330,8 @@ def test_academic_concentration_asks_whose_subject_it_is(tmp_path: Path):
 
 def test_a_copy_of_a_hidden_book_tells_its_player_nothing(tmp_path: Path):
     scribe = replace(LEANDRO, covenant_id="veiled")
-    path = new_saga(tmp_path, HALL, VEILED, scribe, SECRET)
+    hermit = person("hermit", "Tytalus", storyguide_id="sg")
+    path = new_saga(tmp_path, HALL, VEILED, scribe, hermit, SECRET)
     with writer_on(path) as writer:
         admit(writer)
         copies = BookWork(exposure=(LATIN,), until_done=True)
@@ -351,3 +359,13 @@ def test_a_copy_of_a_hidden_book_tells_its_player_nothing(tmp_path: Path):
         shown = request(path, edits, STORYGUIDE)
         shown = request(path, shown.command({"which": "once"}), STORYGUIDE)
         assert "Hidden (summa, Level 10)" in choices(shown.asked({}), "book")
+        # Theirs no longer, or gone, it is still the one their player isn't told of.
+        _edit(writer, path, SECRET, covenant_id=None, character_id="hermit")
+        for gone in (False, True):
+            if gone:
+                read = _read(path, "secret")
+                done(writer, DeleteBook(actor=SG, read=read, book_id="secret"))
+            form = request(path, request(path, edits).command({"which": "once"}))
+            told = form.asked({})
+            assert told.questions == asked.questions
+            assert told.problem == "The book can't be copied as planned."

@@ -531,8 +531,10 @@ def test_a_copy_goes_on_only_from_what_it_was_copied_from(
     assert books(path, "scribe") == [copy]
 
 
-def test_a_run_goes_on_from_another_of_the_same_book(writer: SingleWriter, path: Path):
-    """It is still of the one run, so nothing of it is left once that is done."""
+def test_nothing_is_left_planned_for_a_book_that_is_finished(
+    writer: SingleWriter, path: Path
+):
+    """Gone on with from another of the same book, or planned a season at a time."""
     idle(writer, path, "scribe", "julia")
     edit_book(writer, path, HERS, title=SUMMA.title, author=SUMMA.author)
     done(writer, copying(path, who="quintus", times=3))
@@ -543,6 +545,13 @@ def test_a_run_goes_on_from_another_of_the_same_book(writer: SingleWriter, path:
     advance(writer, path)
     (copy,) = books(path, "quintus")
     assert copy.points is None and len(plans(path, "quintus")) == 2
+    short = replace(FIRE, level=8)
+    for season in (AUTUMN, SeasonYear("Winter", 1220), SeasonYear("Spring", 1221)):
+        done(writer, writing(path, short, season=season))
+    advance(writer, path)
+    advance(writer, path)
+    assert all(each.points is None for each in books(path, "quintus"))
+    assert [each.applied for each in plans(path, "quintus")] == [True] * 4
 
 
 def test_downtime_finishes_one_book_and_one_undo_takes_it_back(

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import secrets
 from collections import Counter
 from collections.abc import Callable, Iterable
 from dataclasses import dataclass, replace
@@ -326,13 +327,15 @@ def _go_on_with(
     plans = _plans_of(working.saga, spent)
     left = _left_of_run(plans, spent)
     again = _begun_again(plans, spent, left)
+    # One run from here on, so that whichever season finishes it drops the rest.
+    runs = (spent.run_id, *(each.run_id for each in again))
+    run_id = next(filter(None, runs), None) or secrets.token_hex(12)
     for each in [*left, *again]:
         if book.points is None:
             _leave(working, each)
         elif each.work and not each.work.goes_on:
             lasts = each.work.until_done or (each in again and work.until_done)
             going_on = replace(each.work, begins=None, goes_on=True, until_done=lasts)
-            run_id = spent.run_id or each.run_id
             working.put(replace(each, work=going_on, making_id=book.id, run_id=run_id))
     if book.points is None:
         return ""

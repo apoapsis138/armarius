@@ -43,6 +43,7 @@ from ..rules import (
     points_needed,
     seasons_to_finish,
 )
+from ..seats import seen
 from ..store import SagaReads
 from .books import USUAL_LANGUAGE
 from .entry_choices import Asking
@@ -312,7 +313,7 @@ def _copying(saga: SagaReads, planner: Planner, began: Began) -> Asks:
     books = {id: each.book for id, each in shelf.books.items()}
     was = tuple(each for each in began.source_ids if each in books)
     hides = began.keeps and any(
-        each in desk.had and each not in books for each in began.source_ids
+        _is_hidden(saga, planner, each) for each in began.source_ids
     )
     named = _named(books, shelf.named())
     tracts = {id: named[id] for id, each in books.items() if each.kind == "tractatus"}
@@ -358,6 +359,15 @@ def _copying(saga: SagaReads, planner: Planner, began: Began) -> Asks:
         return desk.doing("copying", work, making_id=picked, source_ids=(source.id,))
 
     return asks
+
+
+def _is_hidden(saga: SagaReads, planner: Planner, source_id: str) -> bool:
+    """Whether the asker may not know of that book. One that is gone is no longer
+    there to tell by, so only their storyguide is told that it is."""
+    if seen(planner.viewer, saga, source_id):
+        return False
+    runs = planner.viewer.runs(planner.found.character)
+    return not runs or saga.look_up(source_id) is not None
 
 
 def _asks_how(asking: Asking, *, quickly: bool) -> bool:

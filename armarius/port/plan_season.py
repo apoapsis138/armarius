@@ -230,7 +230,8 @@ class PlanSeasonForm:
             held=held,
             was=was,
             run=changing if len(changing) > 1 else (),
-            fixed=next_season(season) in [when(each) for each in run],
+            fixed=next_season(season) in [when(each) for each in run]
+            or bool(held and held.work and len(run) > 1),
             places=places,
             place=place,
             asks=asks,
@@ -312,7 +313,8 @@ class _Planning:
     was: Activity | None
     #: What it changes of a run; empty unless it changes the rest of one.
     run: tuple[SeasonPlan, ...]
-    #: Whether the next season is planned in the same run.
+    #: Whether the next season is planned in the same run, or for work on a book,
+    #: any later one.
     fixed: bool
     places: Mapping[str, str]
     place: str
