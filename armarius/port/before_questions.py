@@ -29,6 +29,8 @@ from ..rules import (
     as_taken,
     closed,
     could_give,
+    has_days,
+    is_incapacitated,
     teacher_hindrance,
 )
 from ..seats import Viewer, seen
@@ -59,6 +61,10 @@ from .sheet import SectionView
 #: The value of a teacher or a book that the saga has no record of.
 TYPED: Final = "(typed)"
 _NOT_HERE: Final = "Not in this saga: type below"
+_PARMA_NOTE: Final = (
+    "It keeps the character's Gift, if they have it, from taking anything from the "
+    "lesson."
+)
 #: What a typed teacher and a typed book start at.
 _A_TEACHER: Final = TypedTeacher(name="-", score=2, communication=0, teaching=1)
 _A_BOOK: Final = TypedBook(title="-", kind="tractatus", quality=6)
@@ -156,10 +162,14 @@ def _teachers(
     name: ActivityName,
 ) -> dict[str, tuple[str, _Learns]]:
     """Everyone the saga has who could have taught them something, by id, and what.
-    Whoever asks has to know of them too."""
+    Whoever asks has to know of them too. They teach as they are today."""
     found: dict[str, tuple[str, _Learns]] = {}
     for each in sources.people():
-        if seen(viewer, saga, each.id) is None:
+        if (
+            not has_days(each)
+            or is_incapacitated(each)
+            or seen(viewer, saga, each.id) is None
+        ):
             continue
         theirs = RuleContext(
             saga=context.saga, character=each, aura=NO_AURA, catalog=context.catalog
@@ -188,12 +198,20 @@ def _typed_teacher(
         communication = asking.number(
             "communication", "Communication", was.communication or 0
         )
-        teaching = asking.number("teaching", "Teaching", was.teaching or 1)
+        first_teaching = 1 if was.teaching is None else was.teaching
+        teaching = asking.number("teaching", "Teaching", first_teaching)
+    has_parma = asking.yes(
+        "parma", "Teacher has Parma Magica", _PARMA_NOTE, was.has_parma
+    )
     if not who:
         return None
     try:
         return TypedTeacher(
-            name=who, score=score, communication=communication, teaching=teaching
+            name=who,
+            score=score,
+            communication=communication,
+            teaching=teaching,
+            has_parma=has_parma,
         )
     except ValueError as error:
         asking.wrong(str(error))

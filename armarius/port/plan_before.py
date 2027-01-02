@@ -12,12 +12,12 @@ from dataclasses import dataclass, replace
 from ..calendarium import SeasonYear
 from ..catalog import Catalog
 from ..commands import (
+    KnownSources,
     PlanSeasonBefore,
     RecordsRead,
     Refusal,
     SeasonRuling,
     SetSeasonsStartAge,
-    SourcesBefore,
     plans_before,
     sources_for,
     spent_on_stages,
@@ -94,7 +94,7 @@ class PlanBeforeForm:
             began = next((each for each in spent if each.season == self.season), None)
             if began is None:
                 return None
-            # The form asks of the seasons after it too, when it reads no saga.
+            # The seasons after it are worked out again on every answer.
             for each in plans:
                 sources.place(found.context, each)
             held, then = began.plan, began.context
@@ -119,7 +119,7 @@ class PlanBeforeForm:
             found=found,
             plans=plans,
             began=began,
-            sources=sources,
+            sources=sources.known(),
             places=places,
             asks=asks,
         )
@@ -140,7 +140,7 @@ class _Before:
     plans: tuple[SeasonPlan, ...]
     #: The season as it is spent so far.
     began: SeasonBefore
-    sources: SourcesBefore
+    sources: KnownSources
     places: Mapping[str, str]
     asks: Mapping[ActivityName, Asks]
 
@@ -310,18 +310,20 @@ class SeasonBySeasonForm:
             if undone
             else "This can't be undone."
         )
-        name = called(found.seen)
+        name, lines = called(found.seen), ()
+        dropped = len(command.dropped(context, plans))
+        them = "them" if dropped > 1 else "it"
         if self.start_age is not None:
             title, confirm = "Plan season by season?", "Replace"
             lines = _spending_lost(context, name, self.start_age)
+            drops = f"Planning from age {self.start_age} drops {them}."
         else:
             title, confirm = "Drop the planned seasons?", "Drop"
-            them = "them" if len(plans) > 1 else "it"
-            lines = (
-                f"{name} has {count(len(plans), 'season')} planned. Going back to "
-                f"experience by stage drops {them}.",
-            )
-            lines = lines if plans else ()
+            drops = f"Going back to experience by stage drops {them}."
+        if dropped:
+            what = "season" if self.start_age is None else "earlier season"
+            has = f"{name} has {count(dropped, what)} planned."
+            lines = (*lines, f"{has} {drops}")
         if not lines:
             return FormRequest(
                 title=title,

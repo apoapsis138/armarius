@@ -13,7 +13,7 @@ from collections.abc import Iterable, Iterator
 from dataclasses import dataclass, field, replace
 
 from ..calendarium import SeasonYear
-from ..records import Activity, Character, SeasonPlan
+from ..records import Activity, Book, Character, SeasonPlan
 from ..rules import (
     NO_AURA,
     InLesson,
@@ -32,7 +32,7 @@ from ..store import SagaReads
 from .command import Change, Refusal
 from .lessons import lessons_giving
 from .place_auras import church_quality
-from .reading import OpenBook, books_had, opened
+from .reading import OpenBook, books_had, open_book
 
 
 def reader_of(who: Character) -> Viewer:
@@ -46,41 +46,23 @@ def reader_of(who: Character) -> Viewer:
 
 
 @dataclass(slots=True)
-class SourcesBefore:
-    """What the saga has for one character to learn from, each thing read once for
-    all their seasons. Whatever was asked for stays known after the snapshot."""
+class KnownSources:
+    """What one character may learn from that was read already. It reads no saga, so
+    only what was asked of the `SourcesBefore` it is of may be asked of it."""
 
-    saga: SagaReads
     #: The character as creation has them, before any season.
     context: RuleContext
-    #: Who has to know of each of them.
-    reader: Viewer
     _books: dict[str, OpenBook | None] = field(
-        init=False, default_factory=dict[str, OpenBook | None]
+        default_factory=dict[str, OpenBook | None]
     )
     _people: dict[str, Character | None] = field(
-        init=False, default_factory=dict[str, Character | None]
+        default_factory=dict[str, Character | None]
     )
-    _churches: dict[str, int | None] = field(
-        init=False, default_factory=dict[str, int | None]
-    )
-
-    def people(self) -> tuple[Character, ...]:
-        """Everyone who may have taught them."""
-        found = (self._person(each.record.id) for each in self.saga.find(Character))
-        mine = self.context.character.id
-        return tuple(each for each in found if each and each.id != mine)
-
-    def has_book(self, book_id: str) -> bool:
-        return self._book(book_id) is not None
+    _churches: dict[str, int | None] = field(default_factory=dict[str, int | None])
 
     def church(self, place_id: str | None) -> int | None:
         """What a season of Worship there is worth; None if it is nothing."""
-        if place_id is None:
-            return None
-        if place_id not in self._churches:
-            self._churches[place_id] = church_quality(place_id, self.saga, self.reader)
-        return self._churches[place_id]
+        return None if place_id is None else self._churches[place_id]
 
     def place(self, context: RuleContext, plan: SeasonPlan) -> RuleContext:
         doing = plan.activity
@@ -120,9 +102,44 @@ class SourcesBefore:
         )
 
     def _person(self, character_id: str | None) -> Character | None:
-        if character_id is None:
-            return None
-        if character_id not in self._people:
+        return None if character_id is None else self._people[character_id]
+
+    def _book(self, book_id: str | None) -> OpenBook | None:
+        return None if book_id is None else self._books[book_id]
+
+
+@dataclass(slots=True, kw_only=True)
+class SourcesBefore(KnownSources):
+    """What the saga has for one character to learn from, each thing read once for
+    all their seasons. For use within a snapshot."""
+
+    saga: SagaReads
+    #: Who has to know of each of them.
+    reader: Viewer
+    _had: dict[str, Book] | None = field(init=False, default=None)
+
+    def known(self) -> KnownSources:
+        """What was asked for so far, for after the snapshot."""
+        return KnownSources(
+            self.context, {**self._books}, {**self._people}, {**self._churches}
+        )
+
+    def people(self) -> tuple[Character, ...]:
+        """Everyone who may have taught them."""
+        found = (self._person(each.record.id) for each in self.saga.find(Character))
+        mine = self.context.character.id
+        return tuple(each for each in found if each and each.id != mine)
+
+    def has_book(self, book_id: str) -> bool:
+        return self._book(book_id) is not None
+
+    def church(self, place_id: str | None) -> int | None:
+        if place_id is not None and place_id not in self._churches:
+            self._churches[place_id] = church_quality(place_id, self.saga, self.reader)
+        return KnownSources.church(self, place_id)
+
+    def _person(self, character_id: str | None) -> Character | None:
+        if character_id is not None and character_id not in self._people:
             found = seen(self.reader, self.saga, character_id)
             who = found.record if found else None
             self._people[character_id] = (
@@ -130,32 +147,31 @@ class SourcesBefore:
                 if isinstance(who, Character) and who.play_state != "In Creation"
                 else None
             )
-        return self._people[character_id]
+        return KnownSources._person(self, character_id)
 
     def _book(self, book_id: str | None) -> OpenBook | None:
-        if book_id is None:
-            return None
-        if book_id not in self._books:
+        if book_id is not None and book_id not in self._books:
             self._books[book_id] = self._open(book_id)
-        return self._books[book_id]
+        return KnownSources._book(self, book_id)
 
     def _open(self, book_id: str) -> OpenBook | None:
         if seen(self.reader, self.saga, book_id) is None:
             return None
-        had = books_had(self.saga, self.context.character.id)
-        for book in opened(
-            self.saga, self.context, [each for each in had if each.id == book_id]
-        ):
-            return replace(
-                book,
-                author=book.author
-                if book.author and self._person(book.author.character.id)
-                else None,
-                others=tuple(
-                    each for each in book.others if self._person(each.character_id)
-                ),
-            )
-        return None
+        if self._had is None:
+            had = books_had(self.saga, self.context.character.id)
+            self._had = {each.id: each for each in had}
+        if book_id not in self._had:
+            return None
+        # `seasons_before` says what they have read before.
+        book = open_book(self.saga, self.context, self._had[book_id])
+        author = book.author and self._person(book.author.character.id)
+        return replace(
+            book,
+            author=book.author if author else None,
+            others=tuple(
+                each for each in book.others if self._person(each.character_id)
+            ),
+        )
 
 
 def sources_for(
@@ -164,7 +180,9 @@ def sources_for(
     """What the saga has for the character in `context` to learn from, where a
     `reader` stands for `reader_of` them if the context holds only part of who they
     are."""
-    return SourcesBefore(saga, context, reader or reader_of(context.character))
+    return SourcesBefore(
+        context, saga=saga, reader=reader or reader_of(context.character)
+    )
 
 
 def plans_before(saga: SagaReads, character_id: str) -> list[SeasonPlan]:

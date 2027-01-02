@@ -143,10 +143,27 @@ def start_ages(context: RuleContext) -> frozenset[int]:
 
 def is_by_seasons(context: RuleContext, stage: CreationStage) -> bool:
     """Whether the whole of the stage is planned season by season, and so gives no
-    points to spend."""
+    points to spend. One whose years give their points together is, if any of them
+    is planned so, as no year's part of those is known."""
     start = context.character.seasons_start_age
+    if start is None:
+        return False
+    if during := _stage(context, stage.during):
+        return is_by_seasons(context, during)
     begins = begins_at(context, stage)
-    return start is not None and begins is not None and begins >= start
+    if begins is None:
+        # A stage of theirs at an unknown age may be in any of the years planned.
+        return bool(stage.years or stage.follows) and is_theirs(context, stage)
+    return begins >= start or _ends_at(context, stage, begins) > start
+
+
+def _ends_at(context: RuleContext, stage: CreationStage, begins: int) -> int:
+    """The age a stage of so many years ends at; the one it begins at for any
+    other."""
+    shared = shared_apprenticeship(context, stage)
+    if shared and shared.share == "abandoned" and shared.ended is not None:
+        return shared.ended
+    return begins + stage.years
 
 
 def step_at(context: RuleContext, at_age: int) -> CreationStage | None:
@@ -158,9 +175,18 @@ def step_at(context: RuleContext, at_age: int) -> CreationStage | None:
         and is_open_to(context, stage)
         and (begins := begins_at(context, stage)) is not None
         and begins <= at_age
-        and (not stage.years or at_age < begins + stage.years)
+        and (not stage.years or at_age < _ends_at(context, stage, begins))
     ]
     return max(found, key=lambda each: each[:2], default=(0, 0, None))[2]
+
+
+def step_planned(context: RuleContext) -> CreationStage | None:
+    """The stage their seasons start within, if none of theirs begins at that age
+    any more."""
+    start = context.character.seasons_start_age
+    if start is None or start in start_ages(context):
+        return None
+    return step_at(context, start)
 
 
 def interrupting(context: RuleContext, stage: CreationStage) -> CreationStage | None:

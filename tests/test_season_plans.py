@@ -935,6 +935,7 @@ def test_an_older_saga_has_no_plans_and_an_export_carries_those_it_gains(
     with writer_on(path) as writer:
         assert plans(path) == []
         assert character(path).default_plan is None
+        assert character(path).seasons_start_age is None
         chosen = SetDefaultPlan(
             actor=Desk(),
             read=RecordsRead({"marcus": 1}),

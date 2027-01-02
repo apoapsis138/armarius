@@ -10,6 +10,7 @@ from itertools import takewhile
 from typing import Final, get_args
 
 from ..calendarium import SeasonYear, next_season, order_of, season_of
+from ..catalog import CreationStage
 from ..records import (
     LESSONS,
     MOST_SEASONS_IN_RUN,
@@ -33,6 +34,7 @@ from ..rules import (
     WorkShort,
     age,
     count,
+    experience_left,
     is_by_seasons,
     is_odd_teaching,
     refund_xp,
@@ -69,14 +71,26 @@ _NOT_BY_SEASONS = "Their years before play aren't planned season by season."
 
 def spent_on_stages(context: RuleContext, start: int) -> dict[str, int]:
     """What they have spent from each step, by its id, that planning season by season
-    from the age of `start` takes the place of."""
+    from the age of `start` takes the place of. All of a step's is, where the years
+    it has left no longer give as much."""
     then = replace(
         context, character=replace(context.character, seasons_start_age=start)
     )
+
+    def is_replaced(stage: CreationStage) -> bool:
+        return is_by_seasons(then, stage) or (
+            experience_left(context, stage).total
+            >= 0
+            > experience_left(then, stage).total
+        )
+
+    budgets = {each.budget for each in context.character.creation_ledger}
+    stages = {id: stage for id in budgets if (stage := context.budget(id))}
+    replaced = {id for id, stage in stages.items() if is_replaced(stage)}
     spent: dict[str, int] = {}
     for line in context.character.creation_ledger:
-        stage = context.budget(line.budget)
-        if stage is not None and is_by_seasons(then, stage):
+        stage = stages.get(line.budget)
+        if stage is not None and line.budget in replaced:
             amount = 0 if isinstance(line, LabSeasons) else line.amount
             spent[stage.id] = spent.get(stage.id, 0) + amount
     return spent

@@ -17,7 +17,7 @@ from ..calendarium import (
     order_of,
     season_of,
 )
-from ..catalog import DE_BOOK, Citation, CreationStage
+from ..catalog import DE_BOOK, Ability, Citation, CreationStage
 from ..records import (
     FIRST_YEAR,
     MOST_CHARACTERISTIC,
@@ -320,8 +320,8 @@ def is_same_work(one: Book, other: Book) -> bool:
 
 
 def _work_of(book: Book) -> tuple[object, ...]:
-    """What every copy of one work has the same."""
-    return book.kind, book.subject.key, book.title.casefold()
+    """What every copy of one work has the same, typed or not."""
+    return book.kind, book.title.casefold()
 
 
 def typed_as_book(context: RuleContext, subject: PlanSubject, typed: TypedBook) -> Book:
@@ -428,7 +428,13 @@ def _typed_person(
     arts: tuple[ArtXp, ...] = ()
     if subject.art is not None:
         arts = (ArtXp(art=subject.art, xp=xp_for_score(typed.score, ART_STEP)),)
-    elif subject.ability_id is not None:
+    if typed.has_parma:
+        scores |= {
+            AbilityKey(each.id, ""): 1
+            for each in context.catalog.entries.values()
+            if isinstance(each, Ability) and each.protects_from_the_gift
+        }
+    if subject.ability_id is not None:
         scores[AbilityKey(subject.ability_id, subject.detail)] = typed.score
     return Character(
         id="",

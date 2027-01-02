@@ -332,7 +332,7 @@ FIELDS: Table = {
     ),
     VisPawns: _open("lot_id", "pawns"),
     NewBook: _open("title", "kind", "subject", "level", "language", "in_their_subject"),
-    TypedTeacher: _open("name", "score", "communication", "teaching"),
+    TypedTeacher: _open("name", "score", "communication", "teaching", "has_parma"),
     TypedBook: _open("title", "kind", "quality", "level"),
     BookWork: _open("exposure", "begins", "goes_on", "quickly", "until_done"),
     DefaultPlans: _open("magi", "companions", "grogs"),

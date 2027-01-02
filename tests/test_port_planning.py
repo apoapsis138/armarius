@@ -33,6 +33,7 @@ from armarius.catalog import load_definitive_edition
 from armarius.commands import (
     Applied,
     Desk,
+    FinishCreation,
     Put,
     RecordsRead,
     SeasonRuling,
@@ -77,6 +78,7 @@ from armarius.records import (
     PlanSubject,
     SagaDate,
     SeasonPlan,
+    TakenEntry,
 )
 from armarius.seats import DESKTOP, Viewer
 from armarius.store import SagaReader
@@ -616,6 +618,7 @@ ODO = Character(
 )
 ON = SeasonBySeasonForm(character_id="ch", start_age=5)
 OFF = SeasonBySeasonForm(character_id="ch", start_age=None)
+REDCAP = (TakenEntry(id="vf_redcap"),)
 FIRST = PlanBeforeForm(character_id="ch", season=SeasonYear("Spring", 1215))
 #: Training from someone typed in.
 WAT = {
@@ -629,7 +632,9 @@ WAT = {
 
 @pytest.fixture(name="early")
 def early_fixture(tmp_path: Path) -> Path:
-    return new_saga(tmp_path, JOCOSA, SECRET, ODO)
+    # Nobody too badly hurt to act can teach.
+    hurt = replace(ODO, id="hurt", name="Hob", wounds=(wound("Incapacitating"),))
+    return new_saga(tmp_path, JOCOSA, SECRET, ODO, hurt)
 
 
 @pytest.fixture(name="maker")
@@ -720,9 +725,36 @@ def test_the_switch_asks_only_where_something_is_lost(maker: SingleWriter, early
         "Jocosa has 2 seasons planned. Going back to experience by stage drops them."
         "\nThis can't be undone."
     )
-    _agree(maker, early, OFF)
+
+
+def test_a_later_start_drops_the_seasons_planned_before_it(tmp_path: Path):
+    early = new_saga(
+        tmp_path, replace(JOCOSA, virtues_and_flaws=REDCAP, apprenticed_at=7)
+    )
+    later = replace(ON, start_age=7)
+    with writer_on(early) as maker:
+        maker.admit("ana", "player")
+        _agree(maker, early, ON)
+        _agree(maker, early, FIRST, WAT | {"times": 2})
+        assert _hers(early, later).asked({}).says == (
+            "Jocosa has 2 earlier seasons planned. Planning from age 7 drops them."
+            "\nThis can't be undone."
+        )
+        _agree(maker, early, later)
     with SagaReader.open(early) as saga:
         assert not saga.season_plans(character_id="ch")
+
+
+def test_seasons_from_an_age_no_step_begins_at_can_be_switched_off(tmp_path: Path):
+    """As when a Redcap's Virtue is taken away. They count as the step they are in."""
+    early = new_saga(tmp_path, replace(JOCOSA, seasons_start_age=7))
+    with writer_on(early) as maker:
+        maker.admit("ana", "player")
+        hers = _seasons(early)
+        assert hers.is_on and hers.switch.form == OFF
+        assert hers.span == "Age 7 in Spring 1217 to Spring 1220: 12 seasons."
+        _agree(maker, early, OFF)
+        assert not _seasons(early).is_on
 
 
 def test_each_season_is_listed_under_its_year(maker: SingleWriter, early: Path):
@@ -771,6 +803,40 @@ def test_what_isnt_in_the_saga_is_typed(maker: SingleWriter, early: Path):
     taught = _hers(early, FIRST).asked(WAT | {"activity": "taught"})
     assert {"Communication", "Teaching"} <= {*_asks(taught)}
     assert not {"Communication", "Teaching"} & {*_asks(_hers(early, FIRST).asked(WAT))}
+
+
+def test_a_typed_teacher_is_kept_as_they_were_described(tmp_path: Path):
+    """Nobody needs a score in Teaching to teach, or has Parma Magica unasked."""
+    speaks = AbilityXp(id="ab_living_language", detail="English", xp=75)
+    early = new_saga(tmp_path, replace(JOCOSA, abilities=(speaks,)))
+    with writer_on(early) as maker:
+        maker.admit("ana", "player")
+
+        def said_of_them(given: Mapping[str, Answer]) -> list[Answer]:
+            asked = _hers(early, FIRST).asked(given)
+            assert not asked.problem, asked.problem
+            now = {each.key: each.now for each in asked.questions}
+            return [now["teaching"], now["parma"]]
+
+        _agree(maker, early, ON)
+        taught = WAT | {"activity": "taught"}
+        assert said_of_them(taught | {"teaching": 3}) == [3, False]
+        _agree(maker, early, FIRST, taught | {"teaching": 0, "parma": True})
+        assert said_of_them({}) == [0, True]
+
+        # It is called what was typed once the season is over, too.
+        with SagaReader.open(early) as saga:
+            read = {"ch": saga.get(Character, "ch").version} | {
+                each.record.id: each.version
+                for each in saga.season_plans(character_id="ch")
+            }
+        finish = FinishCreation(
+            actor=Seat("ana"), read=RecordsRead(read), character_id="ch"
+        )
+        assert isinstance(maker.submit(finish).result(10), Applied)
+        with SagaReader.open(early) as saga:
+            sheet = character_sheet(saga, ANA, "ch", CATALOG)
+        assert "Old Wat, miller (typed)" in repr(sheet)
 
 
 def test_a_hidden_teacher_is_offered_to_nobody_and_told_to_no_player(

@@ -80,13 +80,22 @@ def opened(
             if (read := _read_by(saga, context, each.record)) is not None
         ]
         return tuple(
-            OpenBook(
-                book=book,
-                author=_author(saga, context, book),
-                others=tuple(_others(saga, who, book)),
+            replace(
+                open_book(saga, context, book),
                 own=tuple(plan for plan, read in theirs if is_same_work(read, book)),
             )
             for book in books
+        )
+
+
+def open_book(saga: SagaReads, context: RuleContext, book: Book) -> OpenBook:
+    """`book` for the character of `context`, with none of their own plans for it."""
+    with saga.snapshot():
+        return OpenBook(
+            book=book,
+            author=_author(saga, context, book),
+            others=tuple(_others(saga, context.character, book)),
+            own=(),
         )
 
 

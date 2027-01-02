@@ -220,7 +220,9 @@ FIELD_ROLES: Final[Mapping[type[Kept | Authored], Mapping[str, FieldRole]]] = (
             records.BookWork: _f(
                 nested="exposure begins", plain="goes_on quickly until_done"
             ),
-            records.TypedTeacher: _f(plain="name score communication teaching"),
+            records.TypedTeacher: _f(
+                plain="name score communication teaching has_parma"
+            ),
             records.TypedBook: _f(plain="title kind quality level"),
             records.SeasonPlan: _f(
                 nested="activity gains work typed_teacher typed_book",

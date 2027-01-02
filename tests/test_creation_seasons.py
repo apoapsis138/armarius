@@ -45,12 +45,18 @@ from armarius.commands import (
     SpendCreationXp,
     SwitchRule,
     replay,
+    spent_on_stages,
 )
 from armarius.records import (
     AbilityXp,
     Activity,
+    ActivityName,
+    Aura,
     Book,
     Character,
+    Covenant,
+    CreationSpend,
+    Place,
     PlanGain,
     PlanSubject,
     Record,
@@ -65,6 +71,7 @@ from armarius.rules import (
     broken_seasons,
     creation_ability_cap,
     experience_left,
+    step_at,
 )
 from armarius.store import SagaReader
 
@@ -193,11 +200,21 @@ def test_a_season_is_refused_where_it_cant_be_planned(
     refused("planned from Spring 1215", TRAINED, season=early, **by_wat)
     refused("end before", TRAINED, season=late, times=2, **by_wat)
     refused("owes 2 seasons of work", TRAINED, times=3, **by_wat)
+    refused("A run is of 1 to 40", TRAINED, times=41, **by_wat)
     refused("Nothing is planned", None)
     gives = Activity(name="training", subjects=(BRAWL,))
     refused("isn't planned for that", gives)
     summa = TypedBook(title="Etymologiae", kind="summa", quality=8, level=3)
     refused("needs a language at 4", READING, typed_book=summa)
+    # Editing the sheet can't move their start, which would leave these planned.
+    who, _, read = _held(path)
+    later = replace(who, seasons_start_age=6)
+    _do(writer, Put(actor=BEA, read=read, record=later, words="Later."))
+    assert _held(path)[0].seasons_start_age == 5
+    _, _, read = _held(path)
+    ancient = replace(who, year_of_birth=1064)
+    _do(writer, Put(actor=BEA, read=read, record=ancient, words="Ancient."))
+    refused("At most 150 years", TRAINED, **by_wat)
 
 
 def test_what_a_season_was_worth_is_their_storyguides_to_say(
@@ -259,23 +276,39 @@ def test_a_teacher_or_book_their_player_cant_read_is_never_told_of(
             language="Latin",
             character_id="secret",
         ),
+        Book(
+            id="shared",
+            title="Liber Communis",
+            kind="tractatus",
+            subject=ARTES,
+            quality=9,
+            language="Latin",
+            covenant_id="order",
+        ),
+        Place(id="crypt", name="The Crypt", auras=(Aura(realm="divine", rating=5),)),
     )
-    path = new_saga(tmp_path, JOCOSA, *hidden)
+    who = replace(JOCOSA, covenant_id="order")
+    path = new_saga(tmp_path, Covenant(id="order", name="Durenmar"), who, *hidden)
     with writer_on(path) as writer:
         writer.admit("ana", "player")
         writer.admit("bea", "storyguide")
         _do(writer, _switch(path))
-        taught, read = (
+        prays = Activity(name="worship", subjects=(ARTES,))
+        taught, read, shared, prayed = (
             _before(path, TRAINED, teacher_id="secret"),
             _before(path, READING, book_id="tome"),
+            _before(path, READING, book_id="shared"),
+            _before(path, prays, place_id="crypt"),
         )
         for asked, absent in (
             (taught, replace(taught, teacher_id="nobody")),
             (read, replace(read, book_id="nobody")),
+            (shared, replace(shared, book_id="nobody")),
+            (prayed, replace(prayed, place_id="nowhere")),
         ):
             real = assert_refused_unchanged(writer, path, asked)
             assert assert_refused_unchanged(writer, path, absent) == real
-            assert "Nameless" not in real.words and "Liber" not in real.words
+            assert not [n for n in ("Nameless", "Liber", "Crypt") if n in real.words]
         for_her = replace(taught, actor=BEA)
         assert_refused_unchanged(writer, path, for_her, match="doesn't know of")
 
@@ -333,6 +366,10 @@ def test_a_typed_book_teaches_once_and_by_its_title(tmp_path: Path) -> None:
         again = SeasonYear("Spring", 1216)
         copy = _before(path, READING, again, book_id="book")
         assert_refused_unchanged(writer, path, copy)
+        other = Activity(name="reading", subjects=(BRAWL,))
+        assert_refused_unchanged(
+            writer, path, _before(path, other, again, typed_book=typed)
+        )
         assert isinstance(_finish(writer, path), Applied)
         told = [each for each in _held(path)[1] if each.typed_book]
         assert [_gained(each) for each in told] == [(PlanGain(subject=ARTES, xp=6),)]
@@ -584,3 +621,103 @@ def test_a_step_planned_by_seasons_gives_no_experience_to_spend() -> None:
 
     assert given_from(None) == (15 * 15, 50, True)
     assert given_from(5) == (0, 50, False)
+
+
+@pytest.mark.parametrize("begun", [None, 3, 20])
+def test_no_year_gives_both_its_seasons_and_its_steps_experience(
+    begun: int | None,
+) -> None:
+    """A Redcap's years with the Redcaps give 300 together (DE p. 148). They are
+    planned season by season if any of them is, or if nobody said when they were."""
+    redcap = replace(
+        JOCOSA,
+        year_of_birth=1180,
+        apprenticed_at=begun,
+        virtues_and_flaws=(TakenEntry(id="vf_redcap"),),
+    )
+    stage = CATALOG.budget("stage_redcap_apprenticeship")
+    assert stage
+    assert experience_left(_context(redcap), stage).total == 300
+    by_seasons = _context(replace(redcap, seasons_start_age=5))
+    assert experience_left(by_seasons, stage).total == 0
+
+
+def test_a_step_that_loses_years_gives_back_what_they_paid_for() -> None:
+    """Later Life goes on after the Redcaps, and those years are seasons by then."""
+    spend = CreationSpend(
+        budget=LATER_LIFE, buys="abilities", target="ab_brawl", amount=300
+    )
+    who = replace(
+        JOCOSA,
+        year_of_birth=1180,
+        apprenticed_at=20,
+        virtues_and_flaws=(TakenEntry(id="vf_redcap"),),
+        creation_ledger=(spend,),
+    )
+    assert spent_on_stages(_context(who), 20) == {LATER_LIFE: 300}
+    kept = replace(who, creation_ledger=(replace(spend, amount=225),))
+    assert not spent_on_stages(_context(kept), 20)
+
+
+def test_an_abandoned_apprentices_later_seasons_are_of_later_life() -> None:
+    who = replace(
+        JOCOSA,
+        year_of_birth=1190,
+        apprenticed_at=10,
+        abandoned_at=15,
+        virtues_and_flaws=(TakenEntry(id="vf_abandoned_apprentice"),),
+    )
+    found = [step_at(_context(who), at_age) for at_age in (9, 14, 15)]
+    assert [each and each.id for each in found] == [
+        LATER_LIFE,
+        "stage_apprenticeship",
+        LATER_LIFE,
+    ]
+
+
+@pytest.mark.parametrize(
+    ("entry", "free"), [("vf_wealthy", 3), ("vf_poor", 1)], ids=["wealthy", "poor"]
+)
+def test_wealth_changes_the_seasons_of_work_they_owe(
+    tmp_path: Path, entry: str, free: int
+) -> None:
+    """One season of work a year for the Wealthy and three for the Poor (DE p. 376)."""
+    who = replace(JOCOSA, virtues_and_flaws=(TakenEntry(id=entry),))
+    path = new_saga(tmp_path, who)
+    with writer_on(path) as writer:
+        writer.admit("ana", "player")
+        _do(writer, _switch(path))
+        over = _before(path, TRAINED, typed_teacher=OLD_WAT, times=free + 1)
+        assert_refused_unchanged(writer, path, over, match="of work")
+        _do(writer, replace(over, times=free))
+
+
+@pytest.mark.parametrize("name", ["taught", "trained"])
+@pytest.mark.parametrize("has_parma", [True, False])
+def test_the_gift_takes_from_a_typed_teacher_without_parma_magica(
+    tmp_path: Path, name: ActivityName, has_parma: bool
+) -> None:
+    """Communication + Teaching + 3, and 6 for a class of one, or a trainer's score +
+    3 (DE p. 378), less 3 for The Gift unless Parma Magica keeps it out (DE p. 146)."""
+    who = replace(
+        JOCOSA,
+        virtues_and_flaws=(TakenEntry(id="vf_the_gift"),),
+        abilities=(ENGLISH,),
+        seasons_start_age=5,
+    )
+    typed = TypedTeacher(name="Hugh", score=6, has_parma=has_parma)
+    if name == "taught":
+        typed = replace(typed, communication=0, teaching=0)
+    plan = SeasonPlan(
+        id="plan",
+        character_id="ch",
+        year=1215,
+        season="Spring",
+        activity=Activity(name=name, subjects=(BRAWL,)),
+        typed_teacher=typed,
+    )
+    path = new_saga(tmp_path, who, plan)
+    with SagaReader.open(path) as saga:
+        (done,) = (each for each in replay(saga, _context(who)) if each.plan)
+    assert not done.problem
+    assert [each.xp for each in done.gains] == [9 if has_parma else 6]

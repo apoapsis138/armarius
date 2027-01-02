@@ -1429,16 +1429,19 @@ class TypedTeacher(Kept):
     #: What one who taught a class had to teach with; None for one who trained.
     communication: int | None = None
     teaching: int | None = None
+    #: Whether their own Parma Magica keeps a student's Gift from them (DE p. 146).
+    has_parma: bool = False
 
     def __post_init__(self) -> None:
         _check_typed_name(self.name, "A teacher's name")
+        _check_flag(self.has_parma, "Whether a teacher has Parma Magica")
         _check_up_to(self.score, "A teacher's score", 1, MOST_BOOK_FIGURE)
         if (self.communication is None) != (self.teaching is None):
             raise ValueError("A teacher has both Communication and Teaching.")
         if self.communication is not None:
             least, most = -MOST_CHARACTERISTIC, MOST_TYPED_COMMUNICATION
             _check_up_to(self.communication, "Communication", least, most)
-            _check_up_to(self.teaching, "Teaching", 1, MOST_BOOK_FIGURE)
+            _check_up_to(self.teaching, "Teaching", 0, MOST_BOOK_FIGURE)
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)

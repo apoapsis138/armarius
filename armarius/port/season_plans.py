@@ -199,6 +199,15 @@ def drawn_plans(viewed: SeenContext, read: PlansRead) -> tuple[PlannedSeason, ..
     )
 
 
+def typed_source(plan: SeasonPlan) -> tuple[str, str]:
+    """The teacher and the book somebody typed for it, each empty if nobody did.
+    Nothing typed is hidden from who reads the plan."""
+    return (
+        f"{plan.typed_teacher.name} (typed)" if plan.typed_teacher else "",
+        f"{plan.typed_book.title} (typed)" if plan.typed_book else "",
+    )
+
+
 def drawn(
     seen_context: SeenContext,
     read: PlansRead,
@@ -208,9 +217,10 @@ def drawn(
     plan, context = stored.record, seen_context.rules
     problem, gains = "They couldn't do it." if plan.missed else "", plan.gains
     season, lost = when(plan), NO_TIME_LOST
-    teacher = read.teachers.get(plan.teacher_id, "")
+    typed_teacher, typed_book = typed_source(plan)
+    teacher = typed_teacher or read.teachers.get(plan.teacher_id, "")
     theirs = seen_context.standing != "anyone"
-    book = read.books.get(plan.book_id, "")
+    book = typed_book or read.books.get(plan.book_id, "")
     if plan.work:
         book = _worked_on(read, plan, plan.work) if theirs else ""
     if not plan.applied and theirs:

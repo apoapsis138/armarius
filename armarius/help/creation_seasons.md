@@ -32,7 +32,7 @@ A teacher can be anyone in the saga whom the character's player knows of. A book
 
 **Not in this saga** lets you type one instead:
 
-- **A teacher** has a name and a score. One who taught them, and didn't train them, has Communication and Teaching as well.
+- **A teacher** has a name and a score. One who taught them, and didn't train them, has Communication and Teaching as well. Tick **Teacher has Parma Magica** for a magus, or anyone else it protects. The character's Gift then takes nothing from the lesson (DE p. 146).
 - **A book** has a title, a kind and a Quality, and a summa has a Level. A tractatus teaches a reader once, and is known again by its title.
 
 Agree with your troupe on who and what the character could have learnt from. The book asks for it (DE p. 55), and Armarius takes any figures you type.

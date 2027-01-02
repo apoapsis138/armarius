@@ -58,6 +58,7 @@ from .creation import (
     FinishSteps,
 )
 from .creation_replay import (
+    KnownSources,
     SourcesBefore,
     plans_before,
     replay,
@@ -395,6 +396,7 @@ __all__ = [
     "HideCalendarEntry",
     "HidePlace",
     "JoinHouse",
+    "KnownSources",
     "LacksPlan",
     "LatestRoll",
     "ModifierDraft",

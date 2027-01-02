@@ -16,14 +16,19 @@ from hypothesis import strategies as st
 
 from armarius.diary_lines import DiarySource
 from armarius.records import (
+    Activity,
     Character,
     Covenant,
+    PlanSubject,
     SagaDate,
     SagaInfo,
     SagaSource,
+    SeasonPlan,
     Secret,
     SourceEntry,
     TakenEntry,
+    TypedBook,
+    TypedTeacher,
 )
 from armarius.store import (
     DiaryEntry,
@@ -118,12 +123,40 @@ def _target(tmp_path: Path) -> Path:
 
 
 def test_an_exported_saga_imports_whole(saga: SagaStore, tmp_path: Path):
+    with saga.write() as tx:
+        founder = saga.get(Character, "ch-1").record
+        tx.put(replace(founder, seasons_start_age=5))
+        brawl = PlanSubject(ability_id="ab_brawl")
+        plan = SeasonPlan(
+            id="plan-1",
+            character_id="ch-1",
+            year=1200,
+            season="Spring",
+            activity=Activity(name="trained", subjects=(brawl,)),
+            typed_teacher=TypedTeacher(name="Old Wat", score=5, has_parma=True),
+        )
+        tx.put(plan)
+        read = Activity(name="reading", subjects=(brawl,))
+        typed = TypedBook(title="De Arte", kind="summa", quality=6, level=4)
+        tx.put(
+            replace(
+                plan,
+                id="plan-2",
+                season="Summer",
+                activity=read,
+                typed_teacher=None,
+                typed_book=typed,
+            )
+        )
     text = export_saga(saga)
 
     with import_saga(text, _target(tmp_path)) as copy:
         assert copy.info() == saga.info()
         assert [s.record for s in copy.find(Character)] == [
             s.record for s in saga.find(Character)
+        ]
+        assert [s.record for s in copy.season_plans(character_id="ch-1")] == [
+            s.record for s in saga.season_plans(character_id="ch-1")
         ]
         assert copy.find(Covenant)[0].record == Covenant(id="cov-1", name="Durenmar")
         assert copy.overflow("ch-1") == [

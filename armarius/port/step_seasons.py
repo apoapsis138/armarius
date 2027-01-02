@@ -20,6 +20,7 @@ from ..commands.creation_replay import reader_of
 from ..records import UNNAMED, Book, Character, Place, SeasonPlan
 from ..rules import (
     SEASON_BY_SEASON_CITATION,
+    RuleContext,
     SeasonBefore,
     activity_label,
     begins_at,
@@ -27,6 +28,7 @@ from ..rules import (
     is_by_seasons,
     is_theirs,
     step_at,
+    step_planned,
     subject_label,
 )
 from ..seats import Viewer, seen
@@ -38,6 +40,7 @@ from .plan_before import (
     SeasonBySeasonForm,
     why_not_by_seasons,
 )
+from .season_plans import typed_source
 from .season_questions import SORTS
 from .sheet import Entry, Fact, Group, Remark, SectionView, Summary
 from .subject import Subject
@@ -100,9 +103,9 @@ def step_seasons(
     """Those of the step of `stage`, where `shown` are the ids of the stages that
     have a step; None if it isn't planned so, nor may be."""
     context = found.context
-    is_on = is_by_seasons(context, stage)
+    is_on = _is_on(context, stage)
     begins = begins_at(context, stage)
-    hers = _of_step(found, read, stage, [*shown])
+    spent = _of_step(found, read, stage, [*shown])
     if not is_on and (
         begins is None
         or context.character.type == "magus"
@@ -122,15 +125,19 @@ def step_seasons(
         cited=context.catalog.cite(SEASON_BY_SEASON_CITATION),
     )
     born = found.character.year_of_birth
-    if not hers or born is None:
+    if not spent or born is None:
         return made
-    first, after = hers[0].season, next_season(hers[-1].season)
+    first, after = spent[0].season, next_season(spent[-1].season)
     span = f"Age {first.year - born} in {first} to {after}: "
     return replace(
         made,
-        span=f"{span}{count(len(hers), 'season')}.",
-        listed=_listed(found, read, stage, hers, born),
+        span=f"{span}{count(len(spent), 'season')}.",
+        listed=_listed(found, read, stage, spent, born),
     )
+
+
+def _is_on(context: RuleContext, stage: CreationStage) -> bool:
+    return is_by_seasons(context, stage) or step_planned(context) == stage
 
 
 def _of_step(
@@ -143,11 +150,7 @@ def _of_step(
         return []
     stages = context.catalog.creation_stages
     other = next(
-        (
-            each.id
-            for each in stages
-            if each.id in shown and is_by_seasons(context, each)
-        ),
+        (each.id for each in stages if each.id in shown and _is_on(context, each)),
         "",
     )
 
@@ -244,13 +247,11 @@ def _season(found: Subject, read: SeasonsRead, done: SeasonBefore) -> Entry:
 
 def _source(read: SeasonsRead, plan: SeasonPlan | None) -> tuple[str, bool]:
     """What they learnt from or worshipped at is called, and whether the viewer
-    may read it. Nothing typed is hidden from who reads the plan."""
+    may read it."""
     if plan is None:
         return "", True
-    if plan.typed_teacher:
-        return f"{plan.typed_teacher.name} (typed)", True
-    if plan.typed_book:
-        return f"{plan.typed_book.title} (typed)", True
+    if typed := "".join(typed_source(plan)):
+        return typed, True
     had = [each for each in (plan.teacher_id, plan.book_id, plan.place_id) if each]
     named = [read.names[each] for each in had if each in read.names]
     return ", ".join(named), len(named) == len(had)
