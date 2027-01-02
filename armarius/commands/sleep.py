@@ -28,6 +28,7 @@ class RollTonightsSleep(StressRoll):
     sleeps soundly tonight. What nights already passed did to them counts
     first."""
 
+    line_kind = "fatigue"
     writes: ClassVar[bool] = True
     is_action: ClassVar[bool] = False
     action: ClassVar[str] = "the roll to sleep was made"

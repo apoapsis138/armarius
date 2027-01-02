@@ -94,6 +94,7 @@ def test_a_desk_command_lands_with_its_diary_entry_and_event(
                 actor="",
                 words="Durenmar was founded.",
                 about=frozenset({cov_id}),
+                kind="change by storyguide",
             )
         ]
 

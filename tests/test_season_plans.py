@@ -17,6 +17,7 @@ from conftest import (
     diary_read,
     drop_books,
     new_saga,
+    without_diary_kinds,
     without_parens,
     writer_on,
 )
@@ -388,11 +389,11 @@ def test_a_season_gives_exposure_and_undoing_it_restores_the_saga(
     )
     marcus = (
         "Marcus spent Spring 1220 in Exposure to Magic Theory and Awareness. "
-        "They gained 2 experience in all: 1 in Magic Theory and 1 in Awareness."
+        "They gained 2 xp: 1 in Magic Theory and 1 in Awareness."
     )
     hugo = (
         "Hugo had no plan for Spring 1220, and spent it in Exposure to Awareness. "
-        "They gained 2 experience in Awareness."
+        "They gained 2 xp: 2 in Awareness."
     )
     moved_on = "The saga moved on to Summer 1220."
     told = diary(path, Viewer("other", "storyguide"))
@@ -926,6 +927,7 @@ def test_an_older_saga_has_no_plans_and_an_export_carries_those_it_gains(
 ):
     path = new_saga(tmp_path, CRYPT, HALL, ORDER, MARCUS, GROG)
     raw = sqlite3.connect(path)
+    without_diary_kinds(raw)
     drop_books(raw)
     without_parens(raw)
     raw.executescript("DROP TABLE season_plan; PRAGMA user_version = 29;")

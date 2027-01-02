@@ -20,6 +20,7 @@ class ConfirmDecidedRoll(Command):
     when something they hold alone decided it. Whoever made the roll can then
     change nothing of it, so it is never counted twice."""
 
+    line_kind = "roll"
     read: RecordsRead
     character_id: str
     roll_id: str

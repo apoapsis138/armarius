@@ -8,6 +8,7 @@ import secrets
 from dataclasses import dataclass, replace
 
 from ..catalog import Catalog, Taint
+from ..diary_lines import DiaryLine
 from ..records import (
     MOST_VIS_LOTS,
     UNNAMED,
@@ -51,6 +52,7 @@ class AddRawVis(Command):
     """Give a character raw vis, as a lot of its own even if they have some like
     it."""
 
+    line_kind = "vis"
     read: RecordsRead
     character_id: str
     art: Art
@@ -75,8 +77,11 @@ class AddRawVis(Command):
         except ValueError as error:
             raise Refusal(str(error)) from error
         change.write.put(after)
-        tainted = f" {_taint_words(new, change.catalog)}" if new.taint else ""
-        return f"{who.name or UNNAMED} gained {vis_words(new)}.{tainted}"
+        what = vis_words(new)
+        if new.taint:
+            tainted = _taint_words(new, change.catalog)
+            change.for_storyguide.append(f"{who.name or UNNAMED}'s {what}: {tainted}")
+        return f"{who.name or UNNAMED} gained {what}."
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -84,6 +89,7 @@ class EditRawVis(Command):
     """Say again what one of a character's lots is. Without a `mark` its Taint
     stays as it is, and the answer doesn't say there is one."""
 
+    line_kind = "vis"
     read: RecordsRead
     character_id: str
     lot_id: str
@@ -92,7 +98,7 @@ class EditRawVis(Command):
     words: str = ""
     mark: TaintMark | None = None
 
-    def apply(self, change: Change) -> str:
+    def apply(self, change: Change) -> str | DiaryLine:
         who = _read_alone(change, self.read, self.character_id)
         old = held_lot(who, self.lot_id)
         mark = self.mark or TaintMark(taint=old.taint, known=old.taint_known)
@@ -111,18 +117,24 @@ class EditRawVis(Command):
         lots = tuple(new if each == old else each for each in who.raw_vis)
         change.write.put(replace(who, raw_vis=lots))
         was, now = vis_words(old), vis_words(new)
-        owner = f"{who.name or UNNAMED}'s {was}"
-        marked = (new.taint, new.taint_known) != (old.taint, old.taint_known)
-        tainted = _taint_words(new, change.catalog)
-        if was != now:
-            return f"{owner} became {now}.{f' {tainted}' if marked else ''}"
-        return f"{owner}: {tainted}" if marked else f"{owner} stayed as it was."
+        owner = who.name or UNNAMED
+        tainted = ""
+        if (new.taint, new.taint_known) != (old.taint, old.taint_known):
+            tainted = f"{owner}'s {now}: {_taint_words(new, change.catalog)}"
+        if was == now:
+            if tainted:
+                return DiaryLine(tainted, "taint")
+            return f"{owner}'s {was} stayed as it was."
+        if tainted:
+            change.for_storyguide.append(tainted)
+        return f"{owner}'s {was} became {now}."
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
 class DeleteRawVis(Command):
     """Take vis off a character, the whole lot at once."""
 
+    line_kind = "vis"
     read: RecordsRead
     character_id: str
     lot_id: str
@@ -141,6 +153,7 @@ class GiveRawVis(Command):
     as a lot of its own, with its Taint and whether the players know of it. Both
     must have been read, so no pawn is given twice."""
 
+    line_kind = "vis"
     read: RecordsRead
     character_id: str
     lot_id: str
@@ -177,6 +190,7 @@ class SetTaintedVisUsed(Command):
     counted. Only for a Taint with a warning, as no other is counted, but a count
     they have already may always be changed."""
 
+    line_kind = "taint"
     read: RecordsRead
     character_id: str
     taint: str

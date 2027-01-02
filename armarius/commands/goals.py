@@ -16,6 +16,7 @@ from .command import Change, Command, RecordsRead, Refusal, refuse_others_read
 class _SayGoal(Command):
     """All that is said of a Goal, each time in full."""
 
+    line_kind = "goal"
     read: RecordsRead
     character_id: str
     words: str
@@ -75,6 +76,7 @@ class EditGoal(_SayGoal):
 class RemoveGoal(Command):
     """Take a Goal off a character. What was planned toward it stays."""
 
+    line_kind = "goal"
     read: RecordsRead
     character_id: str
     goal_id: str

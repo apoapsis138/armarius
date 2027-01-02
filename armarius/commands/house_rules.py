@@ -407,6 +407,7 @@ class SaveTraditionAndJoin(Command):
     default `HR` / `House Rules` source if the saga has none) and join a
     character to it by permanent id in one atomic transaction."""
 
+    line_kind = "saga"
     read: RecordsRead
     character_id: str
     #: Empty for a saga with no source, which then has `House Rules (HR)` made.

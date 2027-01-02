@@ -9,6 +9,7 @@ from typing import ClassVar, Final, Literal
 
 from ..calendarium import in_words
 from ..catalog import Catalog
+from ..diary_lines import DiaryLine
 from ..records import (
     UNNAMED,
     WOUND_LEVELS,
@@ -43,7 +44,7 @@ from ..rules import (
     with_every_roll,
     worst_wound,
 )
-from ..seats import known_by_name, seen
+from ..seats import Viewer, can_name, known_by_name, seen
 from ..store import SagaReads
 from .character_command import CharacterCommand
 from .command import (
@@ -68,6 +69,7 @@ class _WoundRoll(StressRoll):
     """A roll for one of a character's wounds, which changes it in the same
     transaction. What days already passed did to their Fatigue counts first."""
 
+    line_kind = "wound"
     writes: ClassVar[bool] = True
     is_action: ClassVar[bool] = False
     may_kill: ClassVar[bool] = True
@@ -170,6 +172,7 @@ class SetMedics(Command):
     name. A form sends `"keep"` for one
     nobody touched, as the medic may have been shown to them since."""
 
+    line_kind = "wound"
     read: RecordsRead
     character_id: str
     chirurgeon: Medic | Literal["keep"] | None = "keep"
@@ -185,7 +188,7 @@ class SetMedics(Command):
     #: As `SetMagicalAid` has it.
     restart_interval: bool = False
 
-    def apply(self, change: Change) -> str:
+    def apply(self, change: Change) -> DiaryLine:
         refuse_others_read(self.character_id, self.read, _CHANGE)
         character = change.saga.get(Character, self.character_id).record
         if why := _untendable(character):
@@ -200,10 +203,10 @@ class SetMedics(Command):
         )
         aid = character.magical_aid if self.aid == "keep" else self.aid
         aids = aid != character.magical_aid or self.restart_interval
-        told: list[str] = []
+        tends = f"Who tends {_name(after)}'s wounds was changed."
         before = character.chirurgeon, character.physician
-        if (after.chirurgeon, after.physician) != before or not aids:
-            told.append(f"Who tends {_name(after)}'s wounds was changed.")
+        changed = (after.chirurgeon, after.physician) != before
+        aided = ""
         if aids:
             try:
                 after = _aided(
@@ -211,13 +214,19 @@ class SetMedics(Command):
                 )
             except ValueError as error:
                 raise Refusal(str(error)) from error
-            told.append(_aid_said(after, self.restart_interval))
+            aided = _aid_said(after, self.restart_interval)
         change.write.put(after)
         causes: tuple[WoundCause, ...] = ("injury", "disease")
         for cause in causes:
             medic = medic_for(after, cause)
             reveal(change, revealed_by_medic(change.saga, character, medic, cause))
-        return " ".join(told)
+        unknown = _unknown_to_player(change, character, after)
+        if not aided:
+            return DiaryLine(tends, "wound", named=unknown)
+        if unknown:
+            change.for_storyguide.append(tends)
+        words = f"{tends} {aided}" if changed and not unknown else aided
+        return DiaryLine(words, "wound")
 
     def _medic(
         self,
@@ -266,6 +275,7 @@ class SetMedics(Command):
 class SetMagicalAid(CharacterCommand):
     """Say what magic helps a character recover, or that none does."""
 
+    line_kind = "wound"
     saves_unchanged = True
     called = _CHANGE
 
@@ -338,7 +348,7 @@ def recovery_due(saga: SagaReads, last: SagaDate, _catalog: Catalog) -> Due | No
         words = _told(before, after, wound, made.total)
         offered = Offered(made, before, judged_by)
         return Outcome(
-            words,
+            DiaryLine(words, "wound"),
             stops=fell or is_dead(after),
             offered=offered if may_spend_confidence(context, made) else None,
         )
@@ -374,7 +384,7 @@ def recovery_once_date_set(change: Change) -> None:
             continue
         change.write.put(recovery_from(character, now))
         words = f"{_name(character)}'s wounds count again from {in_words(now)}."
-        change.enter(words, ())
+        change.enter(DiaryLine(words, "wound"), ())
 
 
 def _told(before: Character, after: Character, wound: Wound, total: int) -> str:
@@ -410,6 +420,33 @@ def _knows(change: Change, medic: Medic) -> bool:
         return True
     found = seen(change.viewer, change.saga, medic.character_id)
     return found is not None and isinstance(found.record, Character)
+
+
+def _unknown_to_player(
+    change: Change, before: Character, after: Character
+) -> frozenset[str]:
+    """The medics a change was made to, if the patient's player is shown the same
+    after it as before, so that its Diary line isn't for them. None if they are
+    shown any of it, as the line missing would tell them that somebody was there."""
+    player = Viewer(before.owner, "player")
+
+    def shown(medic: Medic | None) -> Medic | None:
+        if medic is None or medic.character_id is None:
+            return medic
+        named = can_name(player, change.saga, medic.character_id)
+        return medic if named else None
+
+    was = before.chirurgeon, before.physician
+    now = after.chirurgeon, after.physician
+    if [shown(each) for each in was] != [shown(each) for each in now]:
+        return frozenset()
+    return frozenset(
+        medic.character_id
+        for pair in zip(was, now, strict=True)
+        if pair[0] != pair[1]
+        for medic in pair
+        if medic is not None and medic.character_id is not None
+    )
 
 
 def _is_hidden(change: Change, medic: Medic) -> bool:

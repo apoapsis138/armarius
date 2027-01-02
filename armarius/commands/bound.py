@@ -9,6 +9,7 @@ from typing import ClassVar
 
 from ..calendarium import last_night, season_of
 from ..catalog import Catalog
+from ..diary_lines import DiaryLine
 from ..records import UNNAMED, Character, Covenant, Place, Record, SagaDate
 from ..rules import (
     NO_AURA,
@@ -124,6 +125,7 @@ class BoundRoll(StressRoll):
     """Make the roll to stay well that waits for someone Bound to (Realm) on
     their season's last night."""
 
+    line_kind = "bound"
     writes: ClassVar[bool] = True
     is_action: ClassVar[bool] = False
     action: ClassVar[str] = "the roll to stay well was made"
@@ -190,7 +192,7 @@ def bound_due(saga: SagaReads, last: SagaDate, catalog: Catalog) -> Due | None:
         working.put(after)
         offered = Offered(made, before, judged_by)
         return Outcome(
-            _told(before, after, made),
+            DiaryLine(_told(before, after, made), "bound"),
             stops=is_incapacitated(after) and not is_incapacitated(before),
             offered=offered if may_spend_confidence(context, made) else None,
         )

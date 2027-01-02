@@ -182,8 +182,7 @@ def test_a_seasons_last_night_takes_a_pawn_or_a_level(
         # It waits for nobody, and is done once, whichever way the night comes.
         reached = moved(writer, path, day(5, 31, night=True)).move
         assert reached and reached.stopped == "target"
-        [worked] = reached.worked
-        assert said in worked.words
+        assert said in " ".join(worked.words for worked in reached.worked)
         after = of(path, "bens")
         moved(writer, path)
     assert of(path, "bens") == after
@@ -192,7 +191,10 @@ def test_a_seasons_last_night_takes_a_pawn_or_a_level(
     hidden = any(each.taint == INFERNAL and not each.taint_known for each in lots)
     counted = (TaintedVisUsed(taint=INFERNAL, pawns=1),) if hidden else ()
     assert after.tainted_vis_used == counted
-    assert "nfernal" not in " ".join(diary(path, Viewer("ben", "player")))
+    theirs = " ".join(diary(path, Viewer("ben", "player")))
+    assert theirs
+    # Its player is told of a Taint they know of, and nothing of any other.
+    assert ("nfernal" in theirs) is ("known to be Infernal" in said)
 
 
 @pytest.mark.parametrize(

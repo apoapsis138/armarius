@@ -113,6 +113,21 @@ def test_a_seat_hears_the_same_of_any_damaged_snapshot_and_the_host_what_is_wron
         )
 
 
+def test_undo_refused_for_snapshot_from_another_saga(tmp_path: Path):
+    paths: list[Path] = []
+    for name in ("first", "second"):
+        (tmp_path / name).mkdir()
+        paths.append(new_saga(tmp_path / name))
+    first, second = paths
+    with writer_on(first) as first_writer, writer_on(second) as second_writer:
+        _advanced(first_writer, first)
+        _advanced(second_writer, second)
+        others = snapshot.snapshot_path(first).read_bytes()
+        snapshot.snapshot_path(second).write_bytes(others)
+        undo = UndoAdvance(actor=Desk())
+        assert_refused_unchanged(second_writer, second, undo, reason="invalid")
+
+
 @pytest.mark.parametrize(
     "damage",
     [

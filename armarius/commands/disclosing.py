@@ -148,6 +148,7 @@ class ForgetName(Command):
     """Have a Player no longer know a hidden character by name, as memory magic
     does. What they share afterwards tells them again."""
 
+    line_kind = "saga"
     read: RecordsRead
     character_id: str
     #: TROUPE for what every Player was told at once.

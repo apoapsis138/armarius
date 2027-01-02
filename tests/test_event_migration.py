@@ -10,7 +10,14 @@ from typing import Any
 
 import pytest
 from catalog_kit import HEAD
-from conftest import drop_books, new_saga, without_parens, write_content_pack, writer_on
+from conftest import (
+    drop_books,
+    new_saga,
+    without_diary_kinds,
+    without_parens,
+    write_content_pack,
+    writer_on,
+)
 from sources_kit import answer, bring_in
 
 from armarius.catalog import read_pack, source_entries
@@ -152,6 +159,7 @@ def _age(path: Path) -> None:
             "UPDATE source_entry SET entry = ?, delivered = ? WHERE id = ?",
             (_aged_text(entry), _aged_text(delivered), row),
         )
+    without_diary_kinds(raw)
     drop_books(raw)
     raw.execute("DROP TABLE season_plan")
     without_parens(raw)

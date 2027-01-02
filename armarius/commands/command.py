@@ -16,6 +16,7 @@ from types import MappingProxyType
 from typing import ClassVar, Final, Literal, Protocol
 
 from ..catalog import SHIPPED_CODES, BookCodes, Catalog
+from ..diary_lines import DiaryKind, DiaryLine
 from ..records import Character, Disclosure, Record, SagaDate, SagaInfo, SagaSource
 from ..rules import Check, DieSource, Roll
 from ..seats import Viewer
@@ -203,9 +204,9 @@ class Change:
     settled_rolls: list[str]
     #: Writes a Diary entry, dated by the saga as it stands, for what `apply`
     #: has changed since its last one. It is about those records and any whose
-    #: ids are given with its words; gives the ids of them all. The entry for
+    #: ids are given with it; gives the ids of them all. The entry for
     #: the rest is written once `apply` ends.
-    enter: Callable[[str, Collection[str]], frozenset[str]]
+    enter: Callable[[DiaryLine, Collection[str]], frozenset[str]]
     #: The move `apply` made of the date, for it to add.
     moves: list[Move]
     #: What only the storyguide of those it changed may read of it, for it to add
@@ -249,6 +250,10 @@ class Command(SagaCommand):
     #: then tell of no record. Command-declared, never sender-chosen; the
     #: entries `apply` makes with `Change.enter` keep their own readers.
     read_by_all: ClassVar[bool] = False
+    #: The kind of the entry of the words `apply` gives, which settles whether a
+    #: player may read it (`DIARY_KINDS`). Every Command that `writes_diary` says
+    #: its own; "change" is kept as "change by storyguide" when one asked.
+    line_kind: ClassVar[DiaryKind] = "unlisted"
     read: Read
 
     @property
@@ -258,8 +263,9 @@ class Command(SagaCommand):
         return self.writes
 
     @abstractmethod
-    def apply(self, change: Change) -> str:
-        """Make the change; the Diary's words for it (unused when `writes_diary` is False)."""
+    def apply(self, change: Change) -> str | DiaryLine:
+        """Make the change; the Diary's words for it (unused when `writes_diary` is
+        False), or its line where `line_kind` won't do."""
 
 
 @dataclass(frozen=True, slots=True)

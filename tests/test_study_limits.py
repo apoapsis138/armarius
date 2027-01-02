@@ -186,8 +186,8 @@ def test_elemental_magic_shares_half_the_source_quality_and_undo_takes_it_back(
             told = diary_read(saga, Viewer("other", "storyguide"))
         assert {each.art: each.xp for each in arts}["terram"] == 7
         assert (
-            "Marcus spent Spring 1220 in Reading about Ignem. They gained 34 experience "
-            "in all: 13 in Ignem, 7 in Aquam, 7 in Auram and 7 in Terram."
+            "Marcus spent Spring 1220 reading On One Thing. They gained 34 xp: "
+            "13 in Ignem, 7 in Aquam, 7 in Auram and 7 in Terram."
         ) in [entry.words for entry in told]
         done(writer, UndoAdvance(actor=Desk()))
     with SagaReader.open(path) as saga:

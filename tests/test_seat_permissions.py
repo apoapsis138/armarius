@@ -9,7 +9,7 @@ from pathlib import Path
 from typing import Any
 
 import pytest
-from conftest import INFO, bare, holding, new_saga, writer_on
+from conftest import INFO, bare, diary_read, holding, new_saga, writer_on
 from creation_kit import take_one
 from seat_permissions_kit import (
     ANA,
@@ -744,10 +744,15 @@ def test_only_a_characters_storyguide_awards_or_raises_their_confidence(
         if expected == "applied":
             kept = saga.get(Character, character_id).record
             assert (kept.confidence_gained, kept.confidence_raises) == (3, 1)
-            assert [entry.words for entry in saga.diary()][-2:] == [
+            told = [
                 f"{kept.name} was awarded 3 Confidence Points.",
-                f"{kept.name}'s Confidence Score rose by 1: Their Gauntlet",
+                f"{kept.name}'s Confidence Score rose by 1.",
+                f"{kept.name}'s Confidence Score rose for: Their Gauntlet",
             ]
+            assert [entry.words for entry in saga.diary()][-3:] == told
+            theirs = diary_read(saga, Viewer(kept.owner, "player"))
+            # What the storyguide wrote of it is for storyguides.
+            assert [entry.words for entry in theirs] == (told[:2] if kept.owner else [])
         else:
             assert (saga.change_counter, saga.diary()) == (SEEDED, [])
 

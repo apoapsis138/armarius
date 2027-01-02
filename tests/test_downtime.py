@@ -37,6 +37,7 @@ from armarius.commands import (
     why_no_run,
 )
 from armarius.commands.due import Due, Outcome
+from armarius.diary_lines import DiaryLine
 from armarius.records import (
     SEASONS,
     Activity,
@@ -199,6 +200,11 @@ def test_one_undo_takes_back_the_whole_run(path: Path, writer: SingleWriter) -> 
     assert records() != before
     assert isinstance(writer.submit(UndoAdvance(actor=Desk())).result(10), Applied)
     assert records() == before
+    with SagaReader.open(path) as saga:
+        *of_the_run, of_the_undo = saga.diary()
+        assert len(of_the_run) > 1
+        assert all(each.undone for each in of_the_run)
+        assert not of_the_undo.undone
     assert_refused_unchanged(writer, path, UndoAdvance(actor=Desk()))
 
 
@@ -243,7 +249,7 @@ def test_a_run_stops_at_what_falls_due_and_names_nobody(
     def strikes(saga: SagaReads, last: SagaDate, _: object) -> Due | None:
         if saga.info().date >= day or last < day:
             return None
-        outcome = Outcome("Pelagius was struck down.", stops=True)
+        outcome = Outcome(DiaryLine("Pelagius was struck down.", "wound"), stops=True)
         return Due(when=day, record_id="pelagius", work=lambda _: outcome)
 
     struck = replace(PELAGIUS, storyguide_id=run_by)
