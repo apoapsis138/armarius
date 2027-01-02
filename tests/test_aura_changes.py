@@ -15,6 +15,7 @@ from conftest import (
     INFO,
     Falls,
     assert_refused_unchanged,
+    diary_read,
     new_saga,
     saga_snapshot,
     writer_on,
@@ -103,7 +104,9 @@ def test_a_players_view_never_says_what_is_set_or_that_anything_is(tmp_path: Pat
         for viewer in (SG, DESKTOP):
             seen = parse_remote_view(dict(serialize_seat_view(seat_view(saga, viewer))))
             assert seen.info.aura_changes == KEPT
-            assert [each.words for each in seen.diary] == ["Auras by Day was changed."]
+            assert [each.words for each in diary_read(saga, viewer)] == [
+                "Auras by Day was changed."
+            ]
 
 
 @pytest.mark.parametrize(

@@ -17,6 +17,7 @@ from conftest import (
     damage_record,
     damage_saga,
     damaged_saga_snapshot,
+    diary_read,
     made_up_pack,
     new_saga,
     saga_snapshot,
@@ -71,7 +72,7 @@ from armarius.remote.client import parse_remote_view
 from armarius.remote.host import RemoteHost
 from armarius.remote.limits import RateLimiter
 from armarius.remote.protocol import WireProtocolError, decode_client_message
-from armarius.seats import DESKTOP, Viewer, seat_view
+from armarius.seats import DESKTOP, Viewer
 from armarius.store import SagaReader
 
 SG, OTHER_SG = Viewer("sg", "storyguide"), Viewer("other", "storyguide")
@@ -719,7 +720,7 @@ def test_only_who_runs_a_place_reads_its_diary_lines(seated: SingleWriter, path:
         _apply(seated, asked)
         with SagaReader.open(path) as saga:
             read = {
-                viewer: len(seat_view(saga, viewer).diary)
+                viewer: len(diary_read(saga, viewer))
                 for viewer in (SG, OTHER_SG, DESKTOP, ANA)
             }
         assert read == {SG: lines, OTHER_SG: 0, DESKTOP: 0, ANA: 0}

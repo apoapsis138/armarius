@@ -17,6 +17,7 @@ from conftest import (
     INFO,
     Falls,
     assert_refused_unchanged,
+    diary_read,
     new_saga,
     taken_as,
     writer_on,
@@ -494,10 +495,13 @@ def test_a_player_learns_nothing_of_the_check_or_where_it_fell_short(
     with writer_on(path, dice=Falls(2)) as writer:
         moved(writer, path, last_night(SUMMER))
     with SagaReader.open(path) as saga:
-        views = [seat_view(saga, who) for who in (PLAYER, SG, OTHER_SG)]
-    for view, sees in zip(views, (False, True, False), strict=True):
+        views = [
+            (seat_view(saga, who), diary_read(saga, who))
+            for who in (PLAYER, SG, OTHER_SG)
+        ]
+    for (view, diary), sees in zip(views, (False, True, False), strict=True):
         shown = parse_remote_view(dict(serialize_seat_view(view)))
         (ann,) = shown.records_of(Character)
         assert len(ann.wounds) == 1
         assert (ann.last_bound_check is not None) == sees
-        assert any("Stamina roll" in entry.words for entry in view.diary) == sees
+        assert any("Stamina roll" in entry.words for entry in diary) == sees

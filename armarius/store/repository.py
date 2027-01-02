@@ -19,6 +19,7 @@ import uuid
 from collections.abc import Callable, Collection, Generator, Iterable, Mapping, Sequence
 from contextlib import contextmanager, suppress
 from dataclasses import dataclass, replace
+from functools import cache, partial
 from pathlib import Path
 from sqlite3 import Connection
 from typing import Any, Final, Self, cast
@@ -328,18 +329,52 @@ class SagaReads:
 
     def diary(self) -> list[DiaryEntry]:
         """Every Diary entry, oldest first."""
+        return self._entries("FROM diary ORDER BY id")
+
+    def diary_of(self, record_id: str, player: str | None = None) -> list[DiaryEntry]:
+        """The Diary entries about that record, newest first by Saga date, and
+        the last written first of one day's: all of them, or only those marked
+        for every seat and those `player` asked for as a player. No other is
+        then touched, so neither damage in one nor how many there are shows."""
+        index, readers, values = "", "", (record_id,)
+        if player is not None:
+            index = "INDEXED BY diary_about_reader"
+            readers, values = "AND reader IN ('', ?)", (record_id, player)
+        return self._entries(
+            f"FROM diary_about {index} JOIN diary ON id = entry_id "
+            f"WHERE record_id = ? {readers} "
+            "ORDER BY year DESC, month DESC, day DESC, night DESC, id DESC",
+            *values,
+        )
+
+    def diary_since(
+        self, change_counter: int, player: str | None = None
+    ) -> list[DiaryEntry]:
+        """The Diary entries written after `change_counter`, oldest first, and
+        for a `player` as in `diary_of`."""
+        return self._entries(
+            "FROM diary WHERE change_counter > ?1 AND (?2 IS NULL OR read_by_all "
+            "OR (as_player AND actor = nullif(?2, ''))) ORDER BY id",
+            change_counter,
+            player,
+        )
+
+    def _entries(self, found: str, *values: object) -> list[DiaryEntry]:
         rows = self._rows(
             "SELECT year, month, day, night, "
-            "change_counter, actor, words, about, as_player, read_by_all "
-            "FROM diary ORDER BY id"
+            f"change_counter, actor, words, about, as_player, read_by_all {found}",
+            values,
         )
+        # Most share a date and what they are about with others.
+        date_of = cache(boundary.date_of)
+        about_of = cache(partial(_parse_about, path=self.path))
         return [
             DiaryEntry(
                 change_counter=counter,
-                date=boundary.date_of(*parts),
+                date=date_of(*parts),
                 actor=actor,
                 words=words,
-                about=_parse_about(about, self.path),
+                about=about_of(about),
                 as_player=bool(as_player),
                 read_by_all=bool(read_by_all),
             )
