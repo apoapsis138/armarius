@@ -16,7 +16,7 @@ from armarius.commands import (
     SingleWriter,
     WholeSaga,
 )
-from armarius.records import Activity, PlanSubject, SeasonPlan
+from armarius.records import Activity, Character, PlanSubject, SeasonPlan
 from armarius.store import SagaReader
 
 SPRING = SeasonYear("Spring", 1220)
@@ -31,6 +31,13 @@ def plans(path: Path, who: str = "marcus") -> list[SeasonPlan]:
         return [stored.record for stored in saga.season_plans(character_id=who)]
 
 
+def every_name(path: Path) -> frozenset[tuple[str, str]]:
+    """What somebody agrees to who was warned of every name there is to tell."""
+    with SagaReader.open(path) as saga:
+        people = [each.record for each in saga.find(Character)]
+    return frozenset((who.id, other.owner) for who in people for other in people)
+
+
 def planning(
     path: Path,
     actor: Actor,
@@ -39,13 +46,17 @@ def planning(
     who: str = "marcus",
     **said: Any,
 ) -> PlanSeason:
-    """The Command of somebody who has read the character and their plans."""
+    """The Command of somebody who has read the character and their plans, and
+    agrees to every name it tells."""
     with SagaReader.open(path) as saga:
         read = saga.versions([who]) | {
             stored.record.id: stored.version
             for stored in saga.season_plans(character_id=who)
         }
-    asked: dict[str, Any] = {"read": RecordsRead({who: 0} | read)} | said
+    asked: dict[str, Any] = {
+        "read": RecordsRead({who: 0} | read),
+        "agreed": every_name(path),
+    } | said
     return PlanSeason(
         actor=actor, character_id=who, season=season, activity=activity, **asked
     )

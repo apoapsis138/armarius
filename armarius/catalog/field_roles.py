@@ -227,6 +227,10 @@ FIELD_ROLES: Final[Mapping[type[Kept | Authored], Mapping[str, FieldRole]]] = (
                 "parma_covers_students book_shared source_quality limit_lifted known "
                 "storyguide_id",
             ),
+            records.TeachingRequest: _f(
+                nested="activity",
+                plain="id student_id teacher_id year season status known storyguide_id",
+            ),
             records.Grant: _f(
                 "by",
                 plain="gained by_house by_kind by_tradition by_copy choice reason book page",

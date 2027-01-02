@@ -979,10 +979,26 @@ _V42 = (
 #: stop at. One saved before this says none of them, and is read so, as with `_V29`.
 _V43: tuple[str, ...] = ()
 
+#: The saga keeps requests to be taught. None from before this has any.
+_V44 = (
+    """CREATE TABLE teaching_request (
+        id TEXT PRIMARY KEY,
+        kind TEXT NOT NULL DEFAULT 'teaching_request'
+            CHECK (kind = 'teaching_request'),
+        student_id TEXT NOT NULL REFERENCES character (id),
+        teacher_id TEXT REFERENCES character (id),
+        year INTEGER NOT NULL,
+        season TEXT NOT NULL,
+        body TEXT NOT NULL CHECK (json_valid(body)),
+        FOREIGN KEY (id, kind) REFERENCES record (id, kind) ON DELETE CASCADE
+    ) STRICT""",
+    "CREATE INDEX teaching_request_student ON teaching_request (student_id)",
+    "CREATE INDEX teaching_request_teacher ON teaching_request (teacher_id)",
+)
+
 #: A Season plan may have a Source Quality its storyguide gave. One kept without it
 #: reads as having none, as with `_V29`.
-_V44: tuple[str, ...] = ()
-
+_V45: tuple[str, ...] = ()
 
 MIGRATIONS: tuple[Migration, ...] = (
     _statements(_V1),
@@ -1029,4 +1045,5 @@ MIGRATIONS: tuple[Migration, ...] = (
     _statements(_V42),
     _statements(_V43),
     _statements(_V44),
+    _statements(_V45),
 )

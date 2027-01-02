@@ -313,7 +313,13 @@ def test_a_view_keeps_the_records_of_every_kind_the_store_knows(
         "subject": {"art": "ignem"},
         "quality": 5,
     }
-    kinds_of_book = {"book": {"kind": "tractatus", "character_id": "ch-1"}}
+    of_one_kind = {
+        "book": {"kind": "tractatus", "character_id": "ch-1"},
+        "teaching_request": {
+            "activity": {"name": "taught", "subjects": [{"art": "ignem"}]},
+            "teacher_id": "ch-1",
+        },
+    }
 
     def view(*sent: store_kinds.Kind[Record]) -> dict[str, Any]:
         return {
@@ -328,7 +334,7 @@ def test_a_view_keeps_the_records_of_every_kind_the_store_knows(
                         for each in fields(kind.record)
                         if each.default is MISSING
                     }
-                    | kinds_of_book.get(kind.name, {}),
+                    | of_one_kind.get(kind.name, {}),
                 }
                 for number in (2, 1)
                 for kind in sent

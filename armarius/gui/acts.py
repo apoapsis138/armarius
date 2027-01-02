@@ -33,10 +33,13 @@ type Ask = Callable[[Act], object]
 
 #: The icon of a button, by its label or the first word of it.
 _ICONS: Mapping[str, Concept] = {
+    "Accept": "add",
     "Add": "add",
     "Advance": "hourglass",
     "Advance Here": "calendar",
+    "Ask": "add",
     "Days Away": "calendar",
+    "Decline": "refuse",
     "Delete": "delete",
     "Drop": "delete",
     "Export Pack": "export",
@@ -60,6 +63,7 @@ _ICONS: Mapping[str, Concept] = {
     "Suggest Events": "import",
     "Undo Advance": "hourglass",
     "Hide": "secrets",
+    "Withdraw": "refuse",
 }
 
 

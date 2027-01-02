@@ -28,7 +28,7 @@ KINDS = {"page": 18, "tab": 220, "dialog": 169}
 WAITING = {
     "1": 0,
     "2": 0,
-    "3": 5,
+    "3": 4,
     "4": 17,
     "5": 24,
     "6": 28,
@@ -43,7 +43,7 @@ WAITING = {
 PART_KINDS = {
     "section": 651,
     "action": 251,
-    "control": 786,
+    "control": 787,
     "dialog-part": 97,
     "inspector": 105,
 }
@@ -56,7 +56,7 @@ VERBS = 1520
 WAITING_PARTS = {
     "1": 0,
     "2": 0,
-    "3": 28,
+    "3": 26,
     "4": 46,
     "5": 146,
     "6": 152,

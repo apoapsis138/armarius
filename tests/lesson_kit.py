@@ -26,6 +26,8 @@ from armarius.port.plan_season import PlanSeasonForm
 from armarius.records import (
     AbilityXp,
     Activity,
+    Art,
+    ArtXp,
     Character,
     Covenant,
     Place,
@@ -108,6 +110,17 @@ VEILED = replace(OTTO, id="veiled", name="Tytalus", known=False, storyguide_id="
 def a_saga(folder: Path, *others: Character | Place) -> Path:
     folder.mkdir(exist_ok=True)
     return new_saga(folder, CRYPT, HALL, LIBRARY, HOME, *others)
+
+
+def magi(folder: Path, art: Art) -> Path:
+    """Marcus, who has Secondary Insight, and Julia, who can teach them that Art."""
+    insight = TakenEntry(id="vf_secondary_insight")
+    gifted: dict[str, Any] = {"type": "magus", "virtues_and_flaws": MAY_CAST}
+    who = gifted | {"virtues_and_flaws": (*MAY_CAST, insight)}
+    able = scores(awareness=5, teaching=1)
+    arts = (ArtXp(art=art, xp=55),)
+    teacher = replace(JULIA, **gifted, arts=arts, abilities=able)
+    return a_saga(folder, replace(MARCUS, **who), teacher)
 
 
 def admit(writer: SingleWriter) -> None:

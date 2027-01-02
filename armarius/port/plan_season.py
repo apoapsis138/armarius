@@ -80,7 +80,7 @@ from .forms import (
 from .lesson_questions import LESSONS_OFFERED
 from .lessons import read_lessons
 from .places import with_aura
-from .reveals import Exposed, told_by_lessons
+from .reveals import Exposed, agreed_by_lessons, told_by_lessons
 from .season_plans import how_far
 from .season_questions import (
     SOLITARY,
@@ -397,6 +397,7 @@ class _Planning:
         else:
             exposed += (doing.exposes(when(each), each.place_id) for each in judged)
         asking.advice += told_by_lessons(exposed)
+        command = replace(command, agreed=agreed_by_lessons(exposed))
         problem = ""
         if 0 <= days <= days_in(season):
             taken = isinstance(refusal, BookTaken)

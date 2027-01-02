@@ -7,6 +7,7 @@ from pathlib import Path
 
 from conftest import (
     drop_books,
+    drop_requests,
     without_diary_kinds,
     without_making,
     without_parens,
@@ -29,8 +30,10 @@ def set_user_version(path: Path, version: int) -> None:
         raw.commit()
     if 0 < version < 35:
         drop_books(raw)
-    elif 0 < version < 41:
-        without_making(raw)
+    elif 0 < version < 44:
+        drop_requests(raw)
+        if version < 41:
+            without_making(raw)
     raw.execute("DROP TABLE IF EXISTS disclosure")
     if 0 < version < 30:
         raw.execute("DROP TABLE season_plan")

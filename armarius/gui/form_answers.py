@@ -144,11 +144,13 @@ class Outcome(QWidget):
         return bool(self._parts or self.says.text())
 
     def stops(self) -> list[QWidget]:
-        """What Tab comes to here: each table with a row to choose."""
+        """What Tab comes to here: each table with a row to choose, and each
+        button that asks something of its own."""
         return [
-            each.view
+            stop
             for each in self._parts
-            if isinstance(each, PickRows) and each.open_to
+            if isinstance(each, PickRows)
+            for stop in (*([each.view] if each.open_to else []), *each.asks)
         ]
 
     def _rows(self, listed: SectionView, asked: Asked) -> PickRows:
@@ -165,7 +167,7 @@ class Outcome(QWidget):
                 each.show_chosen(listed.chosen)
                 return each
         pick = partial(self._answer, question.key)
-        return PickRows(listed, open_to, self.p, pick)
+        return PickRows(listed, open_to, self.p, pick, self._settle)
 
     def _table(self, listed: SectionView, asked: Asked) -> list[QWidget]:
         columns = listed.columns

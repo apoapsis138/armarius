@@ -48,14 +48,15 @@ from ..rules import (
     studied_twice,
     time_lost,
     too_little_work,
+    within_year,
 )
 from ..seats import Viewer, seen
 from ..store import SagaReads
 from .books import refuse_too_many
 from .character_command import CharacterCommand, read_character
 from .command import Change, Command, RecordsRead, Refusal
-from .disclosing import reveal, revealed_by_lesson
-from .lessons import lesson_given
+from .disclosing import AgreedNames, reveal_agreed, revealed_by_lesson
+from .lessons import as_anyone_reads, lesson_given
 from .making import book_begun, in_their_season
 from .place_auras import church_quality
 from .reading import books_had
@@ -177,6 +178,9 @@ class PlanSeason(Command):
     #: The lesson their teacher, who has nothing planned, is to give in the same
     #: seasons, for an asker who plans for both. `place_id` is then where.
     teaches: Activity | None = None
+    #: Whether the teacher's side lets them into the lesson wherever it is, which
+    #: may be a Place the asker isn't shown.
+    let_in: bool = False
     #: What their storyguide says of the teacher's seasons then.
     teacher_ruling: SeasonRuling | None = None
     #: What they read. None keeps whatever they read already, which the asker may
@@ -189,6 +193,7 @@ class PlanSeason(Command):
     making_id: str | None = None
     #: What they copy, once for each copy. None keeps it, as above.
     source_ids: tuple[str, ...] | None = None
+    agreed: AgreedNames = frozenset()
 
     def apply(self, change: Change) -> DiaryLine:
         self._refuse_odd_lesson()
@@ -210,7 +215,7 @@ class PlanSeason(Command):
         )
         who = context.character
         name = who.name or UNNAMED
-        plans = _plans_of(change, who.id)
+        plans = plans_read(change.viewer, change.saga, who)
         changing = self._open(context, plans)
         if self.activity is None:
             self._refuse_drop(change, who, changing)
@@ -247,7 +252,7 @@ class PlanSeason(Command):
                 change.write.put(made)
             else:
                 change.write.create(made)
-            reveal(change, reveals)
+            reveal_agreed(change, reveals, self.agreed)
         span = self._span([when(each) for each in new])
         aim = "" if stays else _aim(self.until, work)
         return said.line(f"{name} is to spend {span} in", f"{aim}.{self._ruled()}")
@@ -502,7 +507,7 @@ class PlanSeason(Command):
         for that lesson, since joining one there is needs no such half."""
         if self.teacher_id is None:
             raise Refusal(_NO_SUCH_LESSON)
-        theirs = _plans_of(change, self.teacher_id)
+        theirs = plans_of(change.saga, self.teacher_id)
         for season in _from(self.season, min(self.times, MOST_SEASONS_IN_RUN)):
             if (held := theirs.get(season)) and held.activity:
                 raise Refusal(f"Their teacher already has a plan for {season}.")
@@ -523,11 +528,12 @@ class PlanSeason(Command):
 
     def _changed(self, old: SeasonPlan, place_id: str | None) -> SeasonPlan:
         """`old` as it is to be, but for what joining a lesson or a run settles.
-        A new one is left at `place_id`, and so is one that was in a lesson,
-        which was where its teacher was."""
+        A new one is left at `place_id`, and so is one that was or is to be in a
+        lesson, which is where its teacher is."""
         assert self.activity is not None
         was = old.activity if old.id else None
-        moves = self.place_id is not None or was is None or was.is_taken
+        in_lesson = self.activity.is_taken or (was is not None and was.is_taken)
+        moves = self.place_id is not None or was is None or in_lesson
         covers = self.parma_covers_students
         if covers is None:
             covers = not (was and was.is_given) or old.parma_covers_students
@@ -578,7 +584,8 @@ class PlanSeason(Command):
         or a Place the asker can't read, for one that isn't there and for a
         teacher who gives no such lesson. Somebody already in the lesson stays in
         it, whoever asks, while it stays where it is. One who has just planned it
-        for its teacher may join it where that put it, shown the Place or not."""
+        for its teacher may join it where that put it, shown the Place or not, and so
+        may one the teacher's side lets in."""
         stays = (
             self.teacher_id is None
             and old is not None
@@ -594,8 +601,8 @@ class PlanSeason(Command):
         where = given.place_id
         is_there = stays and old is not None and old.place_id == where
         new = replace(new, place_id=where)
-        may_join = is_there or self.teaches is not None or _knows_lesson(change, new)
-        return new if may_join else None
+        let_in = is_there or self.let_in or self.teaches is not None
+        return new if let_in or _knows_lesson(change, new) else None
 
     def _placed(
         self,
@@ -615,6 +622,9 @@ class PlanSeason(Command):
         ):
             return None
         around = in_their_season(change.saga, context, new)
+        if change.viewer.standing(context.character) == "anyone":
+            known = plans_read(change.viewer, change.saga, context.character)
+            around = within_year(around, when(new), known.values())
         if doing and doing.makes_book:
             self._refuse_no_work(change, context, new, old)
             used = (*new.source_ids, *([new.making_id] if new.making_id else ()))
@@ -909,7 +919,7 @@ class PlanSeason(Command):
         for each in plans:
             reveals = revealed_by_lesson(change.saga, each)
             change.write.put(replace(each, run_id=run_id, goal=goal))
-            reveal(change, reveals)
+            reveal_agreed(change, reveals, self.agreed)
         return self._span([when(each) for each in plans]), _aim(goal, work)
 
     def _place(self, change: Change, who: Character) -> str | None:
@@ -968,11 +978,23 @@ def home_place(viewer: Viewer, saga: SagaReads, who: Character) -> str | None:
     return home.record.place_id
 
 
-def _plans_of(change: Change, character_id: str) -> dict[SeasonYear, SeasonPlan]:
+def plans_of(saga: SagaReads, character_id: str) -> dict[SeasonYear, SeasonPlan]:
     return {
         when(stored.record): stored.record
-        for stored in change.saga.season_plans(character_id=character_id)
+        for stored in saga.season_plans(character_id=character_id)
     }
+
+
+def plans_read(
+    viewer: Viewer, saga: SagaReads, who: Character
+) -> dict[SeasonYear, SeasonPlan]:
+    """As `plans_of`, as `viewer` may read them. A teacher who lets `who` into a
+    lesson is stopped by nothing they can't read, since being stopped would tell of
+    it."""
+    plans = plans_of(saga, who.id)
+    if viewer.standing(who) != "anyone":
+        return plans
+    return {season: as_anyone_reads(each) for season, each in plans.items()}
 
 
 def _reads(change: Change, record_id: str | None) -> bool:
@@ -1094,7 +1116,7 @@ class DaysAway(Command):
         name = who.name or UNNAMED
         if not has_days(who):
             raise Refusal(f"{name} has no season to be away from.")
-        held = _plans_of(change, who.id).get(self.season)
+        held = plans_of(change.saga, who.id).get(self.season)
         if held is not None and held.applied:
             raise Refusal(f"What {name} did with {self.season} is already worked out.")
         if (held.days_away if held else 0) != went.instead_of:

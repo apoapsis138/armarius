@@ -156,8 +156,18 @@ def damage_saga(path: Path, sql: str, values: tuple[str, ...] = ()) -> None:
         raw.execute(sql, values)
 
 
+def drop_requests(raw: sqlite3.Connection) -> None:
+    """Take away requests to be taught, as an older saga lacks them."""
+    raw.executescript(
+        "DROP TABLE teaching_request; "
+        "DELETE FROM record WHERE kind = 'teaching_request';"
+    )
+
+
 def drop_books(raw: sqlite3.Connection) -> None:
-    """Take away books and who was told of what, as an older saga lacks them."""
+    """Take away books, who was told of what, and requests to be taught, as an older
+    saga lacks them."""
+    drop_requests(raw)
     without_making(raw)
     raw.executescript(
         "DROP TABLE disclosure; DROP INDEX season_plan_book; DROP TABLE book; "
