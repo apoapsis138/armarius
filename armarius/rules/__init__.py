@@ -13,6 +13,7 @@ from .arts import art_total
 from .auras import attunements
 from .bound import Bond, after_bound_roll, bonds_of, bound_roll, is_checked
 from .breakdown import Breakdown, Line, RatioLine
+from .came_about import CAUSES, Cause, CauseRow, InPlayChange
 from .casting import (
     bare_casting_score,
     casting_changes,
@@ -513,6 +514,7 @@ __all__ = [
     "BOOK_TAKEN",
     "BURDENS",
     "BURDEN_CITATION",
+    "CAUSES",
     "CHARACTERISTIC_COSTS",
     "CHARACTER_CHECKS",
     "CHECKS_BY_PART",
@@ -565,6 +567,8 @@ __all__ = [
     "AuraToday",
     "Bond",
     "Breakdown",
+    "Cause",
+    "CauseRow",
     "Check",
     "CreationPart",
     "DeedFor",
@@ -582,6 +586,7 @@ __all__ = [
     "HeldTrait",
     "Hindrance",
     "InLesson",
+    "InPlayChange",
     "Lesson",
     "Line",
     "Making",

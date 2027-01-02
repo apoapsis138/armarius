@@ -6,12 +6,16 @@ from __future__ import annotations
 
 from collections.abc import Callable, Iterator, Mapping
 from dataclasses import dataclass, field, replace
-from typing import Final
+from typing import Final, cast
 
 from ..catalog import Catalog, Held, VirtueKind, VirtueOrFlaw
 from ..commands import ChangeVirtuesAndFlaws, Take
-from ..records import TakenEntry
+from ..diary_lines import MOST_LONGER_TEXT
+from ..records import TROUPE, UNNAMED, TakenEntry
 from ..rules import (
+    CAUSES,
+    Cause,
+    InPlayChange,
     RuleContext,
     drop_entry,
     exchange_refusal,
@@ -24,7 +28,7 @@ from ..rules import (
 )
 from ..seats import Viewer, may_take
 from ..store import SagaReads
-from .entry_choices import Asking, tick_from
+from .entry_choices import UNSAID, Asking, tick_from
 from .forms import Act, Answer, Asked, FormRequest
 from .sheet import SectionView
 from .subject import Subject
@@ -97,8 +101,48 @@ class _InPlay:
     def __post_init__(self) -> None:
         self.asking = Asking(self._context, self.given)
         self.change = changing(self.found)
-        named = {key: label for key, (label, _) in CHANGES.items()}
-        CHANGES[self.asking.pick("change", "What changes", named, "gain_flaw")][1](self)
+        named = {str(key): label for key, (label, _) in CHANGES.items()}
+        first = "gain_flaw"
+        picked = self.asking.pick("change", "What changes", named, first) or first
+        kind = cast("InPlayChange", picked)
+        cause = self._how(kind)
+        CHANGES[kind][1](self)
+        story = self.asking.long_words(
+            "what_happened",
+            "What happened",
+            "",
+            f"Up to {MOST_LONGER_TEXT:,} letters. {self._readers()} will read it, in "
+            "the Diary.",
+        )
+        if not (self.change.takes or self.change.drops):
+            return
+        self.change = replace(self.change, cause=cause, story=story)
+        if not self.problem:
+            try:
+                self.change.check_account(self._context)
+            except ValueError as error:
+                self.problem = str(error)
+        if cause and not self.problem:
+            self.lines.append(CAUSES[kind][cause].note)
+
+    def _how(self, kind: InPlayChange) -> Cause | None:
+        ways = CAUSES[kind]
+        if not ways:
+            return None
+        # The line can't be edited after, so it says only a way somebody picked.
+        named = {UNSAID: "Not said"} | {
+            str(key): way.label for key, way in ways.items()
+        }
+        # Asked of each kind apart, so one's answer is never taken for another's.
+        key = f"came_about:{kind}"
+        picked = self.asking.pick(key, "How it came about", named, UNSAID)
+        return cast("Cause", picked) if picked in ways else None
+
+    def _readers(self) -> str:
+        who = self.found.character
+        if who.owner == TROUPE:
+            return "Every player"
+        return f"{who.name or UNNAMED}'s player"
 
     @property
     def _context(self) -> RuleContext:
@@ -279,7 +323,7 @@ class _InPlay:
 
 #: Each kind of change by its key, in the order they are offered: what it is
 #: called, and what asks the rest of it.
-CHANGES: Final[Mapping[str, tuple[str, Callable[[_InPlay], None]]]] = {
+CHANGES: Final[Mapping[InPlayChange, tuple[str, Callable[[_InPlay], None]]]] = {
     "gain_flaw": ("Gain a Flaw", lambda told: told.gain("flaw")),
     "gain_virtue": ("Gain a Virtue", lambda told: told.gain("virtue")),
     "lose_flaw": ("Lose a Flaw", _InPlay.lose_flaw),
