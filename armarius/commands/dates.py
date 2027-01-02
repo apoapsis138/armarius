@@ -33,10 +33,11 @@ from ..records import (
     DaysHurt,
     Record,
     SagaDate,
+    SagaInfo,
     SeasonPlan,
 )
 from ..rules import NO_AURA, RuleContext, days_hurt_after, days_hurt_words
-from ..seats import DESKTOP, runs_all
+from ..seats import DESKTOP, Viewer, runs_all
 from .bound import bound_due, waiting_to_stay_well
 from .command import (
     Actor,
@@ -300,12 +301,17 @@ _WHY: Mapping[Stopped, str] = {
 def _own_dice(change: Change, asked: bool) -> bool:
     """Whether the host throws what falls due by hand. The host app throws all
     of a move a seat asks for."""
-    if change.viewer != DESKTOP:
-        return False
     info = change.saga.info()
-    if asked:
+    if asked and change.viewer == DESKTOP:
         require_entered_allowed(info)
-    return asked or info.who_rolls == "every"
+    return enters_dice_for(change.viewer, info, asked=asked)
+
+
+def enters_dice_for(viewer: Viewer, info: SagaInfo, *, asked: bool) -> bool:
+    """Whether a move of the date `viewer` makes rests at the rolls due for
+    those they run, having `asked` to or not."""
+    allowed = info.who_rolls == "every" or (asked and info.who_rolls == "allowed")
+    return viewer == DESKTOP and allowed
 
 
 def _ends(season: SeasonYear) -> str:

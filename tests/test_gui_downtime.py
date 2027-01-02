@@ -28,24 +28,35 @@ from joined_kit import joined
 from PySide6.QtCore import Qt, QTimer
 from PySide6.QtGui import QCursor
 from PySide6.QtWidgets import QApplication, QDialog
+from season_kit import planning
 from seat_kit import (
     host_fixture,  # noqa: F401 # pyright: ignore[reportUnusedImport]
     identity_fixture,  # noqa: F401 # pyright: ignore[reportUnusedImport]
     writer_fixture,  # noqa: F401 # pyright: ignore[reportUnusedImport]
 )
-from test_downtime import MARCUS, PELAGIUS, planned
-from test_gui_season_turn import dials
-from test_seasons_page import GUNTER
+from test_downtime import MARCUS, PELAGIUS, planned, played, run
+from test_gui_calendarium import called, shown
+from test_gui_season_turn import (
+    dials,
+    heard_fixture,  # noqa: F401 # pyright: ignore[reportUnusedImport]
+    moving_fixture,  # noqa: F401 # pyright: ignore[reportUnusedImport]
+)
+from test_seasons_page import GUNTER, by_default
 
-from armarius.gui import motion
+from armarius.calendarium import SeasonYear
+from armarius.catalog import load_definitive_edition
+from armarius.commands import Applied, Desk, SingleWriter
 from armarius.gui.form_window import FormWindow
+from armarius.gui.month_page import MonthPage
 from armarius.gui.waiting import settled
 from armarius.gui.widgets import codex_of
 from armarius.gui.window import MainWindow
+from armarius.port.seasons_page import seasons_view
 from armarius.records import SEASONS, Record, SagaDate, Season
 from armarius.remote.client import SeatClient
 from armarius.remote.host import RemoteHost
 from armarius.remote.identity import HostIdentity
+from armarius.seats import DESKTOP
 from armarius.store import SagaReader
 
 RUN = "Run Downtime"
@@ -54,7 +65,7 @@ STOPPED = "Downtime Stopped"
 
 @pytest.fixture(name="saga_path")
 def saga_path_fixture(tmp_path: Path) -> Path:
-    """The saga a host has open."""
+    """A saga whose Summer can't end, as Marcus has no plan for it."""
     return new_saga(tmp_path, MARCUS, PELAGIUS, *planned("Spring"))
 
 
@@ -85,15 +96,16 @@ def today(path: Path) -> SagaDate:
         return saga.info().date
 
 
+@pytest.mark.usefixtures("moving")
 @pytest.mark.shows("dialog/downtime-run")
 @pytest.mark.shows("tab/saga/Seasons | downtime_run (More action)")
 def test_a_run_opens_the_last_season_it_played_and_turns_the_dial_once(
-    window: MainWindow, sagas: Path, monkeypatch: pytest.MonkeyPatch
+    window: MainWindow, sagas: Path
 ) -> None:
-    monkeypatch.delenv(motion.ENV_VAR)
-    monkeypatch.setattr(motion, "windows_animates", lambda: True)
-    monkeypatch.setattr(motion, "_player", None)
     path = opened(window, sagas, MARCUS, PELAGIUS, *planned(*SEASONS))
+    open_chapter(window, "Calendarium")
+    called(window.page(), "Next Month").click()
+    open_chapter(window, "Seasons")
     early = "It stops early when something needs you."
     titles = answers(window, until("Winter", 1220, 3, "Spring 1220", early))
     press_on(window.page(), RUN, "Seasons Played")
@@ -104,6 +116,9 @@ def test_a_run_opens_the_last_season_it_played_and_turns_the_dial_once(
     assert {"Spring 1220", "Autumn 1220"} <= set(said) and STOPPED not in said
     (dial,) = dials(window)
     assert str(dial.now) == "Winter 1220"
+    window.back()
+    open_chapter(window, "Calendarium")
+    assert shown(window, MonthPage).month.title == "December 1220"
 
 
 def test_a_run_says_where_it_stopped_until_what_stopped_it_is_settled(
@@ -155,7 +170,8 @@ def test_a_run_that_cant_begin_says_why_and_changes_nothing(
 def test_a_run_over_ten_years_is_asked_about_and_undone_at_once(
     window: MainWindow, sagas: Path
 ) -> None:
-    path = opened(window, sagas, GUNTER)
+    finished = (by_default(GUNTER, year) for year in range(1211, 1220))
+    path = opened(window, sagas, GUNTER, *finished)
     before = saga_snapshot(path)
     shown = (
         "This plays 49 seasons, Spring 1220 to Spring 1232, and stops at Summer 1232."
@@ -179,10 +195,14 @@ def test_a_run_over_ten_years_is_asked_about_and_undone_at_once(
     assert today(path) == SagaDate(year=1232, month=6, day=1)
     codex = codex_of(window.page())
     assert codex is not None and "1232" in codex.chapters()
+    assert "1211" not in codex.chapters()
     window.back()
     open_chapter(window, "Calendarium")
     press_on(window.page(), "Undo Advance", "Calendarium")
     assert today(path) == INFO.date
+    with SagaReader.open(path) as saga:
+        years = seasons_view(saga, DESKTOP, load_definitive_edition()).chapters
+    assert [each.title for each in years] == [str(y) for y in range(1219, 1210, -1)]
 
 
 def test_what_is_wrong_with_the_season_is_said_as_it_is_picked(
@@ -235,6 +255,26 @@ def test_a_player_has_no_run_and_a_joined_storyguide_waits_longer_for_theirs(
 
     assert wait_until(gone)
     assert STOPPED not in words(window.page())
+
+
+@pytest.mark.usefixtures("moving")
+def test_a_hosts_run_turns_a_seats_dial_once_and_leaves_its_page(
+    window: MainWindow,
+    host: RemoteHost,
+    writer: SingleWriter,
+    identity: HostIdentity,
+    saga_path: Path,
+    heard: list[str],
+) -> None:
+    joined(window, host, identity)
+    open_chapter(window, "Seasons")
+    trail = window.crumb_names()
+    for season in ("Summer", "Autumn"):
+        planned_now = planning(saga_path, Desk(), SeasonYear(season, 1220))
+        assert isinstance(writer.submit(planned_now).result(10), Applied)
+    assert played(writer, run(saga_path)).stopped == "target"
+    assert wait_until(lambda: [str(d.now) for d in dials(window)] == ["Winter 1220"])
+    assert heard == ["winter"] and window.crumb_names() == trail
 
 
 @pytest.mark.usefixtures("app")

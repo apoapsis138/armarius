@@ -24,7 +24,7 @@ AT_ONCE: Final = 0.1
 #: How long before the pointer says that something is waited for (ms).
 _SLOW: Final = 500
 _BUSY: Final = Qt.CursorShape.WaitCursor
-#: How often a slow one is looked at (ms).
+#: How often the window checks whether a slow change is made (ms).
 _LOOKS: Final = 20
 
 _waits: list[QEventLoop] = []

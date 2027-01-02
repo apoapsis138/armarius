@@ -20,8 +20,9 @@ from conftest import (
 )
 from rules_kit import wound
 from season_kit import LOST, SPRING, STUDY, advance
+from test_bound_to_realm import ANN, HOME, KEEP
 
-from armarius.calendarium import SeasonYear, first_morning
+from armarius.calendarium import SeasonYear, first_morning, last_night
 from armarius.commands import (
     Applied,
     Desk,
@@ -31,12 +32,14 @@ from armarius.commands import (
     SingleWriter,
     UndoAdvance,
     WholeSaga,
+    why_no_run,
 )
 from armarius.commands.due import Due, Outcome
 from armarius.records import (
     SEASONS,
     Activity,
     Character,
+    Record,
     SagaDate,
     SagaInfo,
     Season,
@@ -50,6 +53,7 @@ MARCUS = Character(
 )
 PELAGIUS = Character(id="pelagius", name="Pelagius", type="grog")
 WINTER = SeasonYear("Winter", 1220)
+HEALING = replace(wound("Light"), interval_from=SagaDate(year=1220, month=6, day=3))
 
 
 def planned(*seasons: Season, activity: Activity = STUDY) -> list[SeasonPlan]:
@@ -106,6 +110,7 @@ def test_a_run_goes_to_a_later_season_at_most_25_years_on(
     assert_refused_unchanged(
         writer, path, run(path, until), reason="invalid", match=said
     )
+    assert why_no_run(SPRING, SeasonYear("Spring", 1245)) == ""
 
 
 @pytest.mark.parametrize(
@@ -214,7 +219,6 @@ def test_a_run_stops_before_a_season_that_lacks_a_plan(
         move = played(writer, run(path))
         assert move.reached == SagaDate(year=1220, month=6, day=1)
         assert move.stopped == "plans" and move.why.startswith(why)
-        # It can't go on from there, and Undo Advance still takes it back.
         refused = assert_refused_unchanged(writer, path, run(path), reason="invalid")
         assert refused.words == move.why
         assert isinstance(writer.submit(UndoAdvance(actor=Desk())).result(10), Applied)
@@ -226,11 +230,12 @@ def season_ids(saga: SagaReads) -> set[str]:
     return {each.record.id for each in saga.find(SeasonPlan)}
 
 
+@pytest.mark.parametrize("run_by", ["", "other"])
 def test_a_run_stops_at_what_falls_due_and_names_nobody(
-    path: Path, writer: SingleWriter
+    tmp_path: Path, run_by: str
 ) -> None:
-    """Nor does it tell a storyguide of anything worked out, or of someone only
-    another one runs."""
+    """Nor does it tell a storyguide of anything worked out, and someone only
+    another one runs stops it in the same words."""
     day = SagaDate(year=1220, month=7, day=4)
 
     def strikes(saga: SagaReads, last: SagaDate, _: object) -> Due | None:
@@ -239,29 +244,45 @@ def test_a_run_stops_at_what_falls_due_and_names_nobody(
         outcome = Outcome("Pelagius was struck down.", stops=True)
         return Due(when=day, record_id="pelagius", work=lambda _: outcome)
 
-    asked = run(path, actor=Seat("sg"), sources=(strikes,))
-    assert played(writer, asked) == Move(
-        (),
-        day,
-        "something due",
-        "Something fell due that needs a storyguide, so the date rests there.",
-    )
+    struck = replace(PELAGIUS, storyguide_id=run_by)
+    path = new_saga(tmp_path, MARCUS, struck, *planned(*SEASONS))
+    with writer_on(path) as writer:
+        writer.admit("sg", "storyguide")
+        asked = run(path, actor=Seat("sg"), sources=(strikes,))
+        assert played(writer, asked) == Move(
+            (),
+            day,
+            "something due",
+            "Something fell due that needs a storyguide, so the date rests there.",
+        )
     with SagaReader.open(path) as saga:
         (last,) = saga.diary()[-1:]
         assert last.words == "The saga came to rest on the morning of 4 July 1220."
 
 
-def test_a_run_rests_at_each_roll_the_host_throws(tmp_path: Path) -> None:
-    hurt = replace(wound("Light"), interval_from=SagaDate(year=1220, month=6, day=3))
+@pytest.mark.parametrize(
+    ("records", "rests"),
+    [
+        (
+            (replace(PELAGIUS, wounds=(HEALING,)),),
+            SagaDate(year=1220, month=6, day=10),
+        ),
+        ((KEEP, HOME, ANN), last_night(SPRING)),
+    ],
+    ids=["recovery", "staying well"],
+)
+def test_a_run_rests_at_each_roll_the_host_throws(
+    tmp_path: Path, records: tuple[Record, ...], rests: SagaDate
+) -> None:
     info = SagaInfo(
         name="Durenmar",
         date=SagaDate(year=1220, month=3, day=1),
         who_rolls="allowed",
     )
-    path = new_saga(tmp_path, replace(PELAGIUS, wounds=(hurt,)), info=info)
+    path = new_saga(tmp_path, *records, info=info)
     with writer_on(path, dice=Falls()) as writer:
         move = played(writer, run(path, own_dice=True))
-        assert move.reached == SagaDate(year=1220, month=6, day=10)
+        assert move.reached == rests
         assert move.stopped == "dice due"
         before = saga_snapshot(path)
         assert_refused_unchanged(

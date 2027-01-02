@@ -285,11 +285,12 @@ def names_told(saga: SagaReads, viewer: Viewer) -> tuple[str, ...]:
 
 
 def dice_asked(
-    viewer: Viewer, setting: WhoRolls, due: list[Happening]
+    viewer: Viewer, setting: WhoRolls, due: list[Happening], *, later: bool = False
 ) -> Callable[[Given], tuple[Question, ...]]:
     """Who throws what falls due on the way, asked of the host's own desktop
-    where that is a choice."""
-    rolls = any(each.due[0] in (RECOVERY, STAYS_WELL) for each in due)
+    where that is a choice. `later` is whether a roll may yet fall due that
+    isn't in `due`."""
+    rolls = later or any(each.due[0] in (RECOVERY, STAYS_WELL) for each in due)
     if viewer != DESKTOP or setting != "allowed" or not rolls:
         return lambda _: ()
     choices = tuple(Choice(value=v, label=said) for v, said in DICE_CHOICES.items())

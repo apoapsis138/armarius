@@ -1,8 +1,8 @@
 """Run Downtime at the port: how far to run, whether to run over ten years, and
 what is said on the saga's pages of a run that stopped early.
 
-Pattern: Memento. What a run came to goes back with each page asked for, and the
-page works out afresh whether it still waits for anything.
+The window keeps what its last run came to and sends it with each page it asks
+for. The page works out afresh whether anything still waits.
 """
 
 from __future__ import annotations
@@ -13,6 +13,7 @@ from typing import Final
 from ..calendarium import (
     SeasonYear,
     first_morning,
+    next_season,
     season_before,
     season_of,
 )
@@ -23,11 +24,13 @@ from ..commands import (
     RunDowntime,
     Stopped,
     WholeSaga,
+    enters_dice_for,
+    may_fall_short,
     seasons_between,
     why_no_run,
 )
-from ..records import LAST_YEAR, SEASONS, SagaDate, Season
-from ..seats import Viewer
+from ..records import LAST_YEAR, SEASONS, Character, SagaDate, Season
+from ..seats import DESKTOP, Viewer, readable
 from ..store import SagaReads
 from .almanac import almanac, day_and_month
 from .creation import number
@@ -70,6 +73,10 @@ class DowntimeForm:
     ) -> FormRequest[ActForm] | None:
         with saga.snapshot():
             days, setting = almanac(saga, viewer, catalog), saga.info().who_rolls
+            bound = viewer == DESKTOP and any(
+                viewer.runs(each) and may_fall_short(saga, catalog, each)
+                for each in readable(saga, Character, viewer)
+            )
         now = season_of(days.now)
         if viewer.role != "storyguide" or now != self.season:
             return None
@@ -85,7 +92,8 @@ class DowntimeForm:
             dice = ()
             if not why_not:
                 due = [each for each in days.due if each.date <= first_morning(to)]
-                dice = dice_asked(viewer, setting, due)(given)
+                later = bound and played > 1
+                dice = dice_asked(viewer, setting, due, later=later)(given)
             length = Fact(label="To be played", value=_seasons(played))
             return Asked(
                 questions=(
@@ -131,10 +139,13 @@ class DowntimeCheck:
     ) -> FormRequest | None:
         with saga.snapshot():
             read, moved_at = WholeSaga(saga.change_counter), saga.undoable_at or 0
-            now, names = saga.info().date, names_told(saga, viewer)
+            info, names = saga.info(), names_told(saga, viewer)
             settled = settling(saga, viewer)
-            plan = first_to_plan(saga, viewer, catalog)
-            waits = plan or first_waiting_roll(saga, viewer, catalog)
+            # In the order that the run is refused for them.
+            by_hand = enters_dice_for(viewer, info, asked=self.own_dice)
+            dice = by_hand and first_waiting_roll(saga, viewer, catalog)
+            waits = dice or first_to_plan(saga, viewer, catalog)
+        now = info.date
         if viewer.role != "storyguide" or now != self.began:
             return None
         ran, until = season_of(now), self.until
@@ -169,7 +180,7 @@ class DowntimeCheck:
                 until=until,
                 began=now,
                 reached=now,
-                stopped="plans" if plan else "dice due",
+                stopped="dice due" if dice else "plans",
                 moved_at=moved_at,
             )
             return Told(title=RUN_DOWNTIME, words=result.words, downtime=run)
@@ -197,9 +208,10 @@ class DowntimeStopped:
 
 def downtime_act(viewer: Viewer, season: SeasonYear) -> Act | None:
     """Running downtime; None for a player, who never moves the date."""
-    if viewer.role != "storyguide" or season.year > LAST_YEAR:
+    if viewer.role != "storyguide" or next_season(season).year > LAST_YEAR:
         return None
-    return Act(label=RUN_DOWNTIME, form=DowntimeForm(season=season))
+    form = DowntimeForm(season=season)
+    return Act(label=RUN_DOWNTIME, form=form, moves_date=True)
 
 
 def downtime_stopped(

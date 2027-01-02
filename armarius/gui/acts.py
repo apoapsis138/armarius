@@ -56,6 +56,7 @@ _ICONS: Mapping[str, Concept] = {
     "Roll": "d10",
     "Same": "hourglass",
     "Set Date": "calendar",
+    "Stamina": "d10",
     "Suggest Events": "import",
     "Undo Advance": "hourglass",
     "Hide": "secrets",

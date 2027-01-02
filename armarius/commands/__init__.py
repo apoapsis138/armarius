@@ -3,7 +3,7 @@ Command, applied by the one writer that owns its write connection."""
 
 from .abilities import RollAbility
 from .books import AddBook, DeleteBook, EditBook
-from .bound import BoundRoll, FallsShort, falls_short
+from .bound import BoundRoll, FallsShort, falls_short, may_fall_short
 from .calendar_entries import (
     MOST_COVENANTS_TOLD,
     AddCalendarEntry,
@@ -63,6 +63,7 @@ from .dates import (
     RunDowntime,
     SetDate,
     UndoAdvance,
+    enters_dice_for,
     seasons_between,
     why_no_run,
 )
@@ -437,12 +438,14 @@ __all__ = [
     "draft_of",
     "draft_rules_changed",
     "entered_roll_probe",
+    "enters_dice_for",
     "falls_short",
     "in_their_lesson",
     "in_their_season",
     "kinds_on",
     "lacking_plans",
     "lesson_of",
+    "may_fall_short",
     "opened",
     "place_held",
     "player_called",
