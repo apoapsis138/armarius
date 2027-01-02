@@ -8,7 +8,7 @@ from pathlib import Path
 from typing import Any
 
 import pytest
-from conftest import INFO, new_saga, writer_on
+from conftest import INFO, assert_refused_unchanged, new_saga, writer_on
 from rules_kit import wound
 from season_kit import SPRING
 from test_bound_to_realm import ANN, HOME, KEEP
@@ -16,7 +16,6 @@ from test_downtime import MARCUS, PELAGIUS
 
 from armarius.calendarium import SeasonYear
 from armarius.catalog import load_definitive_edition
-from armarius.commands import Refused
 from armarius.port.downtime import DowntimeCheck, DowntimeForm, downtime_act
 from armarius.records import BoundCheck, Record, Season, WhoRolls
 from armarius.seats import DESKTOP, Viewer
@@ -73,8 +72,8 @@ def test_what_a_run_waits_for_is_what_it_was_refused_for(
     path = saga(tmp_path, MARCUS, HURT, who_rolls="allowed")
     request = check(path, SeasonYear("Winter", 1220), own_dice=own_dice)
     with writer_on(path) as writer:
-        result = writer.submit(request.command({})).result(10)
-    assert isinstance(result, Refused)
+        asked = request.command({})
+        result = assert_refused_unchanged(writer, path, asked, reason="invalid")
     assert ("waits for its dice" in result.words) is own_dice
     assert request.refused(result).downtime.stopped == stopped
 
