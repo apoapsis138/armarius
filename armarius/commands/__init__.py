@@ -75,6 +75,7 @@ from .diary_entries import (
     EditDiaryEntry,
     PutBackDiaryEntry,
     RemoveDiaryEntry,
+    as_typed,
     diary_is_full,
 )
 from .disclosing import (
@@ -453,6 +454,7 @@ __all__ = [
     "WithCharacter",
     "WorkedOut",
     "XpSpend",
+    "as_typed",
     "ask",
     "auras_today",
     "books_had",

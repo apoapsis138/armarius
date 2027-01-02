@@ -41,7 +41,9 @@ books it names in `source_ids`, apart from `about`, so that it outlives them.
 `unnamed_words` are its words for somebody who doesn't know of them all, NULL if it
 names none. Once one is gone, `player_knew` says whether the character's player
 knew it as it went, and `source_known_to` which storyguides did, as
-`named_known_to` does. `undone` marks an entry whose change Undo Advance took
+`named_known_to` does. `brief` is a season in short, as a JSON list: what they did, the same for
+somebody who doesn't know of its source, what they gained, and then the titles of
+the books that its words name. `undone` marks an entry whose change Undo Advance took
 back.
 
 An entry somebody typed has a random `typed_id`, NULL for every other, and is
@@ -987,6 +989,7 @@ _V43: tuple[str, ...] = ()
 #: An entry somebody typed has an id of its own, which says nothing of the others.
 _V44 = (
     "ALTER TABLE diary ADD COLUMN typed_id TEXT",
+    "ALTER TABLE diary ADD COLUMN brief TEXT CHECK (json_valid(brief))",
     "UPDATE diary SET typed_id = lower(hex(randomblob(16))), version = 1 "
     "WHERE kind = 'typed'",
     "CREATE UNIQUE INDEX diary_typed_id ON diary (typed_id) WHERE typed_id IS NOT NULL",

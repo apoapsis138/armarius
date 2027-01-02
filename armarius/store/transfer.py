@@ -28,12 +28,14 @@ from ..diary_lines import (
     MOST_REMOVED,
     MOST_TYPED_IN_USE,
     Activity,
+    Brief,
     DiarySource,
     Removal,
     TypedMarks,
     TypedText,
+    refuse_sentinel,
 )
-from ..records import TROUPE, Character, Disclosure, Role, SagaDate
+from ..records import TROUPE, Character, Disclosure, Record, Role, SagaDate
 from . import boundary, pictures
 from .errors import InvalidRecord, NewerSaga
 from .game_state import (
@@ -78,10 +80,22 @@ class SeasonSource(Strict):
     known_to: list[str] | None
 
 
+class SeasonBrief(Strict):
+    did: _Words
+    unnamed: _Words
+    gained: _Words
+    titles: list[_Words]
+
+
 class RemovedLine(Strict):
     by: str
     as_player: bool
     at: Annotated[int, Field(ge=1)]
+
+    @model_validator(mode="after")
+    def _by_somebody(self) -> RemovedLine:
+        refuse_sentinel(self.by, as_player=self.as_player)
+        return self
 
 
 class TypedLine(Strict):
@@ -107,8 +121,15 @@ class DiaryLine(Strict):
     named_known_to: list[str] | None = None
     source: SeasonSource | None = None
     activity: Activity | None = None
+    brief: SeasonBrief | None = None
     undone: bool = False
     typed: TypedLine | None = None
+
+    @model_validator(mode="after")
+    def _names_its_titles(self) -> DiaryLine:
+        if self.brief and not all(each in self.words for each in self.brief.titles):
+            raise ValueError("a Diary entry has the titles its words name")
+        return self
 
     @model_validator(mode="after")
     def _as_it_was_typed(self) -> DiaryLine:
@@ -117,14 +138,16 @@ class DiaryLine(Strict):
         if self.typed is None:
             return self
         if (
-            (self.about is not None and len(self.about) != 1)
+            (self.about is not None and (len(self.about) != 1 or not self.about[0]))
             or self.named
             or self.named_known_to is not None
             or self.source is not None
+            or self.brief is not None
             or self.read_by_all
             or self.undone
         ):
             raise ValueError("a typed entry is about one character alone")
+        refuse_sentinel(self.actor, as_player=self.as_player)
         TypedText(
             date=self.date,
             words=self.words,
@@ -209,6 +232,13 @@ def _document_of(saga: SagaReads) -> SagaDocument:
                     known_to=_listed(e.source.known_to),
                 ),
                 activity=e.activity,
+                brief=e.brief
+                and SeasonBrief(
+                    did=e.brief.did,
+                    unnamed=e.brief.unnamed,
+                    gained=e.brief.gained,
+                    titles=list(e.brief.titles),
+                ),
                 undone=e.undone,
                 typed=e.typed
                 and TypedLine(
@@ -319,6 +349,13 @@ def _entry_of(line: DiaryLine, removed: Removal | None) -> DiaryEntry:
             known_to=_ids(source.known_to),
         ),
         activity=line.activity,
+        brief=line.brief
+        and Brief(
+            did=line.brief.did,
+            unnamed=line.brief.unnamed,
+            gained=line.brief.gained,
+            titles=tuple(line.brief.titles),
+        ),
         undone=line.undone,
         longer_text=line.typed.longer_text if line.typed else "",
         typed=line.typed
@@ -326,17 +363,22 @@ def _entry_of(line: DiaryLine, removed: Removal | None) -> DiaryEntry:
     )
 
 
-def _removals(lines: Iterable[DiaryLine]) -> dict[int, Removal]:
+def _removals(
+    lines: Iterable[DiaryLine], records: Iterable[Record]
+) -> dict[int, Removal]:
     """Each Removed line's mark by its place in `lines`, those of one character
     numbered from 1 in the order they were Removed. InvalidRecord if a character has
-    more typed entries than a Diary keeps."""
-    in_use: dict[str, int] = defaultdict(int)
-    taken_out: dict[str, list[tuple[int, int, RemovedLine]]] = defaultdict(list)
+    more typed entries than a Diary keeps, or anything else has one."""
+    others = {each.id for each in records if not isinstance(each, Character)}
+    in_use: dict[str | int, int] = defaultdict(int)
+    taken_out: dict[str | int, list[tuple[int, int, RemovedLine]]] = defaultdict(list)
     for place, line in enumerate(lines):
         if line.typed is None:
             continue
         # A line that is about nobody now is in no Diary, and is counted by itself.
-        whose = line.about[0] if line.about else f"\0{place}"
+        whose = line.about[0] if line.about else place
+        if whose in others:
+            raise InvalidRecord("The import has a typed entry about no character.")
         if line.typed.removed is None:
             in_use[whose] += 1
         else:
@@ -366,7 +408,7 @@ def _build(path: Path, document: SagaDocument) -> None:
     ]
     once("player", ((p.id,) for p in players), _HELD_IN)
     disclosed = _disclosed(document, state)
-    removals = _removals(document.diary)
+    removals = _removals(document.diary, state.records)
     kept = [(entry, _picture_bytes(entry)) for entry in document.pictures]
     with SagaStore.create(path, state.info) as saga:
         with saga.write() as tx:

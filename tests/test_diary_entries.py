@@ -28,11 +28,14 @@ from test_character_conditions import seated
 from armarius.commands import (
     Actor,
     AddDiaryEntry,
+    AddGoal,
     AdvanceSeason,
     Applied,
     Desk,
     EditDiaryEntry,
+    NeedsConfirmation,
     PutBackDiaryEntry,
+    RecordsRead,
     RefusedFor,
     RemoveDiaryEntry,
     Seat,
@@ -50,7 +53,14 @@ from armarius.diary_lines import (
     TypedText,
 )
 from armarius.records import Character, SagaDate
-from armarius.store import DiaryEntry, InvalidRecord, SagaReader, SagaStore
+from armarius.seats import TABLE, typed_acts
+from armarius.store import (
+    DiaryEntry,
+    InvalidRecord,
+    MissingRecord,
+    SagaReader,
+    SagaStore,
+)
 from armarius.store.transfer import export_saga, import_saga
 
 TODAY = SagaDate(year=1220, month=3, day=1)
@@ -251,6 +261,26 @@ def test_an_entry_changed_since_it_was_read_is_refused(
         assert_refused_unchanged(writer, path, asked, reason="stale")
 
 
+def test_the_host_has_what_was_typed_at_its_own_desktop(
+    path: Path, writer: SingleWriter
+):
+    entry = applied(writer, path, add(Desk()))
+    for asked in (edit(SG, entry), remove(SG, entry)):
+        assert_refused_unchanged(writer, path, asked, reason="not permitted")
+    entry = applied(writer, path, edit(Desk(), entry))
+    assert entry.words == "Said again."
+    entry = applied(writer, path, remove(Desk(), entry))
+    assert entry.typed and entry.typed.removed == Removal(by="", as_player=False, at=1)
+    applied(writer, path, put_back(Desk(), entry))
+
+
+def test_in_player_view_nobodys_entry_is_theirs():
+    for writer in ("", "ana", "host"):
+        removal = Removal(by="ana", as_player=True, at=1)
+        for removed in (None, removal):
+            assert not any(typed_acts(TABLE, writer, removed, by_player=True))
+
+
 def test_who_removed_an_entry_says_who_puts_it_back(path: Path, writer: SingleWriter):
     entry = applied(writer, path, add(ANA))
     removed = applied(writer, path, remove(ANA, entry))
@@ -299,10 +329,32 @@ def test_the_entry_removed_longest_ago_is_erased_past_the_most_kept(path: Path):
         )
 
 
+def test_a_refused_write_of_an_entry_leaves_no_trace(path: Path):
+    fill(path, 1)
+    (entry,) = held(path)
+    assert entry.typed
+    with SagaStore.open(path) as saga:
+        was = saga.change_counter
+        with saga.write() as tx:
+            for who, typed_id in (("anas", "gone"), ("pooled", entry.typed.id)):
+                with pytest.raises(MissingRecord):
+                    tx.remove_entry(who, typed_id, "ana", as_player=True)
+                with pytest.raises(MissingRecord):
+                    tx.put_back_entry(who, typed_id)
+        assert saga.change_counter == was
+    assert held(path) == [entry]
+
+
 def test_undo_leaves_what_was_typed_and_asks_nothing_about_it(tmp_path: Path):
     path = new_saga(tmp_path, KNOWN, replace(POOLED, storyguide_id=""))
     with seated(path) as writer:
         _typed_around_an_undo(path, writer)
+
+
+def _edit_pooled(path: Path) -> AddGoal:
+    with SagaReader.open(path) as saga:
+        read = RecordsRead(saga.versions(["pooled"]))
+    return AddGoal(actor=ANA, read=read, character_id="pooled", words="Learn.")
 
 
 def _typed_around_an_undo(path: Path, writer: SingleWriter) -> None:
@@ -315,17 +367,29 @@ def _typed_around_an_undo(path: Path, writer: SingleWriter) -> None:
     sent(AdvanceSeason(actor=SG, read=read))
     with SagaReader.open(path) as saga:
         moved_to = saga.info().date
-    ahead = applied(writer, path, add(ANA, "pooled", date=moved_to, words="Later."))
+    applied(writer, path, add(ANA, "pooled", date=moved_to, words="Later."))
     applied(writer, path, add(Desk(), "pooled", words="By another storyguide."))
     with SagaReader.open(path) as saga:
         assert saga.versions(["pooled"]) == before
-    sent(UndoAdvance(actor=SG))
+    sent(_edit_pooled(path))
+    asks = writer.submit(UndoAdvance(actor=Desk())).result(10)
+    assert isinstance(asks, NeedsConfirmation)
+    asked_at = asks.change_counter
+    # What is typed meanwhile asks for no second confirmation, and a change does.
+    sent(edit(ANA, held(path)[0], date=moved_to, words="Later."))
+    sent(_edit_pooled(path))
+    undo = UndoAdvance(actor=Desk(), confirm_at=asked_at)
+    assert isinstance(writer.submit(undo).result(10), NeedsConfirmation)
+    with SagaReader.open(path) as saga:
+        asked_at = saga.change_counter
+    sent(edit(ANA, held(path)[0], date=moved_to, words="Later."))
+    sent(UndoAdvance(actor=Desk(), confirm_at=asked_at))
     assert [(each.words, each.undone) for each in held(path)] == [
         ("Later.", False),
         ("By another storyguide.", False),
     ]
     # Its words can be put right though its day is now ahead of the saga's.
-    applied(writer, path, edit(ANA, ahead, date=moved_to))
+    sent(edit(ANA, held(path)[0], date=moved_to))
     later = replace(moved_to, year=moved_to.year + 1)
     newest = held(path)[0]
     assert_refused_unchanged(writer, path, edit(ANA, newest, date=later))
@@ -424,6 +488,12 @@ def _many(removed: bool) -> Callable[[dict[str, Any]], None]:
         lambda d: _line(d, named=["pooled"]),
         lambda d: _marked(d, removed={"by": "ana", "as_player": True, "at": 0}),
         lambda d: _marked(d, removed={"by": "ana", "as_player": True}),
+        lambda d: _marked(d, removed={"by": "", "as_player": True, "at": 1}),
+        lambda d: _marked(d, removed={"by": "host", "as_player": False, "at": 1}),
+        lambda d: _line(d, actor=""),
+        lambda d: _line(d, actor="troupe", as_player=False),
+        lambda d: _line(d, about=[""]),
+        lambda d: _line(d, about=["known"]),
         lambda d: _marked(d, id="mine"),
         _many(removed=False),
         _many(removed=True),
@@ -440,8 +510,19 @@ def test_an_import_with_an_entry_nobody_could_type_is_refused_whole(
     assert not (tmp_path / "copy.armarius").exists()
 
 
-def test_an_entry_with_half_its_marks_is_damage(path: Path):
+@pytest.mark.parametrize(
+    "marks",
+    [
+        "removed_at = 1",
+        "removed_as_player = 1",
+        "removed_at = 0, removed_by = 'ana', removed_as_player = 1",
+        "version = 0",
+        "typed_id = ''",
+        "typed_id = NULL, version = 0, kind = 'wound', edited = 1",
+    ],
+)
+def test_an_entry_with_half_its_marks_is_damage(path: Path, marks: str):
     fill(path, 1)
-    damage_saga(path, "UPDATE diary SET removed_at = 1")
+    damage_saga(path, f"UPDATE diary SET {marks}")
     with pytest.raises(Exception, match="damaged"):
         held(path)

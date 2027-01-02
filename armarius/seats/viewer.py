@@ -44,6 +44,15 @@ class Viewer:
         """Whether `actor` names this viewer, in the player role."""
         return self.is_named_player and actor == self.id
 
+    def is_actor(self, actor: str, *, as_player: bool) -> bool:
+        """Whether that is how the Diary names this viewer, in the role they have:
+        the host by no name at all, as `TABLE` is never named."""
+        if as_player:
+            return self.is_player(actor)
+        return self.role == "storyguide" and actor == (
+            "" if self.id == HOST else self.id
+        )
+
     def was_told(self, told: Disclosure) -> bool:
         """Whether it was to this viewer, in the player role, or to every player."""
         return self.is_player(told.player_id) or (
@@ -104,17 +113,15 @@ def typed_acts(
     """Its writer, in the role they wrote it in, edits it. They Remove it, and a
     storyguide a player's. Whoever Removed it puts it back, and any storyguide, so
     that no player brings back what a storyguide took out."""
-
-    def is_theirs(actor: str, *, as_player: bool) -> bool:
-        return viewer.id == actor and as_player == (viewer.role == "player")
-
     runs = viewer.role == "storyguide"
-    own = is_theirs(writer, as_player=by_player)
+    own = viewer.is_actor(writer, as_player=by_player)
     return TypedActs(
         edit=own,
         remove=own or (runs and by_player),
         put_back=runs
-        or (is_theirs(removal.by, as_player=removal.as_player) if removal else own),
+        or (
+            viewer.is_actor(removal.by, as_player=removal.as_player) if removal else own
+        ),
     )
 
 

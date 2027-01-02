@@ -11,9 +11,9 @@ from __future__ import annotations
 from collections.abc import Callable, Iterable, Iterator, Mapping
 from dataclasses import MISSING, InitVar, dataclass, field, fields, replace
 from functools import cached_property
-from typing import NamedTuple, cast, final
+from typing import Literal, NamedTuple, cast, final
 
-from ..diary_lines import Activity, DiarySource, row_of
+from ..diary_lines import Activity, Brief, DiarySource, TypedMarks, row_of
 from ..records import (
     MAX_CHOICE_LENGTH,
     UNNAMED,
@@ -29,7 +29,7 @@ from ..records import (
 from ..rules import has_days
 from ..store import KINDS, DiaryEntry, MissingRecord, SagaReads, Stored
 from .fields import FIELDS, Field, Table, can_read, reaches
-from .viewer import TABLE, Standing, Viewer
+from .viewer import TABLE, Standing, Viewer, typed_acts
 
 
 @dataclass(frozen=True, slots=True)
@@ -39,6 +39,26 @@ class SeenRecord:
     #: The fields the viewer may read, by name. Something kept within a
     #: record, such as a Secret, is a mapping of its own.
     fields: Mapping[str, object]
+
+
+#: Whoever typed or Removed an entry, as its reader is told: never by name or id.
+Somebody = Literal[
+    "you", "the storyguide", "another storyguide", "a player", "another player"
+]
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class SeenTyped:
+    """What the viewer is told of an entry somebody typed."""
+
+    id: str
+    by: Somebody
+    edited: bool = False
+    #: None for one in use.
+    removed_by: Somebody | None = None
+    may_edit: bool = False
+    may_remove: bool = False
+    may_put_back: bool = False
 
 
 @dataclass(frozen=True, slots=True)
@@ -56,6 +76,15 @@ class SeenEntry:
     bookkeeping: bool = False
     #: Whether Undo Advance took back what it tells of.
     undone: bool = False
+    #: The season in short, in words the viewer may read: its `did` is `unnamed`
+    #: to who doesn't know everyone it names.
+    brief: Brief | None = None
+    longer_text: str = ""
+    typed: SeenTyped | None = None
+
+    @property
+    def removed(self) -> bool:
+        return self.typed is not None and self.typed.removed_by is not None
 
 
 @dataclass(frozen=True, slots=True)
@@ -318,7 +347,32 @@ class _DiaryReader:
             entry.activity,
             row_of(entry.kind).bookkeeping,
             entry.undone,
+            brief=entry.brief
+            if named or entry.brief is None
+            else replace(entry.brief, did=entry.brief.unnamed, titles=()),
+            longer_text=entry.longer_text,
+            typed=entry.typed and self._typed(entry, entry.typed),
         )
+
+    def _typed(self, entry: DiaryEntry, marks: TypedMarks) -> SeenTyped:
+        gone, by_player = marks.removed, entry.as_player
+        acts = typed_acts(self.viewer, entry.actor, gone, by_player=by_player)
+        return SeenTyped(
+            id=marks.id,
+            by=self._somebody(entry.actor, as_player=by_player),
+            edited=marks.edited,
+            removed_by=gone and self._somebody(gone.by, as_player=gone.as_player),
+            may_edit=acts.edit and not gone,
+            may_remove=acts.remove and not gone,
+            may_put_back=acts.put_back and gone is not None,
+        )
+
+    def _somebody(self, actor: str, *, as_player: bool) -> Somebody:
+        if self.viewer.is_actor(actor, as_player=as_player):
+            return "you"
+        if self.viewer.role == "player":
+            return "another player" if as_player else "the storyguide"
+        return "a player" if as_player else "another storyguide"
 
 
 @dataclass(frozen=True)

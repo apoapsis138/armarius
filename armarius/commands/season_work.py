@@ -39,6 +39,7 @@ from ..rules import (
     is_incapacitated,
     joined,
     points_needed,
+    season_brief,
     season_gains,
     season_hindrance,
     season_told,
@@ -316,6 +317,7 @@ def _with_made(told: DiaryLine, spent: SeasonPlan, books: list[Book]) -> DiaryLi
         unnamed = " They finished a book."
     else:
         unnamed = f" They finished {len(books)} copies."
+    titles = tuple(dict.fromkeys(each.title for each in books))
     return replace(
         told,
         words=f"{told.words}{_made_words(spent, books)}",
@@ -323,6 +325,7 @@ def _with_made(told: DiaryLine, spent: SeasonPlan, books: list[Book]) -> DiaryLi
             record_ids=frozenset(each.id for each in books),
             unnamed=f"{told.words}{unnamed}",
         ),
+        brief=told.brief and replace(told.brief, titles=titles),
     )
 
 
@@ -479,12 +482,20 @@ def _told(
     learned_from = as_planned and (as_planned.book_id or as_planned.teacher_id)
     found = saga.look_up(learned_from) if learned_from else None
     unnamed, called, source = line(None), None, None
+    titles: tuple[str, ...] = ()
     if found and isinstance(found.record, Book | Character):
         record = found.record
-        called = record.title if isinstance(record, Book) else record.name or UNNAMED
+        if isinstance(record, Book):
+            called, titles = record.title, (record.title,)
+        else:
+            called = record.name or UNNAMED
         source = DiarySource(record_ids=frozenset({record.id}), unnamed=unnamed)
     return DiaryLine(
-        line(called), "season", source=source, activity=diary_activity(activity.name)
+        line(called),
+        "season",
+        source=source,
+        activity=diary_activity(activity.name),
+        brief=replace(season_brief(context, activity, called, gains), titles=titles),
     )
 
 

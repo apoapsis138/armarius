@@ -61,31 +61,39 @@ class _HeldEntry(DiaryEntryCommand):
         return entry
 
 
-def _typed(
-    change: Change,
+def as_typed(
     date: SagaDate,
     words: str,
     activity: Activity | None,
     longer_text: str,
+    *,
+    today: SagaDate,
     was: SagaDate | None = None,
 ) -> TypedText:
-    """What was typed, tidied. An entry left ahead of today by Undo Advance may keep
-    its day."""
-    try:
-        typed = TypedText(
-            date=date,
-            words=one_line(words),
-            activity=activity,
-            longer_text=longer_text.replace("\r\n", "\n").strip(),
-        )
-    except ValueError as error:
-        raise Refusal(str(error)) from error
-    today = change.saga.info().date
+    """What was typed, tidied; ValueError if a Diary can't keep it. An entry left
+    ahead of today by Undo Advance may keep the day it `was`."""
+    typed = TypedText(
+        date=date,
+        words=one_line(words),
+        activity=activity,
+        longer_text=longer_text.replace("\r\n", "\n").strip(),
+    )
     if typed.date > today and typed.date != was:
-        raise Refusal(
+        raise ValueError(
             f"The saga is at {day_in_words(today)}, and an entry can't be later."
         )
     return typed
+
+
+def _tidied(
+    asked: AddDiaryEntry | EditDiaryEntry, change: Change, was: SagaDate | None = None
+) -> TypedText:
+    today = change.saga.info().date
+    said = asked.date, asked.words, asked.activity, asked.longer_text
+    try:
+        return as_typed(*said, today=today, was=was)
+    except ValueError as error:
+        raise Refusal(str(error)) from error
 
 
 def _refuse_full(change: Change, character_id: str) -> None:
@@ -109,7 +117,7 @@ class AddDiaryEntry(DiaryEntryCommand):
     longer_text: str = ""
 
     def change_entry(self, change: Change) -> None:
-        typed = _typed(change, self.date, self.words, self.activity, self.longer_text)
+        typed = _tidied(self, change)
         _refuse_full(change, self.character_id)
         change.write.type_entry(
             actor_name(self.actor),
@@ -130,10 +138,8 @@ class EditDiaryEntry(_HeldEntry):
 
     def change_entry(self, change: Change) -> None:
         was = self.held(change, removed=False)
-        typed = _typed(
-            change, self.date, self.words, self.activity, self.longer_text, was.date
-        )
-        change.write.edit_entry(self.entry_id, typed)
+        typed = _tidied(self, change, was.date)
+        change.write.edit_entry(self.character_id, self.entry_id, typed)
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -156,4 +162,4 @@ class PutBackDiaryEntry(_HeldEntry):
     def change_entry(self, change: Change) -> None:
         self.held(change, removed=True)
         _refuse_full(change, self.character_id)
-        change.write.put_back_entry(self.entry_id)
+        change.write.put_back_entry(self.character_id, self.entry_id)

@@ -103,7 +103,10 @@ def test_a_player_reads_a_line_of_a_listed_kind_that_names_nothing_hidden(
         _keep(path, WHO, kind=kind, named={hidden}, words="HIDDEN", as_player=True)
     assert pages() == before
 
-    read = {viewer: _entries(path, viewer) for viewer in VIEWERS}
+    read = {
+        viewer: tuple(replace(each, typed=None) for each in _entries(path, viewer))
+        for viewer in VIEWERS
+    }
     told = [SeenEntry(MARCH, None, "Plain.", bookkeeping=kind in BOOKKEEPING)]
     assert list(read[ANA]) == (told if kind in FOR_PLAYERS else [])
     assert read[BEN] == read[OTHER_PLAYING] == ()
@@ -231,6 +234,16 @@ def test_an_activity_this_armarius_doesnt_know_is_damage(path: Path):
     (entry,) = _entries(path, ANA)
     assert entry.activity == "Study"
     damage_saga(path, "UPDATE diary SET activity = 'Brewing'")
+    with pytest.raises(UnreadableSaga):
+        _entries(path, ANA)
+
+
+@pytest.mark.parametrize(
+    "brief", ["{}", '["Read"]', '["Read", "Read", ""]', '["Read", 1, "xp"]']
+)
+def test_a_season_in_short_that_isnt_one_is_damage(path: Path, brief: str):
+    _keep(path, WHO, kind="season")
+    damage_saga(path, "UPDATE diary SET brief = ?", (brief,))
     with pytest.raises(UnreadableSaga):
         _entries(path, ANA)
 

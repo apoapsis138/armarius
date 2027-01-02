@@ -256,6 +256,12 @@ def _write_beside(
     host.loop.call_soon_threadsafe(host._owe_views)
 
 
+async def _told(seat: Seat, ask: DiaryAsk) -> tuple[tuple[SeenEntry, ...], int]:
+    page = await seat(ask)
+    assert isinstance(page, DiaryPage)
+    return page.entries, page.count
+
+
 async def test_a_seat_reads_its_diary_and_hears_only_of_entries_it_may_read(
     host: RemoteHost,
     writer: SingleWriter,
@@ -265,12 +271,12 @@ async def test_a_seat_reads_its_diary_and_hears_only_of_entries_it_may_read(
     channel, pipe, _ = await join_and_sign_in(host, identity.pin, "ana")
     seat = Seat(channel)
     ask = DiaryAsk(character_id="ch-ana")
-    assert await seat(ask) == DiaryPage()
+    assert await _told(seat, ask) == ((), 0)
     _write_beside(host, saga_path, "Mine.", as_player=True)
     heard = await recv_json(channel)
     assert heard["type"] == "view_update" and "Mine." not in repr(heard)
-    told = DiaryPage(entries=(SeenEntry(MARCH, "ana", "Mine."),), count=1)
-    assert await seat(ask) == told
+    told = (SeenEntry(MARCH, "ana", "Mine."),)
+    assert await _told(seat, ask) == (told, 1)
 
     # Nothing is pushed for an entry that is the storyguide's alone: the next
     # view sent is of the edit after it.

@@ -145,7 +145,8 @@ def without_typed_ids(raw: sqlite3.Connection) -> None:
     """Leave the Diary as versions 42 and 43 kept it."""
     raw.executescript(
         "DROP INDEX IF EXISTS diary_typed_id; DROP INDEX IF EXISTS diary_typed; "
-        "ALTER TABLE diary DROP COLUMN typed_id;"
+        "ALTER TABLE diary DROP COLUMN typed_id; "
+        "ALTER TABLE diary DROP COLUMN brief;"
     )
 
 

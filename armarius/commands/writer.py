@@ -653,6 +653,13 @@ class SingleWriter:
                 changed, saga_changed = store.changes_since(
                     loaded.advance_change_counter
                 )
+                # What somebody typed in a Diary since, which undo leaves as it is,
+                # takes back nobody's confirmation.
+                confirmed = (
+                    command.confirm_at is not None
+                    and command.confirm_at <= current_counter
+                    and not any(store.changes_since(command.confirm_at))
+                )
                 blocked_for_seat = isinstance(command.actor, Seat) and (
                     store.other_storyguide_changed_since(
                         loaded.advance_change_counter, command.actor.id
@@ -667,7 +674,7 @@ class SingleWriter:
                     LEFT_TO_HOST,
                     "Changes made after the date was moved leave this undo to the host.",
                 )
-            if (changed or saga_changed) and command.confirm_at != current_counter:
+            if (changed or saga_changed) and not confirmed:
                 return NeedsConfirmation(
                     change_counter=current_counter,
                     changed_records=changed,
@@ -998,5 +1005,6 @@ def _enter(
         named=line.named,
         source=line.source,
         activity=line.activity,
+        brief=line.brief,
     )
     return about

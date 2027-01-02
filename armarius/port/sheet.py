@@ -85,6 +85,7 @@ class PageView:
 class Fact:
     """One named fact of a record or entry, in plain words."""
 
+    #: Empty where the value says what it is.
     label: str
     value: str
     #: Where a linked entry's text is printed, when `details` is set.
@@ -126,6 +127,8 @@ class Remark:
 
     mark: Mark
     words: str
+    #: What its words open with that stands out from the rest.
+    opens: str = ""
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -143,6 +146,9 @@ class Summary:
     abridged: bool = False
     #: The unabridged book entry text when `abridged` is True.
     full_description: str = ""
+    #: The titles of books in a `description` of plain words, in their order there;
+    #: None for a description with Markdown of its own.
+    titles: tuple[str, ...] | None = None
     note: str = ""
 
 
@@ -252,6 +258,8 @@ class Entry:
     pick: CellPick | None = None
     #: Whether its name in the list says that it breaks a rule.
     is_broken: bool = False
+    #: Whether it is listed though it no longer holds, such as what was undone.
+    is_over: bool = False
     #: What tells it from one that reads the same, such as what it gave.
     apart: tuple[str, ...] = ()
     #: None for anything but a season of a calendar.
