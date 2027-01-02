@@ -154,6 +154,8 @@ Every ten finished years fold into one chapter with a bookcase, a volume for eac
 
 Click a row to read it in the Inspector. Right-click it for **Open Character**.
 
+Someone who has died keeps their rows. The rows of someone [deleted](help:delete-character) go with them.
+
 ### What you can see
 <!-- help: seasons-page-who-sees -->
 
