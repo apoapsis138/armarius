@@ -523,8 +523,8 @@ def the_work(context: RuleContext, lost: TimeLost) -> tuple[SectionView, ...]:
 BOOKS_OFFERED: Final[Mapping[ActivityName, Offered]] = {
     "writing": Offered(
         about="A season writing a book on an Art or an Ability the author knows "
-        "well. A tractatus takes one season, and a summa as many as its Level "
-        "asks for. It gives the author Exposure.",
+        "well. A tractatus takes one season, or more if months are lost, and a "
+        "summa as many as its Level asks for. It gives the author Exposure.",
         reads=_writing,
     ),
     "copying": Offered(

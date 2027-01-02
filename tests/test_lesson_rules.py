@@ -30,7 +30,9 @@ from armarius.records import (
     ArtXp,
     Character,
     Chosen,
+    DaysHurt,
     PlanSubject,
+    SagaDate,
     TakenEntry,
     Wound,
 )
@@ -249,25 +251,38 @@ def test_teacher_and_class_need_one_language_between_them():
         (60, TimeLost(months=1), 1),
     ],
 )
-@pytest.mark.parametrize("given", [teaching(), training(AWARENESS)])
+@pytest.mark.parametrize(
+    ("given", "thirds"),
+    [(teaching(), (0, 4, 8, 11)), (training(AWARENESS), (0, 3, 6, 9))],
+)
+@pytest.mark.parametrize("wounded", [False, True])
 def test_the_most_months_either_lost_come_off_what_a_student_gains(
-    given: Activity, away: int, lost: TimeLost, left: int
+    given: Activity,
+    thirds: tuple[int, ...],
+    wounded: bool,
+    away: int,
+    lost: TimeLost,
+    left: int,
 ):
-    """A third each, rounded up (DE p. 379). Each is hurt by their own wounds."""
+    """A third each, rounded up (DE p. 379), whether the teacher was away or badly
+    wounded. Their lesser wounds halve nothing of a student's (DE p. 405)."""
     doing = (taught if given.name == "teaching" else trained)(AWARENESS)
-    whole = xp(ANN, TEACHER, given)
     around = learning(ANN, TEACHER, given, days_away=away)
+    if wounded:
+        end = SagaDate(year=1220, month=5, day=31)
+        days = DaysHurt(until=end, moderate=31, severe=away)
+        around = learning(ANN, replace(TEACHER, days_hurt=days), given)
     (gain,) = season_gains(around, doing, lost)
-    assert gain.xp == -(-whole * left // 3)
+    assert gain.xp == thirds[left]
     hurt = TimeLost(months=3 - left, halved=True)
     assert season_gains(around, doing, replace(lost, halved=True)) == season_gains(
         learning(ANN, TEACHER, given), doing, hurt
     )
-    # Only this season of a run is short, so how long it takes is as it was.
+    # How long a score takes is worked out with no months lost in any season.
     assert [
         seasons_until(each, doing, 4, 40)
         for each in (around, learning(ANN, TEACHER, given))
-    ] == [-(-XP[4] // whole)] * 2
+    ] == [-(-XP[4] // thirds[3])] * 2
 
 
 def test_training_is_the_masters_score_and_three():

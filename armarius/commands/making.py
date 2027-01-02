@@ -102,10 +102,10 @@ def is_tractatus_on(book: Book | NewBook, subject: PlanSubject) -> bool:
     return book.kind == "tractatus" and book.subject.key == subject.key
 
 
-def is_same_work(new: NewBook, begun: NewBook) -> bool:
+def begins_same_book(new: NewBook, begun: NewBook) -> bool:
     """Whether the two plans are for one book. A tractatus is told from its
     author's others on the subject by its title alone, whatever its capitals."""
-    if not is_tractatus_on(begun, begun.subject):
+    if begun.kind != "tractatus":
         return new == begun
     titles = new.title.casefold(), begun.title.casefold()
     return is_tractatus_on(new, begun.subject) and titles[0] == titles[1]

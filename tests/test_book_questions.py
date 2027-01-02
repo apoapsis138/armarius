@@ -9,7 +9,7 @@ from pathlib import Path
 from typing import Any
 
 import pytest
-from conftest import new_saga, writer_on
+from conftest import assert_refused_unchanged, new_saga, writer_on
 from lesson_kit import (
     HALL,
     HOME,
@@ -32,15 +32,18 @@ from lesson_kit import (
 from season_kit import SPRING, advance, planning, plans
 
 from armarius.calendarium import next_season
+from armarius.catalog import load_definitive_edition
 from armarius.commands import (
     Applied,
     DeleteBook,
+    Desk,
     EditBook,
     RecordsRead,
     SeasonRuling,
     SingleWriter,
+    UndoAdvance,
 )
-from armarius.port import Asked
+from armarius.port import Asked, planned_seasons
 from armarius.port.forms import Question
 from armarius.port.plan_season import EditSeasonForm
 from armarius.records import (
@@ -56,6 +59,7 @@ from armarius.records import (
 )
 from armarius.store import SagaReader
 
+CATALOG = load_definitive_edition()
 SUMMER = next_season(SPRING)
 CREO = PlanSubject(art="creo")
 LETTERS = scores(dead_language=5, artes_liberales=1, magic_theory=1)
@@ -231,6 +235,10 @@ def test_a_tractatus_cut_short_is_gone_on_with(
     edits = EditSeasonForm(character_id="leandro", season=SPRING)
     short = request(path, edits, STORYGUIDE).asked({})
     assert rows(short, "the_work") == [(quality, "0", "3", "2")]
+    planned = plans(path, "leandro")
+    turn(writer, path)
+    done(writer, UndoAdvance(actor=Desk()))
+    assert (_held(path), plans(path, "leandro")) == ([], planned)
     turn(writer, path)
     (begun,) = _held(path)
     assert (begun.title, begun.points, begun.level) == (title, 2, None)
@@ -242,6 +250,10 @@ def test_a_tractatus_cut_short_is_gone_on_with(
         asked = form.asked(COPY)
         assert choices(asked, "book")[0] == "Go on with Seeds (tractatus)"
         assert "Until done" in choices(asked, "for")
+        twice = BookWork(exposure=(LATIN,), goes_on=True, quickly=True)
+        doing = {"work": twice, "source_ids": ("seeds",) * 2, "making_id": begun.id}
+        both = planning(path, SG, SUMMER, Activity(name=name), "leandro", **doing)
+        assert_refused_unchanged(writer, path, both, match="is of another book")
         done(writer, agreed(form, **COPY, **{"for": "until"}))
     assert rows(asked, "the_work") == [(quality, "2", "3", "1")]
     turn(writer, path)
@@ -252,6 +264,25 @@ def test_a_tractatus_cut_short_is_gone_on_with(
         told = " ".join(each.words for each in saga.diary())
     assert f"{title} has 2 of the 3 points it takes." in told
     assert "They finished" in told
+
+
+def test_a_tractatus_finished_leaves_a_later_plan_to_write_it(
+    path: Path, writer: SingleWriter
+):
+    """It says why nothing comes of it (DE p. 379)."""
+    new = NewBook(title="Seed", kind="tractatus", subject=CREO, language="Latin")
+    work = BookWork(exposure=(LATIN,), begins=new)
+    for season in (SUMMER, SPRING):
+        writes = Activity(name="writing")
+        done(writer, planning(path, SG, season, writes, "leandro", work=work))
+    (_, later) = plans(path, "leandro")
+    turn(writer, path)
+    (book,) = _held(path)
+    assert book.points is None
+    assert plans(path, "leandro")[1] == later
+    with SagaReader.open(path) as saga:
+        shown = planned_seasons(saga, STORYGUIDE, "leandro", CATALOG) or ()
+    assert shown[1].problem.startswith("They write a tractatus with this title")
 
 
 def test_three_tractatus_are_copied_at_once(path: Path, writer: SingleWriter):
