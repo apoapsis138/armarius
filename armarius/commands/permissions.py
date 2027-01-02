@@ -23,7 +23,7 @@ from ..records import (
 from ..seats import DESKTOP, FIELDS, Viewer, may_take, seen, typed_acts
 from ..store import SagaReads
 from .abilities import RollAbility
-from .books import AddBook, DeleteBook, EditBook
+from .books import AddBook, DeleteBook, EditBook, GiveBook
 from .bound import BoundRoll
 from .calendar_entries import (
     AddCalendarEntry,
@@ -405,15 +405,16 @@ def _may_add_book(viewer: Viewer, asked: AddBook, saga: SagaReads) -> bool:
 
 
 def _may_change_book(
-    viewer: Viewer, asked: DeleteBook | EditBook, saga: SagaReads
+    viewer: Viewer, asked: DeleteBook | EditBook | GiveBook, saga: SagaReads
 ) -> bool:
-    """Whoever has a say over its holder's books, and over those of whoever it is
-    handed on to. A book they can't read is refused as one that isn't there."""
+    """Whoever has a say over its holder's books, and over those of whoever an
+    edit hands it on to. A gift's receiver is for `GiveBook` to refuse. A book they
+    can't read is refused as one that isn't there."""
     stored = seen(viewer, saga, asked.book_id)
     if stored is None or not isinstance(stored.record, Book):
         return False
     return _has_say_over(viewer, saga, stored.record.holder_id) and (
-        isinstance(asked, DeleteBook) or _has_say_over(viewer, saga, asked.holder_id)
+        not isinstance(asked, EditBook) or _has_say_over(viewer, saga, asked.holder_id)
     )
 
 
@@ -574,6 +575,7 @@ PERMISSIONS: Mapping[type[SagaCommand], Rule] = {
     AddBook: _may_add_book,
     EditBook: _may_change_book,
     DeleteBook: _may_change_book,
+    GiveBook: _may_change_book,
 }
 
 WHO_ROLLS_HOST_ONLY = "Only the host changes who rolls the dice."

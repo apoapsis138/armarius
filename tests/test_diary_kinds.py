@@ -31,7 +31,8 @@ from armarius.store import SagaReader, SagaStore, UnreadableSaga
 #: The kinds expected to be for players, kept apart from the app's own table so that
 #: opening one there alone fails.
 FOR_PLAYERS = {
-    *("book", "change", "condition", "confidence", "creation", "fatigue", "gear"),
+    *("book", "book given", "change", "condition", "confidence", "creation"),
+    *("fatigue", "gear"),
     *("goal", "plan", "play", "roll", "season", "typed", "virtue", "vis"),
     *("vis hunger", "wound"),
 }

@@ -232,6 +232,9 @@ def test_wisdom_from_ignorance_asks_what_the_book_teaches_them(tmp_path: Path):
     assert "Would give" not in {each.label for each in empty.facts}
     (gives,) = (each.value for each in told.facts if each.label == "Would give")
     assert "7 experience in Theology: Islam" in gives and "Awareness" not in gives
+    made, nothing = (each.breakdown for each in books.entries)
+    assert nothing is None
+    assert made and [each.label for each in made.terms] == ["Book's Quality"]
     asked = _asked(path, book="summa")
     assert "Theology: Islam" in _choices(asked, "instead").values()
     picked = next(
@@ -247,3 +250,42 @@ def test_who_has_no_book_is_told_so(tmp_path: Path):
     asked = _asked(path)
     assert asked.problem == "They have no book to read."
     assert asked.tables[0].empty == asked.problem and not asked.tables[0].entries
+
+
+def test_what_a_books_author_has_is_named_only_to_who_may_read_them(tmp_path: Path):
+    """Even its page would say which Flaw it is, and a signed book tells no more."""
+    flawed = held("vf_incomprehensible")
+    hidden = replace(HERMIT, virtues_and_flaws=flawed)
+    known = replace(JULIA, virtues_and_flaws=flawed)
+    signed = replace(OWN, author="Tytalus", author_id="hermit")
+    hers = replace(OWN, id="hers", title="Owls", author="Julia", author_id="julia")
+    path = new_saga(tmp_path, HALL, HOME, MARCUS, hidden, known, signed, hers)
+
+    def lines(viewer: Viewer, title: str) -> list[tuple[str, int]]:
+        with SagaReader.open(path) as saga:
+            sheet = character_sheet(saga, viewer, "marcus", CATALOG)
+        assert sheet is not None
+        (books,) = (each for each in sheet.sections if each.key == "books")
+        (row,) = (each for each in books.entries if each.cells[0] == title)
+        assert row.breakdown
+        if viewer == ANA and title == "Night":
+            assert "ncomprehensible" not in repr(row) and "134" not in repr(row)
+        return [(each.label, each.amount) for each in row.breakdown.terms]
+
+    quality = ("Book's Quality", 7)
+    assert lines(ANA, "Night") == [quality, ("Hard to learn from", -4)]
+    assert lines(RUNS, "Night") == [quality, ("Incomprehensible", -4)]
+    other = Viewer("other", "storyguide")
+    assert lines(other, "Night") == [quality, ("Hard to learn from", -4)]
+    assert lines(ANA, "Owls") == [quality, ("Incomprehensible", -4)]
+
+
+def test_a_plan_to_read_a_book_since_given_away_keeps_nobody_from_it(
+    tmp_path: Path,
+):
+    """Nor tells its new reader that somebody hidden had planned to."""
+    was = replace(HERS, character_id="hermit", book_id="own")
+    path = new_saga(tmp_path, HALL, HOME, MARCUS, HERMIT, OWN, was)
+    asked = _asked(path, book="own")
+    assert asked.problem == ""
+    assert asked.tables[0].entries[0].cells[-1] == "Yes"

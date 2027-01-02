@@ -643,7 +643,7 @@ Most weapons and shields need a minimum Strength (DE pp. 400-401). **✘** after
 
 **Give to…** hands the item you have chosen to another character. **To** lists everyone you know of, and **How many** asks for part of several alike. It arrives Carried, and both characters' Diaries record the gift. While a character is In Creation, there is nobody to give to on their Worksheet.
 
-It works for [Raw Vis](help:raw-vis) too, and asks how many **Pawns**.
+It works for [Raw Vis](help:raw-vis) too, and asks how many **Pawns**. A [book](help:books) is given whole, once it is finished.
 
 **See also:** [Equipment on the Worksheet](help:creation-worksheet-equipment), [Books](help:books)
 
@@ -700,8 +700,9 @@ With no pawn consumed by the season's last night, Armarius takes one of theirs. 
 **Books**, in the Inventory chapter of a character's sheet, lists the books they own. Choose one to read all of it in the Inspector. Everyone who can open the sheet sees them.
 
 - **Add Book** asks for everything about a book. Only its **Title**, **Subject** and **Language** must be filled in. An **Author** left empty shows as Unknown.
-- **Edit** changes any of it. To give a book away, choose its new owner as **Held by**.
+- **Edit** changes any of it.
 - **Delete** takes it out of the saga, once you agree.
+- **[Give to…](help:give-gear)** hands it to another character, anyone you know of. Both characters' Diaries record the gift.
 
 The character's player and their storyguide make these changes. Right-click a row, or press `Menu` or `Shift+F10`, for the same choices.
 
@@ -709,6 +710,8 @@ The character's player and their storyguide make these changes. Right-click a ro
 <!-- help: reading-books -->
 
 A character who is In Play can [spend a season reading](help:ways-reading) any book they own, or one of their covenant's. Choose a book to see in the Inspector what a season with it **Would give** them, or **✘** and why it would give nothing. Plan the season in their **Planning** chapter.
+
+The Inspector also lists how **Would give** is made up: the book's Quality, then each thing that changes it, such as Book Learner. **Gain Limit** is what a summa's Level holds back, since it takes nobody past that score (DE p. 378). This covers only what the book is about, and not what Elemental Magic or the like adds in other subjects. **Hard to learn from** is something its author has, when they are someone you can't read about. A signature alone doesn't say what it is.
 
 ### Writing and copying a book
 <!-- help: making-books -->

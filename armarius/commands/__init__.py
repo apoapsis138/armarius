@@ -2,7 +2,7 @@
 Command, applied by the one writer that owns its write connection."""
 
 from .abilities import RollAbility
-from .books import AddBook, DeleteBook, EditBook
+from .books import AddBook, DeleteBook, EditBook, GiveBook
 from .bound import BoundRoll, FallsShort, falls_short, may_fall_short
 from .calendar_entries import (
     MOST_COVENANTS_TOLD,
@@ -370,6 +370,7 @@ __all__ = [
     "FinishEffect",
     "FinishSteps",
     "ForgetName",
+    "GiveBook",
     "GiveGear",
     "GiveRawVis",
     "GivenAbilityDraft",
