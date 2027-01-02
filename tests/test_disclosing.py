@@ -49,6 +49,7 @@ from armarius.commands import (
     UndoAdvance,
     revealed_by_lesson,
 )
+from armarius.diary_lines import DiarySource
 from armarius.port import SectionView, character_sheet
 from armarius.port.care_form import EditCareForm
 from armarius.port.known_names import ForgetNameForm
@@ -614,6 +615,24 @@ def test_an_id_only_a_disclosure_still_names_is_never_used_again(
             tokens = iter(["aaaa", "bbbb"])
             monkeypatch.setattr(secrets, "token_hex", lambda _, it=tokens: next(it))
             assert made().endswith("-bbbb")
+
+        # Nor one the Diary lists among those who knew somebody since deleted.
+        source = DiarySource(
+            record_ids=frozenset({"gone"}),
+            unnamed="A book.",
+            known_to=frozenset({"player-dddd"}),
+        )
+        with saga.write() as tx:
+            tx.keep_diary(
+                saga.info().date,
+                "",
+                "Sparks.",
+                named_known_to=["player-cccc"],
+                source=source,
+            )
+        tokens = iter(["cccc", "dddd", "eeee"])
+        monkeypatch.setattr(secrets, "token_hex", lambda _: next(tokens))
+        assert saga.seats().create_player("Sue", "player").id == "player-eeee"
 
 
 def test_a_seat_is_told_to_draw_again_only_for_a_name_its_pages_show(
