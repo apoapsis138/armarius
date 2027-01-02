@@ -26,6 +26,7 @@ from ..records import (
     Covenant,
     PlanSubject,
     SeasonPlan,
+    is_whole_number,
 )
 from ..rules import (
     EXPOSURE_CITATION,
@@ -283,7 +284,7 @@ def days_said(asking: Asking) -> int | None:
     """The days away ruled on the form, which it asks last; None while that is no
     number of them."""
     days = asking.given.get("days_away")
-    if isinstance(days, int) and 0 <= days <= MOST_DAYS_IN_SEASON:
+    if is_whole_number(days) and 0 <= days <= MOST_DAYS_IN_SEASON:
         return days
     return None
 
