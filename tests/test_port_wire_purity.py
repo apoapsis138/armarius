@@ -49,12 +49,8 @@ from armarius.port import (
     FormRequest,
     Question,
     RollOutcome,
-    SagaContentView,
-    SagaView,
     SectionView,
     SeenContext,
-    SheetView,
-    WorksheetView,
     character_sheet,
     character_worksheet,
     saga_content_view,
@@ -62,6 +58,8 @@ from armarius.port import (
 )
 from armarius.port.pages import Page
 from armarius.port.recovered_roll import RecoveredRoll
+from armarius.port.seasons_page import seasons_view
+from armarius.port.sheet import PageView
 from armarius.port.taking import AddVirtuesForm, EditVirtueForm
 from armarius.records import (
     TROUPE,
@@ -173,7 +171,7 @@ def _assert_codec_roundtrip(value: object, name: str) -> None:
         return form.handle
 
     shown, kind = value, Asked
-    if isinstance(value, SagaView | SagaContentView | SheetView | WorksheetView):
+    if isinstance(value, PageView):
         shown, kind = Page(view=value), Page
     said = json.loads(json.dumps(encode(shown, kind, keep), allow_nan=False))
     read = decode(said, kind)
@@ -183,7 +181,7 @@ def _assert_codec_roundtrip(value: object, name: str) -> None:
 
 def test_page_views_hold_only_pure_serializable_data(tmp_path: Path) -> None:
     """Every page view (`WorksheetView`, `SheetView`, `SagaView`,
-    `SagaContentView`) round-trips cleanly through JSON/wire encoding with zero
+    `SagaContentView`, `SeasonsView`) round-trips cleanly through JSON/wire encoding with zero
     callables, `Catalog`, or `SagaReads` references."""
     creating = replace(
         FLAMMA,
@@ -194,7 +192,15 @@ def test_page_views_hold_only_pure_serializable_data(tmp_path: Path) -> None:
             CreationSpend(budget="stage_later_life", target="ab_awareness", amount=5),
         ),
     )
-    path = new_saga(tmp_path, KNOWN, DELL, FLAMMA, creating)
+    played = SeasonPlan(
+        id="plan-played",
+        character_id=FLAMMA.id,
+        year=1219,
+        season="Winter",
+        activity=STUDY,
+        applied=True,
+    )
+    path = new_saga(tmp_path, KNOWN, DELL, FLAMMA, creating, played)
     # Give `creating` a kept portrait so `PortraitEdits.another` is populated too.
     png = (
         b"\x89PNG\r\n\x1a\n\x00\x00\x00\rIHDR\x00\x00\x00\x01\x00\x00\x00\x01"
@@ -215,6 +221,7 @@ def test_page_views_hold_only_pure_serializable_data(tmp_path: Path) -> None:
         views = {
             "SagaView": saga_view(reader, DESKTOP, CATALOG),
             "SagaContentView": saga_content_view(reader, DESKTOP, CATALOG),
+            "SeasonsView": seasons_view(reader, DESKTOP, CATALOG),
             "SheetView(In Play)": character_sheet(reader, DESKTOP, FLAMMA.id, CATALOG),
             "SheetView(In Creation)": character_sheet(
                 reader, DESKTOP, creating.id, CATALOG

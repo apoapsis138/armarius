@@ -167,18 +167,16 @@ class MainWindow(QMainWindow):
         """Esc: cancel the step on top, else close Help, else go up a page."""
         if self._steps is not None and (steps := self._steps.open()):
             steps[-1].reject()
-        elif (
-            not (self._help is not None and self._help.close()) and len(self._trail) > 1
-        ):
+        elif (self._help is not None and self._help.close()) or len(self._trail) == 1:
+            return
+        elif not self.changes.seasons.back():
             self._up_to(len(self._trail) - 2)
 
     def current_page(self) -> QWidget:
         """The underlying page behind Help, if Help is open."""
         return self._page
 
-    def _go(
-        self, character: str | None, slot: str | None, making: bool = False
-    ) -> None:
+    def go(self, character: str | None, slot: str | None, making: bool = False) -> None:
         self.flush_current_page()
         self._remember_chapter()
         self.character_id, self.slot, self.making = character, slot, making
@@ -193,16 +191,18 @@ class MainWindow(QMainWindow):
             self.flush_current_page()
             self.close_saga()
             self.in_joined = False
-        self._go(self.character_id if level >= 2 else None, None)
+        self.go(self.character_id if level >= 2 else None, None)
 
     def open_character(self, character_id: str) -> None:
-        self._go(character_id, None)
+        self.go(character_id, None)
 
     def open_worksheet(self, character_id: str) -> None:
-        self._go(character_id, None, making=True)
+        self.go(character_id, None, making=True)
 
-    def open_page(self, key: str) -> None:
-        self._go(None, key)
+    def open_page(self, key: str, *, at_first: bool = False) -> None:
+        if at_first:
+            self._chapters.pop((None, key, False), None)
+        self.go(None, key)
 
     def focusNextPrevChild(self, next: bool) -> bool:
         """Tab and Shift+Tab go through the page before the window's own

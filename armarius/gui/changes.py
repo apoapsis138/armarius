@@ -26,17 +26,20 @@ from ..port import (
     WorksheetView,
     XpRows,
 )
+from ..port.move_forms import AdvanceSeasonForm
 from ..port.pages import Page, PageAsk
 from ..port.saga_content import SagaContentView
+from ..port.seasons_page import SeasonsView
 from ..port.table_asks import AddRow, ReadRows, SaveLabSeasons, SaveRow
 from . import cautions, medallions, motion, quick_toggles
 from .form_window import FormWindow
 from .move_told import MoveTold
-from .open_saga import SAGA_CONTENT, OpenSaga
+from .open_saga import SAGA_CONTENT, SEASONS, OpenSaga
 from .places import Place
 from .player_view import switch_view
 from .portrait_choice import change_portrait
 from .season_turn import SeasonShow
+from .seasons_visit import SeasonsVisit
 from .source import TYPING_RESTS, DeskSource, Making, Opening, Sent, Source
 from .step_edits import SaveOutcome, TableActions
 from .step_lab_years import reconcile_lab_drafts, remember_shown_years
@@ -62,6 +65,7 @@ class Changes:
         self._just_made: str | None = None
         #: The month the Calendarium is turned to; None for the Saga date's.
         self._month: int | None = None
+        self.seasons = SeasonsVisit(window)
         self.move_told = MoveTold(self.ask_act)
         self.season_show = SeasonShow(window)
 
@@ -86,6 +90,7 @@ class Changes:
         """Close what is open to read from the saga."""
         self._redraw_after_menu = False
         self._just_made = self._month = None
+        self.seasons.forget()
         self.move_told.forget()
         self.season_show.stop()
         self._chosen_years.clear()
@@ -130,6 +135,8 @@ class Changes:
         win, who = self.window, self.window.character_id
         if win.slot == SAGA_CONTENT:
             return PageAsk(kind="content")
+        if win.slot == SEASONS:
+            return self.seasons.asks(before)
         if who is None:
             return PageAsk(month=self._month)
         if not win.making:
@@ -155,6 +162,8 @@ class Changes:
         of_one = isinstance(view, WorksheetView | SheetView)
         win.character_id = view.id if of_one else None
         win.slot = SAGA_CONTENT if isinstance(view, SagaContentView) else None
+        if isinstance(view, SeasonsView):
+            win.slot = SEASONS
         creating = isinstance(view, SheetView) and view.play_state == "In Creation"
         win.set_drafting(win.making or creating)
         if page.superseded or (
@@ -177,6 +186,8 @@ class Changes:
         done = self.show(self._send(act.form), title)
         if done and self._month is not None and act.moves_date:
             self.turn_month(None)
+        if done and isinstance(act.form, AdvanceSeasonForm):
+            self.seasons.show_played(act.form.ends)
         return done
 
     def turn_month(self, month: int | None) -> None:

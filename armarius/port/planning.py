@@ -159,7 +159,9 @@ def _subjects(context: RuleContext, activity: Activity) -> str:
     return ", ".join(subject_label(context, each) for each in activity.subjects)
 
 
-def _gains(context: RuleContext, gained: tuple[PlanGain, ...], *, named: bool) -> str:
+def gains_named(
+    context: RuleContext, gained: tuple[PlanGain, ...], *, named: bool = True
+) -> str:
     """ "+1 xp, +1 xp", or "Latin +1 xp, Magic Theory +1 xp"."""
     return ", ".join(
         f"{subject_label(context, each.subject)} +{each.xp} xp"
@@ -181,7 +183,7 @@ def _this_season(all_of: _Seasons, _: Subject, view: SectionView) -> SectionView
     season, context = all_of.this, all_of.context
     facts = [("Activity", _called(season))]
     if spent := season.spent:
-        gained = _gains(context, spent.gained, named=not season.default)
+        gained = gains_named(context, spent.gained, named=not season.default)
         gives = "Gave" if spent.applied else "Would give"
         facts += [
             ("Subject", _subjects(context, spent.activity)),
@@ -273,7 +275,7 @@ def _seasons_ahead(all_of: _Seasons, _: Subject, view: SectionView) -> SectionVi
                 _called(season),
                 f"✘ {spent.problem}" if spent.problem else subjects,
                 # One who teaches learns something else than what they teach.
-                _gains(context, spent.gained, named=bool(spent.activity.exposure)),
+                gains_named(context, spent.gained, named=bool(spent.activity.exposure)),
                 spent.place or _NOWHERE,
             )
         listed.append(
@@ -318,7 +320,7 @@ def _details(context: RuleContext, season: _Season, standing: str) -> Summary:
         facts = (Fact(label="Days away", value=days),) if days else ()
         return Summary(title=str(season.at), subtitle=_UNPLANNED, facts=facts)
     said = _called(season)
-    gained = _gains(context, spent.gained, named=True)
+    gained = gains_named(context, spent.gained, named=True)
     facts = (
         ("Subject", _subjects(context, spent.activity)),
         ("Book", spent.book),

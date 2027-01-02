@@ -19,6 +19,7 @@ from ..store import SagaReads
 from .new_character import made_to_change
 from .saga import SagaView, saga_view
 from .saga_content import SagaContentView, saga_content_view
+from .seasons_page import SeasonsView, seasons_view
 from .sheet import SheetView
 from .views import character_sheet
 from .worksheet import WorksheetView, character_worksheet
@@ -26,7 +27,7 @@ from .xp_table import Typed, XpRows, xp_table_rows
 
 #: "made" is the sheet of someone just made, or their worksheet if that is where
 #: they are changed first.
-PageKind = Literal["saga", "content", "sheet", "worksheet", "made"]
+PageKind = Literal["saga", "content", "seasons", "sheet", "worksheet", "made"]
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -39,6 +40,8 @@ class PageAsk:
     #: The month the saga's Calendarium is turned to, as its view counts them;
     #: None for the saga's own.
     month: int | None = None
+    #: The year the Seasons page is turned to; None for the last one played.
+    year: int | None = None
     #: The year chosen in each stage given year by year.
     chosen_years: Mapping[str, int | None] = field(
         default_factory=dict[str, int | None]
@@ -50,7 +53,7 @@ class PageAsk:
 
 @dataclass(frozen=True, slots=True, kw_only=True)
 class Page:
-    view: SagaView | SagaContentView | SheetView | WorksheetView
+    view: SagaView | SagaContentView | SeasonsView | SheetView | WorksheetView
     #: Each table of a worksheet's steps with what was typed in it.
     tables: Mapping[str, XpRows] = field(default_factory=dict[str, XpRows])
     #: Whether anything typed was let go, as the saga has changed under it.
@@ -71,6 +74,8 @@ def read_page(
         kind = ask.kind
         if kind == "content":
             return Page(view=saga_content_view(saga, viewer, catalog))
+        if kind == "seasons":
+            return Page(view=seasons_view(saga, viewer, catalog, year=ask.year))
         if kind == "made" and made_to_change(saga, ask.character_id):
             kind = "worksheet"
         if kind == "worksheet":

@@ -7,6 +7,7 @@ afresh for one viewer, and nothing in it says that something was left out.
 
 from __future__ import annotations
 
+from collections.abc import Iterable
 from dataclasses import dataclass
 
 from ..calendarium import SeasonYear, season_of
@@ -116,7 +117,7 @@ def saga_view(
         panel = date_panel(saga, viewer)
         calendarium = month_grid(saga, viewer, catalog, month)
         waiting = needs_you(saga, viewer, catalog)
-        played = saga.played_seasons()
+        played = seasons_over(saga, characters, season_of(info.date))
     known = {record.id for record in (*covenants, *characters)} | places.keys()
     read = characters_by_name(characters, viewer, known)
     people = tuple(_person(each, info, catalog) for each in read)
@@ -167,15 +168,24 @@ def saga_view(
         calendarium=calendarium,
         needs_you=waiting,
         days_away=days_away_act(viewer, now),
-        seasons_played=_played(played, now),
+        seasons_played=_played(played),
     )
 
 
-def _played(played: list[SeasonYear], now: SeasonYear) -> tuple[Fact, ...]:
+def seasons_over(
+    saga: SagaReads, whose: Iterable[Character], now: SeasonYear
+) -> list[SeasonYear]:
+    """Each season before `now` that ended with one of theirs worked out, the
+    last first."""
+    played = saga.played_seasons({each.id for each in whose})
     over = [each for each in played if order_of(each) < order_of(now)]
-    last = max(over, key=order_of, default=None)
+    return sorted(over, key=order_of, reverse=True)
+
+
+def _played(played: list[SeasonYear]) -> tuple[Fact, ...]:
+    last = played[0] if played else None
     return (
-        Fact(label="Years", value=str(len({each.year for each in over}))),
+        Fact(label="Years", value=str(len({each.year for each in played}))),
         Fact(label="Last", value=str(last) if last else "None"),
     )
 

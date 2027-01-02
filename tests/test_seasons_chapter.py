@@ -145,11 +145,16 @@ def test_advance_season_lists_who_it_waits_for_until_no_one_is_left(tmp_path: Pa
 
 
 def test_the_chapter_says_which_seasons_were_played_and_what_waits(path: Path):
-    for viewer in (DESKTOP, ANA):
+    # A season only a character they don't know of had is none to anyone else.
+    for viewer, years, last in (
+        (OTHER, "2", "Winter 1219"),
+        (DESKTOP, "1", "Spring 1218"),
+        (ANA, "1", "Spring 1218"),
+    ):
         seen = page(path, viewer)
         facts = [(each.label, each.value) for each in seen.seasons_played]
-        assert facts == [("Years", "2"), ("Last", "Winter 1219")]
-        assert (seen.days_away is not None) == (viewer == DESKTOP)
+        assert facts == [("Years", years), ("Last", last)]
+        assert (seen.days_away is not None) == (viewer != ANA)
     assert [group.key for group in page(path, DESKTOP).needs_you] == ["no_plan"]
     assert page(path, ANA).needs_you == ()
     (waits,) = page(path, SG).needs_you

@@ -793,6 +793,8 @@ Their raw vis goes with them, and the question says how many pawns. To keep it, 
 
 The books they hold are deleted too. Books they wrote that somebody else holds are kept, with their name as the author.
 
+What they did in past seasons goes from [the Seasons page](help:seasons-page). Someone who has died keeps their place there.
+
 A magus who holds another magus's voting sigil can't be deleted until it is given back: change who holds it on the other magus's own sheet, under Hermetic Background.
 
 The magi they trained keep their name and House as **Parens**, with no sheet to open. The question names those you know of.
