@@ -101,7 +101,7 @@ Someone with no such Ability gains nothing, and neither does anyone who is Incap
 # The Seasons chapter
 <!-- help: saga-seasons -->
 
-The saga's page has a **Seasons** chapter. **Needs You** lists whatever is waiting for you. **Seasons Played** says how many seasons the saga has behind it, and has **Days Away** for the storyguide. Click its card for [the Seasons page](help:seasons-page).
+The saga's page has a **Seasons** chapter. **Needs You** lists whatever is waiting for you. **Seasons Played** says how many seasons the saga has behind it, and has **Days Away** and **Run Downtime** for the storyguide. Click its card for [the Seasons page](help:seasons-page).
 
 ### Needs You
 <!-- help: needs-you -->
@@ -133,17 +133,33 @@ After an adventure, **Days Away** says for several characters at once how long t
 - Everyone keeps the plan they had. Someone with no plan still needs one.
 - A month or more away comes up under **Days away to settle**.
 
+### Run Downtime
+<!-- help: downtime-run -->
+
+**Run Downtime** plays one season after another, as **Advance Season** does, until the season you pick begins. That season isn't played. It goes up to 25 years at once, and asks first if it would play more than ten years.
+
+It stops early at the first of these, and the seasons before it stay played:
+
+- **Someone has no plan, or a plan that can't happen**, for the next season. Anyone with a [default plan](help:planning-defaults) follows it, so plan ahead for the others.
+- **A roll waits for you**, because you enter your own dice.
+- **Something fell due that needs a storyguide**, such as a wound that got much worse.
+- **A roll was made that can take Confidence**, so that a point can be spent before more time passes.
+
+**Downtime Stopped** then says how far it got and why, with a button that settles it where there is one. It goes away once that is settled or the date moves again. Run Downtime again to go on.
+
+However many seasons it played, one [Undo Advance](help:undo-advance) takes them all back. While a long run is worked out, nobody can change the saga.
+
 # The Seasons page
 <!-- help: seasons-page -->
 
-What everyone did with each season the saga has played. Open it from the **Seasons Played** card in the saga's [Seasons chapter](help:saga-seasons). After **Advance Season** it opens by itself on the computer that has the saga open, at the season just played, and **Esc** goes back to the page that was on show. Nobody at a Remote seat is moved to another page.
+What everyone did with each season the saga has played. Open it from the **Seasons Played** card in the saga's [Seasons chapter](help:saga-seasons). After **Advance Season** or **Run Downtime** it opens by itself on the computer that has the saga open, at the last season played, and **Esc** goes back to the page that was on show. Nobody at a Remote seat is moved to another page.
 
 ### Years and decades
 <!-- help: seasons-page-years -->
 
 Each year has a chapter, the last one first, and in it the last season comes first. The years are counted from the first season anyone you know of did something in.
 
-Every ten finished years fold into one chapter with a bookcase, a volume for each year. Click a volume to read its year. From the keyboard, the arrow keys, `Home` and `End` move along the shelf, and `Enter` opens a volume. **Undo Advance** takes its season off the page, and unfolds the ten years again if it was the only season played after them.
+Every ten finished years fold into one chapter with a bookcase, a volume for each year. Click a volume to read its year. From the keyboard, the arrow keys, `Home` and `End` move along the shelf, and `Enter` opens a volume. **Undo Advance** takes off the page each season the last move played, and unfolds the ten years again if nothing else was played after them.
 
 ### A season
 <!-- help: seasons-page-season -->

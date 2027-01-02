@@ -4,6 +4,7 @@ in groups that fold, over the seasons that were played."""
 from __future__ import annotations
 
 from collections.abc import Callable
+from functools import partial
 
 from PySide6.QtCore import Qt
 from PySide6.QtWidgets import QPushButton, QVBoxLayout, QWidget
@@ -14,6 +15,7 @@ from ..port.needs_you import NeedsYouGroup
 from .act_rows import act_rows
 from .acts import act_button
 from .cards import card_facts, record_card, symbol_label
+from .downtime_stopped import downtime_stopped_part
 from .fold import remembered
 from .places import at
 from .sections import section
@@ -33,15 +35,21 @@ def seasons_parts(
     ask: Callable[[Act], object],
     open_seasons: Callable[[], None],
 ) -> list[QWidget]:
-    parts: list[QWidget] = [chapter_title("Needs You", p)] if view.needs_you else []
+    stopped = view.downtime_stopped
+    parts = [downtime_stopped_part(stopped, p, ask)] if stopped else list[QWidget]()
+    if view.needs_you:
+        parts.append(chapter_title("Needs You", p))
     parts += [_Group(each, p, open_character, ask) for each in view.needs_you]
     name, about = "The Seasons Played", "What everyone did each season"
     symbol = symbol_label(artwork.icon("calendar"), p)
     said = f"{about}, and what it gave them"
     card = at(record_card(name, said, p, symbol, open_seasons), _PLAYED, name)
     card_facts(card, [(each.label, each.value) for each in view.seasons_played], p)
-    away = view.days_away
-    buttons = [act_button(away.label, p, lambda: ask(away), _PLAYED)] if away else ()
+    buttons = [
+        act_button(act.label, p, partial(ask, act), _PLAYED)
+        for act in (view.days_away, view.run_downtime)
+        if act
+    ]
     parts.append(section(_PLAYED, p, card_grid([card], 2), buttons=buttons))
     return parts
 

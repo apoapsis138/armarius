@@ -16,6 +16,7 @@ from ..catalog import Catalog
 from ..seats import Viewer
 from ..settings import SavedSagaSettings
 from ..store import SagaReads
+from .forms import DowntimeRun
 from .new_character import made_to_change
 from .saga import SagaView, saga_view
 from .saga_content import SagaContentView, saga_content_view
@@ -42,6 +43,8 @@ class PageAsk:
     month: int | None = None
     #: The year the Seasons page is turned to; None for the last one played.
     year: int | None = None
+    #: The last run of downtime asked for from there, to say where it stopped.
+    downtime: DowntimeRun | None = None
     #: The year chosen in each stage given year by year.
     chosen_years: Mapping[str, int | None] = field(
         default_factory=dict[str, int | None]
@@ -75,7 +78,10 @@ def read_page(
         if kind == "content":
             return Page(view=saga_content_view(saga, viewer, catalog))
         if kind == "seasons":
-            return Page(view=seasons_view(saga, viewer, catalog, year=ask.year))
+            played = seasons_view(
+                saga, viewer, catalog, year=ask.year, downtime=ask.downtime
+            )
+            return Page(view=played)
         if kind == "made" and made_to_change(saga, ask.character_id):
             kind = "worksheet"
         if kind == "worksheet":
@@ -93,7 +99,14 @@ def read_page(
         if sheet is not None:
             return Page(view=sheet, superseded=lost)
         kept = saved_settings() if saved_settings is not None else None
-        front = saga_view(saga, viewer, catalog, saved_settings=kept, month=ask.month)
+        front = saga_view(
+            saga,
+            viewer,
+            catalog,
+            saved_settings=kept,
+            month=ask.month,
+            downtime=ask.downtime,
+        )
         return Page(view=front, superseded=lost)
 
 

@@ -44,7 +44,7 @@ from .creation import called, signed
 from .death import DeathWindow
 from .entered_dice import EnteredDiceForm, RollOutcome, made_with, tell_of
 from .entry_choices import Asking
-from .forms import ActForm, ActRequest, FormRequest, Told
+from .forms import Act, ActForm, ActRequest, FormRequest, Told
 from .health_forms import alive, dies, wound_named
 from .medics import Medics, medics_of, with_medic
 from .recovered_roll import offering_confidence
@@ -304,23 +304,42 @@ class WaitingRoll:
         if viewer != DESKTOP:
             return None
         with saga.snapshot():
-            form = next(self._waiting(saga, viewer, catalog), None)
+            form = next(_waiting(saga, viewer, catalog), None)
             return form.request(saga, viewer, catalog) if form else None
 
-    def _waiting(
-        self, saga: SagaReads, viewer: Viewer, catalog: Catalog
-    ) -> Iterator[RecoveryRollForm | BoundRollForm]:
-        now = saga.info().date
-        run = [who for who in readable(saga, Character, viewer) if viewer.runs(who)]
-        for who in run:
-            for when, wound in recoveries_due(who):
-                if when <= now:
-                    yield RecoveryRollForm(
-                        character_id=who.id, wound_id=wound.id, by_hand=True
-                    )
-        for who in run:
-            if stays_well_waits(saga, viewer, who.id, catalog):
-                yield BoundRollForm(character_id=who.id, by_hand=True)
+
+def _waiting(
+    saga: SagaReads, viewer: Viewer, catalog: Catalog
+) -> Iterator[RecoveryRollForm | BoundRollForm]:
+    now = saga.info().date
+    run = [who for who in readable(saga, Character, viewer) if viewer.runs(who)]
+    for who in run:
+        for when, wound in recoveries_due(who):
+            if when <= now:
+                yield RecoveryRollForm(
+                    character_id=who.id, wound_id=wound.id, by_hand=True
+                )
+    for who in run:
+        if stays_well_waits(saga, viewer, who.id, catalog):
+            yield BoundRollForm(character_id=who.id, by_hand=True)
+
+
+def first_waiting_roll(
+    saga: SagaReads, viewer: Viewer, catalog: Catalog
+) -> tuple[str, Act] | None:
+    """Whose roll the date rests at, with the roll; None for anyone but the
+    host's own desktop, whose dice alone a move waits for."""
+    if viewer != DESKTOP:
+        return None
+    with saga.snapshot():
+        form = next(_waiting(saga, viewer, catalog), None)
+        found = form and alive(saga, viewer, form.character_id, catalog)
+    if form is None or not found:
+        return None
+    label = "Stamina Roll" if isinstance(form, BoundRollForm) else "Roll Recovery"
+    return f"{called(found.seen)}'s roll waits for its dice", Act(
+        label=label, form=form
+    )
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
