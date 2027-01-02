@@ -74,6 +74,8 @@ def test_an_older_sagas_diary_is_sorted_by_who_may_read_it(tmp_path: Path):
     set_user_version(path, 39)
     with SagaStore.open(path) as saga:
         read = [entry.words for entry in saga.diary_of("ch-1", "ana")]
+        for unnamed in (saga.diary_of("ch-1", ""), saga.diary_since(0, "")):
+            assert [entry.words for entry in unnamed] == ["Everyone's."]
     assert found() == sorted_as_written and read == ["Everyone's.", "Ana's."]
 
 

@@ -346,7 +346,7 @@ class RemoteHost:
         #: The bytes of Pictures let in from each seat. The worker's too.
         self._pictures_sent: Counter[str] = Counter()
         #: Whose turn it is among one seat's connections to read the Diary, and
-        #: when its next may begin. The loop's.
+        #: when its next may begin, which the worker notes before the turn ends.
         self._diary_turns: defaultdict[str, asyncio.Lock] = defaultdict(asyncio.Lock)
         self._diary_rests: dict[str, float] = {}
         self._runner: web.AppRunner | None = None

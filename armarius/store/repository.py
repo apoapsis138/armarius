@@ -354,7 +354,7 @@ class SagaReads:
         for a `player` as in `diary_of`."""
         return self._entries(
             "FROM diary WHERE change_counter > ?1 AND (?2 IS NULL OR read_by_all "
-            "OR (as_player AND actor = ?2)) ORDER BY id",
+            "OR (as_player AND actor = nullif(?2, ''))) ORDER BY id",
             change_counter,
             player,
         )
