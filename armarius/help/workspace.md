@@ -1017,7 +1017,7 @@ It **replaces** all the childhood experience spent so far. The Native Language, 
 ### Abilities on a step
 <!-- help: creation-worksheet-abilities -->
 
-Early Childhood and Later Life show the character's Abilities as one table. A row has the experience earlier steps gave, a box for this step's, the total, the score and the Specialty.
+Early Childhood and Later Life show the character's Abilities as one table. A row has the experience earlier steps gave, a box for this step's, the total, the score and the Specialty. A companion's or a grog's years can be [planned season by season](help:creation-seasons) instead.
 
 The step's points are in a strip that stays in sight while the table scrolls, one bar for each budget, with its name and what is left, such as "90 xp left". One you have overspent turns red and shows **✘** and by how much, such as "✘ 15 xp over". Hover over a bar for what is spent of the whole. In a very short window the bars become one line of words. The [Apprenticeship](help:creation-worksheet-apprenticeship) step has the same strip and the same table.
 

@@ -348,8 +348,9 @@ def _given(lesson: Lesson, context: RuleContext) -> Iterator[Line]:
         yield from _mastery(teacher, activity)
         yield _line("lesson", "Training", LESSON_QUALITY, TRAINING_CITATION)
         return
-    told = characteristic_total(teacher, "communication", TEACHING_CITATION)
-    yield _line("communication", "Communication", told.total, TEACHING_CITATION)
+    told = characteristic_total(teacher, "communication", TEACHING_CITATION).total
+    told += lesson.great_communication
+    yield _line("communication", "Communication", told, TEACHING_CITATION)
     yield from _teaching(teacher, activity)
     yield _line("lesson", "Teaching", LESSON_QUALITY, TEACHING_CITATION)
     if bonus := CLASS_BONUS.get(len(_class(lesson, context))):

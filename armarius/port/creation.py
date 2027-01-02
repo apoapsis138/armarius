@@ -18,6 +18,7 @@ from ..commands import (
     Put,
     Refused,
     XpSpend,
+    with_seasons,
 )
 from ..records import (
     CHARACTERISTICS,
@@ -466,10 +467,12 @@ class MoveToPlayForm:
     def request(
         self, saga: SagaReads, viewer: Viewer, catalog: Catalog
     ) -> FormRequest | None:
-        found = subject(saga, viewer, self.character_id, catalog, "In Creation")
-        if found is None:
-            return None
-        name, context = found.character.name, found.context
+        with saga.snapshot():
+            found = subject(saga, viewer, self.character_id, catalog, "In Creation")
+            if found is None:
+                return None
+            context = with_seasons(saga, found.context, found.character)
+        name = found.character.name
         command = FinishCreation(
             actor=found.actor, read=found.read, character_id=self.character_id
         )

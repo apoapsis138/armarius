@@ -98,6 +98,7 @@ from ..commands import (
     OwnCondition,
     Parens,
     PlanSeason,
+    PlanSeasonBefore,
     Put,
     PutBackDiaryEntry,
     RaiseConfidenceScore,
@@ -133,6 +134,7 @@ from ..commands import (
     SetMedics,
     SetPortrait,
     SetSagaDefault,
+    SetSeasonsStartAge,
     SetTaintedVisUsed,
     SpendConfidence,
     SpendCreationXp,
@@ -203,6 +205,8 @@ from ..records import (
     SagaDate,
     Season,
     SupernaturalRealm,
+    TypedBook,
+    TypedTeacher,
     WoundCause,
     WoundLevel,
     check_catalog_id,
@@ -274,7 +278,7 @@ ErrorCode = Literal[
 
 #: The host and an app have to be built for the same one: raised by any change
 #: that would leave either misunderstanding the other.
-PROTOCOL_VERSION = 17
+PROTOCOL_VERSION = 18
 
 #: The bytes of a picture one message carries, in base64, all but the last.
 PIECE: Final = 11 * 1024
@@ -911,6 +915,48 @@ class PlanSeasonRuledMsg(_PlanSeasonMsg, _RulingMsg):
 
 
 AnyPlanSeasonMsg = PlanSeasonMsg | PlanSeasonRuledMsg
+
+
+class SetSeasonsStartAgeMsg(_CharacterMsg):
+    type: Literal["set_seasons_start_age"]
+    start_age: int | None = Field(ge=0, le=_MOST_AGE)
+    replaces: bool
+
+
+class _RulingBeforeMsg(_WireModel):
+    """What a storyguide rules of a season before play, where None leaves each part
+    as it was."""
+
+    work_excused: bool | None = None
+    shares_book: bool | None = None
+    lifts_limit: bool | None = None
+    source_quality: int | None = Field(default=None, ge=4, le=10)
+
+    @property
+    def said(self) -> SeasonRuling:
+        return SeasonRuling(
+            work_excused=self.work_excused,
+            shares_book=self.shares_book,
+            lifts_limit=self.lifts_limit,
+            source_quality=self.source_quality,
+        )
+
+
+class PlanSeasonBeforeMsg(_CharacterMsg):
+    """No activity drops what is planned."""
+
+    type: Literal["plan_season_before"]
+    year: int = Field(ge=FIRST_YEAR, le=LAST_YEAR)
+    season: Season
+    activity: Activity | None
+    times: int = Field(default=1, ge=1, le=MOST_SEASONS_IN_RUN)
+    place_id: PlainId | None = None
+    teacher_id: PlainId | None = None
+    book_id: PlainId | None = None
+    typed_teacher: TypedTeacher | None = None
+    typed_book: TypedBook | None = None
+    #: The permission rule refuses it to anyone but a storyguide.
+    ruling: _RulingBeforeMsg | None = None
 
 
 class SetDefaultPlanMsg(_CharacterMsg):
@@ -1836,6 +1882,8 @@ CommandMessage = (
     | DeleteBookMsg
     | GiveBookMsg
     | AnyPlanSeasonMsg
+    | SetSeasonsStartAgeMsg
+    | PlanSeasonBeforeMsg
     | SetDefaultPlanMsg
     | DaysAwayMsg
     | AnyLessonRequestMsg
@@ -2322,6 +2370,34 @@ def _plan_command(
         source_ids=message.source_ids,
         teacher_ruling=message.teacher_ruling.said if message.teacher_ruling else None,
         ruling=ruling,
+    )
+
+
+def _before_play_command(
+    message: SetSeasonsStartAgeMsg | PlanSeasonBeforeMsg, actor: Seat
+) -> Request:
+    read = RecordsRead(message.read)
+    if isinstance(message, SetSeasonsStartAgeMsg):
+        return SetSeasonsStartAge(
+            actor=actor,
+            read=read,
+            character_id=message.character_id,
+            start_age=message.start_age,
+            replaces=message.replaces,
+        )
+    return PlanSeasonBefore(
+        actor=actor,
+        read=read,
+        character_id=message.character_id,
+        season=SeasonYear(message.season, message.year),
+        activity=message.activity,
+        times=message.times,
+        place_id=message.place_id,
+        teacher_id=message.teacher_id,
+        book_id=message.book_id,
+        typed_teacher=message.typed_teacher,
+        typed_book=message.typed_book,
+        ruling=message.ruling.said if message.ruling else None,
     )
 
 
@@ -2979,6 +3055,8 @@ def build_command(message: CommandMessage, seat_id: str) -> Request:
             PlanSeasonMsg() | PlanSeasonRuledMsg() | SetDefaultPlanMsg() | DaysAwayMsg()
         ):
             return _plan_command(message, actor)
+        case SetSeasonsStartAgeMsg() | PlanSeasonBeforeMsg():
+            return _before_play_command(message, actor)
         case AskForLessonMsg() | _LessonRequestMsg():
             return _lesson_request_command(message, actor)
 

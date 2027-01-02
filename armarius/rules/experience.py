@@ -68,6 +68,7 @@ from .stage_years import (
     check_years,
     given_once,
     is_abandoned_apprentice,
+    is_by_seasons,
     is_open_to,
     is_theirs,
     lab_work_lines,
@@ -458,8 +459,10 @@ def _prorated(
 def experience_left(context: RuleContext, stage: CreationStage) -> Breakdown:
     """The points left of the stage's, less than 0 if too many are
     spent. The years it gives them for are counted from the character's age,
-    and none are while that isn't known. One that is replaced gives none."""
+    and none are while that isn't known. One that is replaced gives none, and one
+    planned season by season only what the entries they hold add to it."""
     modifiers = given_once(context, stage)
+    by_seasons = is_by_seasons(context, stage)
     _, unknown = held_entries(context)
     lines: list[Line] = []
     replaced = replacement_of(context, stage)
@@ -469,7 +472,8 @@ def experience_left(context: RuleContext, stage: CreationStage) -> Breakdown:
         lines.extend(_given(context, stage))
     elif shared is not None:
         lines, modifiers, notes = _prorated(stage, shared, modifiers)
-    elif stage.xp and not replaced:
+        lines = [] if by_seasons else lines
+    elif stage.xp and not replaced and not by_seasons:
         lines.append(
             Line(
                 source_id=stage.id,
@@ -483,7 +487,7 @@ def experience_left(context: RuleContext, stage: CreationStage) -> Breakdown:
     elif shared is None and (yearly := yearly_xp(context, stage).lines):
         years, notes = years_given(context, stage)
         # No budget yet, or no year of one, so nothing to add to.
-        if (notes and not stage.xp) or (stage.follows and not years):
+        if (notes and not stage.xp) or (stage.follows and not years and not by_seasons):
             modifiers = ()
         if years:
             lines.extend(
@@ -517,7 +521,8 @@ def check_experience(context: RuleContext) -> tuple[Check, ...]:
             about.append(_check_stage(context, stage))
             about.extend(check_years(context, stage))
             about.extend(check_starting_spells(context, stage))
-        if theirs:
+        # What its seasons teach them isn't theirs until creation ends.
+        if theirs and not is_by_seasons(context, stage):
             about.extend(check_stage_abilities(context, stage))
         if (
             stage.years

@@ -31,7 +31,7 @@ from ..seats import Viewer
 from ..store import SagaReads
 from .entry_choices import Asking
 from .forms import Answer, Asked, FormRequest, actor_for
-from .plan_season import BY_RULE, BY_RULE_ENTRY, OFFERED, pick_activity
+from .plan_season import BY_RULE, BY_RULE_ENTRY, DEFAULTS_OFFERED, pick_activity
 from .season_questions import Asks
 
 DEFAULT_PLANS: Final = "Default Plans"
@@ -107,14 +107,15 @@ class SagaDefaultForm:
         season = season_of(info.date)
         asks: dict[ActivityName, Asks] = {
             name: each.usual(context, was if was and was.name == name else None)
-            for name, each in OFFERED.items()
+            for name, each in DEFAULTS_OFFERED.items()
             if each.usual
         }
 
         def worked_out(given: Mapping[str, Answer]) -> tuple[Asked, Activity | None]:
             asking = Asking(context, given)
             now = was.name if was else BY_RULE
-            name = pick_activity(asking, (), now, BY_RULE_ENTRY, by_default=True)
+            offered = DEFAULTS_OFFERED
+            name = pick_activity(asking, (), now, BY_RULE_ENTRY, offered=offered)
             activity = asks[name](asking, season).activity if name else None
             if name:
                 asking.says.append(_PASSED_OVER)

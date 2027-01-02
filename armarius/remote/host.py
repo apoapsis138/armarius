@@ -55,6 +55,7 @@ from ..commands import (
     NeedsConfirmation,
     PlanPath,
     PlanSeason,
+    PlanSeasonBefore,
     Refused,
     Result,
     SingleWriter,
@@ -116,6 +117,7 @@ from .protocol import (
     PasscodeMessage,
     PictureErrorMsg,
     PictureMsg,
+    PlanSeasonBeforeMsg,
     PlanSeasonMsg,
     PlanSeasonRuledMsg,
     PortraitPartMsg,
@@ -178,6 +180,7 @@ _CREATES = (
     AddDiaryEntry,
     AddPlace,
     PlanSeason,
+    PlanSeasonBefore,
     PlanPath,
     DaysAway,
     AskForLesson,
@@ -1129,6 +1132,7 @@ class RemoteHost:
                     | AddDiaryEntryMsg
                     | PlanSeasonMsg
                     | PlanSeasonRuledMsg
+                    | PlanSeasonBeforeMsg
                     | DaysAwayMsg
                     | AskForLessonMsg,
                 ) and not self._create_limiter.allow(session.seat_id):

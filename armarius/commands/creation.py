@@ -37,6 +37,7 @@ from .character_command import (
     run_checks,
 )
 from .command import Change, Command, RecordsRead, Refusal
+from .creation_replay import make_history, with_seasons
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -88,10 +89,13 @@ def run_finish[S](
 
 #: What finishing a character's creation does. A feature adds its check or
 #: effect here, and the Command needs no change.
-CHARACTER_STEPS: FinishSteps[RuleContext] = FinishSteps(checks=CHARACTER_CHECKS)
+CHARACTER_STEPS: FinishSteps[RuleContext] = FinishSteps(
+    checks=CHARACTER_CHECKS,
+    effects=(FinishEffect(step="Ending their seasons before play", run=make_history),),
+)
 
 
-def _being_made(
+def being_made(
     saga: SagaReads, catalog: Catalog, read: RecordsRead, character_id: str
 ) -> RuleContext:
     """The character being made, for the rules. Refusal if they weren't read
@@ -139,7 +143,7 @@ class CreationCommand(CharacterCommand):
     line_kind = "creation"
 
     def subject(self, saga: SagaReads, catalog: Catalog) -> RuleContext:
-        return _being_made(saga, catalog, self.read, self.character_id)
+        return being_made(saga, catalog, self.read, self.character_id)
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -295,20 +299,22 @@ class FinishCreation(Command):
     steps: FinishSteps[RuleContext] = CHARACTER_STEPS
 
     def subject(self, saga: SagaReads, catalog: Catalog) -> RuleContext:
-        return _being_made(saga, catalog, self.read, self.character_id)
+        return being_made(saga, catalog, self.read, self.character_id)
 
     def checklist(self, saga: SagaReads, catalog: Catalog) -> tuple[Check, ...]:
         """How every step stands, for a caller that has already asked
         `checks.refusal`. Refusal if there is no creation to finish."""
-        return self.steps.check(as_player_sees(self.subject(saga, catalog), saga))
+        return self.steps.check(self._shown(saga, catalog))
+
+    def _shown(self, saga: SagaReads, catalog: Catalog) -> RuleContext:
+        made = self.subject(saga, catalog)
+        return with_seasons(saga, as_player_sees(made, saga), made.character)
 
     def apply(self, change: Change) -> str:
         run_finish(
             change,
             self.steps,
-            shown=as_player_sees(
-                self.subject(change.saga, change.catalog), change.saga
-            ),
+            shown=self._shown(change.saga, change.catalog),
             subject=lambda: self.subject(change.saga, change.catalog),
         )
         character = self.subject(change.saga, change.catalog).character

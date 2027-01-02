@@ -173,7 +173,7 @@ def usable_parma(context: RuleContext) -> Ability | None:
     """The Ability that protects them from The Gift of others, if they have
     experience in it and nothing bars them from it (DE pp. 146, 169)."""
     barred = (fact.target for *_, fact in facts_in_force(context, BarredFrom))
-    if "parma_magica" in barred:
+    if context.lacks_parma or "parma_magica" in barred:
         return None
     for held in context.character.abilities:
         ability = context.catalog.get(held.id)

@@ -20,6 +20,7 @@ from ..rules import (
     apprenticeship_stage,
     as_created,
     belongs_to_tradition,
+    broken_seasons,
     characteristic_total,
     concept_begun,
     confidence_points,
@@ -83,6 +84,7 @@ from .stage_years import (
     years_mode,
 )
 from .starting_spells import spells_section
+from .step_seasons import SeasonsRead, StepSeasons, seasons_read, step_seasons
 from .subject import Subject, subject
 from .taking import SIDES, AddVirtuesForm, entry_acts
 from .traits import finishing_sections
@@ -121,11 +123,19 @@ class StepView:
     years: YearStripView | None = None
     #: Listed lab years under Lump-sum years.
     lab_years: LabYearsView | None = None
+    #: Whether it is planned season by season; None where it can't be.
+    seasons: StepSeasons | None = None
     #: Empty-state explanation when a yearly stage has no years yet.
     empty_note: str = ""
     #: What the step's points are typed in, if they are.
     table: XpTableView | None = None
     acts: tuple[Act, ...] = ()
+
+    @property
+    def lists(self) -> tuple[SectionView, ...]:
+        """Everything it lists, but for what its points are typed in."""
+        seasons = self.seasons.listed if self.seasons else None
+        return (*self.sections, *self.spells, *((seasons,) if seasons else ()))
 
     @property
     def mark(self) -> Mark:
@@ -162,7 +172,8 @@ def character_worksheet(
             return None
         panel = date_panel(saga, viewer)
         parens = parens_fact(saga, viewer, found.seen, catalog, in_full=True)
-    before = (*_steps(found, chosen_years or {}, parens),)
+        spent = seasons_read(saga, viewer, found)
+    before = (*_steps(found, chosen_years or {}, parens, spent),)
     steps = (*before, _finishing(found, before))
     done = sum(step.mark == "✔" for step in steps)
     name = found.character.name
@@ -212,7 +223,10 @@ def _tally(checks: Iterable[Check]) -> str:
 
 
 def _steps(
-    found: Subject, chosen_years: Mapping[str, int | None], parens: Fact | None
+    found: Subject,
+    chosen_years: Mapping[str, int | None],
+    parens: Fact | None,
+    spent: SeasonsRead,
 ) -> Iterator[StepView]:
     """Every step but the last."""
     context, character = found.context, found.character
@@ -259,7 +273,7 @@ def _steps(
             ),
         ),
     )
-    yield from _experience(found, chosen_years, parens)
+    yield from _experience(found, chosen_years, parens, spent)
     yield StepView(
         key="equipment",
         title="Equipment",
@@ -271,12 +285,18 @@ def _steps(
 
 
 def _experience(
-    found: Subject, chosen_years: Mapping[str, int | None], parens: Fact | None
+    found: Subject,
+    chosen_years: Mapping[str, int | None],
+    parens: Fact | None,
+    spent: SeasonsRead,
 ) -> Iterator[StepView]:
     """A step for each budget of experience, the checks about no one of them
     on the last. A magus's `parens` is chosen on their apprenticeship's."""
     context, character = found.context, found.character
-    checks, steps = checks_of(context, "experience"), xp_steps(found.viewed)
+    lived = replace(context, broken_seasons=broken_seasons(spent.spent))
+    checks, steps = checks_of(lived, "experience"), xp_steps(found.viewed)
+    shown = [stage.id for step in steps for stage in step.stages]
+    stepless = {check.stage for check in checks}.difference(shown)
     trained = apprenticeship_stage(context) if parens else None
     # Until these are known a step may have no points to spend.
     ages_set = (
@@ -287,7 +307,7 @@ def _experience(
     for step in steps:
         ids = {stage.id for stage in step.stages}
         if step == steps[-1]:
-            ids.add("")
+            ids |= stepless
         budget, beside = budget_of(context, step), step.beside
         touched = any(is_begun(character, stage.id) for stage in step.stages)
         mine = [check for check in checks if check.stage in ids]
@@ -339,10 +359,25 @@ def _experience(
                         form=AbandonedAgeForm(character_id=found.character.id),
                     )
                 )
+        seasons = step_seasons(found, spent, step.stage, [s.stage.id for s in steps])
+        if seasons is not None and seasons.is_on:
+            yield StepView(
+                key=step.stage.id,
+                title=step.stage.label(),
+                checks=tuple(mine),
+                settled=settled,
+                seasons=seasons,
+                acts=tuple(acts),
+            )
+            continue
         if step.stage.follows:
-            yield _follows_step(found, step, mine, touched or ages_set, chosen_years)
+            yield replace(
+                _follows_step(found, step, mine, touched or ages_set, chosen_years),
+                seasons=seasons,
+            )
             continue
         yield StepView(
+            seasons=seasons,
             key=step.stage.id,
             title=step.stage.label(),
             checks=tuple(mine),

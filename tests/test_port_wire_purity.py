@@ -65,6 +65,7 @@ from armarius.port.taking import AddVirtuesForm, EditVirtueForm
 from armarius.records import (
     TROUPE,
     AbilityXp,
+    Activity,
     ArtXp,
     Aura,
     Book,
@@ -391,6 +392,25 @@ BOUND = replace(
 CAST = (PLAYED, CREATING, MYTHIC, ABANDONED, STUDIES)
 #: Known by name alone to every player.
 HIDDEN = Character(id="ch-hidden", name="Isolde", play_state="In Play")
+#: Whose years before play are planned season by season.
+JOCOSA = Character(
+    id="ch-jocosa",
+    name="Jocosa",
+    type="companion",
+    play_state="In Creation",
+    year_of_birth=1210,
+    seasons_start_age=5,
+    abilities=(AbilityXp(id="ab_awareness", xp=15),),
+)
+FIRST = SeasonPlan(
+    id="plan-first",
+    character_id=JOCOSA.id,
+    year=1215,
+    season="Spring",
+    activity=Activity(
+        name="exposure", subjects=(PlanSubject(ability_id="ab_awareness"),)
+    ),
+)
 
 
 def _form_classes() -> Iterator[type[Any]]:
@@ -437,7 +457,9 @@ def _made(form: type[Any], values: Mapping[str, tuple[Any, ...]]) -> Iterator[An
 def test_every_form_asks_only_what_a_wire_can_carry(tmp_path: Path) -> None:
     """What each form in the port asks round-trips through JSON, whoever it is
     asked of. A form added later is found here, and fails until it is opened."""
-    path = new_saga(tmp_path, KNOWN, DELL, MARKET, VIGIL, *CAST, HIDDEN, ON_FIRE)
+    path = new_saga(
+        tmp_path, KNOWN, DELL, MARKET, VIGIL, *CAST, HIDDEN, ON_FIRE, JOCOSA, FIRST
+    )
     with SagaStore.open(path) as store, store.write() as tx:
         tx.disclose(Disclosure(record_id=HIDDEN.id, player_id=TROUPE))
     marsh = pack(tmp_path, MARSH_BORN, FEN_LORE, PACK_TRADITION)
@@ -510,6 +532,12 @@ def test_every_form_asks_only_what_a_wire_can_carry(tmp_path: Path) -> None:
             "HideEntryForm.entry_id": (MARKET.id,),
             "character_id": tuple(who.id for who in (*CAST, HURT, DEAD, BOUND)),
             "ForgetNameForm.character_id": (HIDDEN.id,),
+            "SeasonBySeasonForm.character_id": (JOCOSA.id,),
+            "start_age": (None,),
+            "PlanBeforeForm.character_id": (JOCOSA.id,),
+            "PlanBeforeForm.season": (SeasonYear("Spring", 1215),),
+            "DropBeforeForm.character_id": (JOCOSA.id,),
+            "DropBeforeForm.season": (SeasonYear("Spring", 1215),),
             "player_id": (TROUPE,),
             "copy_id": (BLOCK.copy_id,),
             "secret_id": ("s-1",),

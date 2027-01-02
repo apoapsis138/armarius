@@ -262,7 +262,7 @@ def build_row_menu(
     menu.setAttribute(Qt.WidgetAttribute.WA_DeleteOnClose)
     menu.setToolTipsVisible(True)
     for act in own:
-        action = menu.addAction(act.label)
+        action = menu.addAction(act.in_menu or act.label)
         action.setEnabled(not act.why_not)
         set_plain_tooltip(action, act.why_not)
         action.triggered.connect(partial(_run_act, ask, act))

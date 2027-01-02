@@ -57,6 +57,8 @@ from ..records import (
     TaintedVisUsed,
     TakenEntry,
     TeachingRequest,
+    TypedBook,
+    TypedTeacher,
     VisHunger,
     VisLot,
     VisPawns,
@@ -330,6 +332,8 @@ FIELDS: Table = {
     ),
     VisPawns: _open("lot_id", "pawns"),
     NewBook: _open("title", "kind", "subject", "level", "language", "in_their_subject"),
+    TypedTeacher: _open("name", "score", "communication", "teaching", "has_parma"),
+    TypedBook: _open("title", "kind", "quality", "level"),
     BookWork: _open("exposure", "begins", "goes_on", "quickly", "until_done"),
     DefaultPlans: _open("magi", "companions", "grogs"),
     PlanGain: _open("subject", "xp"),
@@ -389,6 +393,8 @@ FIELDS: Table = {
                     "book_shared",
                     "source_quality",
                     "limit_lifted",
+                    "typed_teacher",
+                    "typed_book",
                 )
             },
             "place_id": Field("anyone", None, link=True),
@@ -519,6 +525,8 @@ FIELDS: Table = {
             "year_of_birth": Field("anyone", change="player", closed=_in_play),
             "apprenticed_at": Field("anyone", change="player", closed=_in_play),
             "abandoned_at": Field("anyone", change="player", closed=_in_play),
+            # Setting it takes back what stages paid for, and drops plans.
+            "seasons_start_age": Field("anyone", change=None, closed=_always),
             "play_state": Field(
                 "anyone", change="player", closed=_always, starts=("In Creation",)
             ),

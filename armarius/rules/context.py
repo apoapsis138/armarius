@@ -189,6 +189,9 @@ class Lesson:
     #: Whether the teacher's Parma Magica covers whom it can.
     parma_covers_students: bool
     students: tuple[InLesson, ...]
+    #: How far the teacher's Communication is above the most a score may be, where
+    #: no Virtue of theirs says so.
+    great_communication: int = 0
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -223,6 +226,14 @@ class Making:
     copied: tuple[Book, ...] = ()
 
 
+@dataclass(frozen=True, slots=True)
+class BrokenSeason:
+    """A season that can't be spent as it was planned, and why."""
+
+    season: SeasonYear
+    words: str
+
+
 @dataclass(frozen=True, slots=True, kw_only=True)
 class RuleContext:
     """Everything the rule engine reads to compute a total."""
@@ -255,6 +266,8 @@ class RuleContext:
     #: Whether their storyguide lets the season take them past a score that
     #: something they hold stops them at.
     limit_lifted: bool = False
+    #: Whether no Parma Magica protects them, whatever score they have in it.
+    lacks_parma: bool = False
     #: The book they are to write or copy, if anyone said.
     making: Making | None = None
     #: The die thrown for the raw vis they study; None until it is.
@@ -266,6 +279,9 @@ class RuleContext:
     #: storyguide gave an Adventure or Practice, or the Divine aura where they
     #: worship. None if there is none.
     season_quality: int | None = None
+    #: What stands in the way of the seasons planned for them before play, for a
+    #: check of their creation.
+    broken_seasons: tuple[BrokenSeason, ...] = ()
 
     @property
     def year(self) -> int:

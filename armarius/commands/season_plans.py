@@ -65,9 +65,9 @@ from .season_work import may_go_on_with, spent_in, when
 
 #: What a student who can't join is told, whatever of it isn't there or isn't for
 #: whoever asked to know of.
-_NO_SUCH_LESSON = "There is no such lesson for them to join."
+NO_SUCH_LESSON = "There is no such lesson for them to join."
 #: The same of a book that is gone, hidden from the asker or not theirs to read.
-_NO_SUCH_BOOK = "There is no such book for them to read."
+NO_SUCH_BOOK = "There is no such book for them to read."
 #: The same of one they are to copy, or to go on writing or copying.
 _NO_SUCH_SOURCE = "There is no such book for them to copy."
 _NO_SUCH_WORK = "There is no such book for them to go on with."
@@ -489,15 +489,8 @@ class PlanSeason(Command):
         name = self.activity.name if self.activity else None
         if name == "adventure" and self.until is not None:
             raise Refusal("An Adventure is planned for a number of seasons.")
-        given = self.ruling.source_quality if self.ruling else None
-        if name is None or given is None:
-            return
-        if name not in RULED_QUALITY:
-            raise Refusal("Only an Adventure or Practice is given a Source Quality.")
-        least, most = RULED_QUALITY[name]
-        if not is_whole_number(given) or not least <= given <= most:
-            called = activity_label(name)
-            raise Refusal(f"{called} has a Source Quality from {least} to {most}.")
+        if self.activity:
+            refuse_odd_quality(self.activity, self.ruling)
 
     def _refuse_long_work(self, context: RuleContext) -> None:
         making = context.making
@@ -510,7 +503,7 @@ class PlanSeason(Command):
         """The teacher's own half of it. Refusal if they have a plan already, even
         for that lesson, since joining one there is needs no such half."""
         if self.teacher_id is None:
-            raise Refusal(_NO_SUCH_LESSON)
+            raise Refusal(NO_SUCH_LESSON)
         theirs = plans_of(change.saga, self.teacher_id)
         for season in _from(self.season, min(self.times, MOST_SEASONS_IN_RUN)):
             if (held := theirs.get(season)) and held.activity:
@@ -711,9 +704,7 @@ class PlanSeason(Command):
         assert self.activity is not None
         found = placed(new, old)
         if found is None:
-            raise Refusal(
-                _NO_SUCH_BOOK if self.activity.is_reading else _NO_SUCH_LESSON
-            )
+            raise Refusal(NO_SUCH_BOOK if self.activity.is_reading else NO_SUCH_LESSON)
         plan, context = found.plan, found.context
         lost = time_lost(context.character, when(plan), plan.days_away)
         # First, since which of a hidden book's hindrances it gave way to would tell
@@ -976,6 +967,19 @@ class PlanSeason(Command):
         if first == last:
             return str(first)
         return f"{len(seasons)} seasons from {first} to {last}"
+
+
+def refuse_odd_quality(activity: Activity, ruling: SeasonRuling | None) -> None:
+    """Refuse a ruled Source Quality that the book doesn't leave to the storyguide."""
+    name, given = activity.name, ruling.source_quality if ruling else None
+    if given is None:
+        return
+    if name not in RULED_QUALITY:
+        raise Refusal("Only an Adventure or Practice is given a Source Quality.")
+    least, most = RULED_QUALITY[name]
+    if not is_whole_number(given) or not least <= given <= most:
+        called = activity_label(name)
+        raise Refusal(f"{called} has a Source Quality from {least} to {most}.")
 
 
 def home_place(viewer: Viewer, saga: SagaReads, who: Character) -> str | None:

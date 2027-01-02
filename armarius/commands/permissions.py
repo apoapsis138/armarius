@@ -44,6 +44,7 @@ from .creation import (
     CreationCommand,
     FinishCreation,
 )
+from .creation_seasons import PlanSeasonBefore, SetSeasonsStartAge
 from .dates import Advance, AdvanceSeason, RunDowntime, SetDate, UndoAdvance
 from .decided_rolls import ConfirmDecidedRoll
 from .deeds import NoteDeed
@@ -216,12 +217,14 @@ def _may_act_for(
     | LatestRoll
     | PlanPath
     | PlanSeason
+    | PlanSeasonBefore
     | PutBackDiaryEntry
     | RecordWound
     | RemoveDiaryEntry
     | RemoveGoal
     | Rest
     | RollCommand
+    | SetSeasonsStartAge
     | SetConditions
     | SetFatigueMarks
     | SetMagicalAid
@@ -322,6 +325,14 @@ def _may_plan_season(viewer: Viewer, asked: PlanSeason, saga: SagaReads) -> bool
     return _may_act_for(viewer, asked, saga)
 
 
+def _may_plan_before(viewer: Viewer, asked: PlanSeasonBefore, saga: SagaReads) -> bool:
+    """Whoever runs or plays the character, but what is their storyguide's to rule
+    of a season is theirs alone."""
+    if asked.ruling is not None:
+        return _runs_the_character(viewer, asked, saga)
+    return _may_act_for(viewer, asked, saga)
+
+
 def _may_plan_path(viewer: Viewer, asked: PlanPath, saga: SagaReads) -> bool:
     """Whoever may plan each season of it, or ask for its lesson, alone."""
     return _may_act_for(viewer, asked, saga) and all(
@@ -343,6 +354,7 @@ def _runs_the_character(
     | ForgetName
     | NoteDeed
     | PlanSeason
+    | PlanSeasonBefore
     | RaiseConfidenceScore
     | RemoveWound
     | RollCommand
@@ -574,6 +586,8 @@ PERMISSIONS: Mapping[type[SagaCommand], Rule] = {
     NoteDeed: _runs_the_character,
     ForgetName: _runs_the_character,
     PlanSeason: _may_plan_season,
+    PlanSeasonBefore: _may_plan_before,
+    SetSeasonsStartAge: _may_act_for,
     PlanPath: _may_plan_path,
     SetDefaultPlan: _runs_the_character,
     AddCalendarEntry: _may_add_for_storyguides,

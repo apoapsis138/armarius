@@ -1,0 +1,298 @@
+"""The steps of the Creation Worksheet that are planned season by season: the switch
+that says so, and each season, folded into its year (DE p. 55).
+
+Pattern: Read Model, as the Worksheet is. Every season is worked out once for all
+the steps.
+"""
+
+from __future__ import annotations
+
+from collections import Counter
+from collections.abc import Iterable
+from dataclasses import dataclass, replace
+from itertools import groupby
+from typing import Final
+
+from ..calendarium import SeasonYear, next_season
+from ..catalog import CreationStage
+from ..commands import plans_before, replay
+from ..commands.creation_replay import reader_of
+from ..records import UNNAMED, Book, Character, Place, SeasonPlan
+from ..rules import (
+    SEASON_BY_SEASON_CITATION,
+    RuleContext,
+    SeasonBefore,
+    activity_label,
+    begins_at,
+    count,
+    is_by_seasons,
+    is_theirs,
+    step_at,
+    step_planned,
+    subject_label,
+)
+from ..seats import Viewer, seen
+from ..store import SagaReads
+from .forms import Act
+from .plan_before import (
+    DropBeforeForm,
+    PlanBeforeForm,
+    SeasonBySeasonForm,
+    why_not_by_seasons,
+)
+from .season_plans import typed_source
+from .season_questions import SORTS
+from .sheet import Entry, Fact, Group, Remark, SectionView, Summary
+from .subject import Subject
+
+BY_SEASONS: Final = "Season by season"
+COLUMNS: Final = ("Year", "Age", "Activity", "Subject", "Gain")
+_NOTHING: Final = "-"
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class StepSeasons:
+    """Whether a step is planned season by season, and the seasons it has."""
+
+    is_on: bool
+    #: What switches it over.
+    switch: Act
+    #: The page of the rule, as it is printed.
+    cited: str
+    #: From when to when its seasons are, and how many.
+    span: str = ""
+    #: Each year as a group of its seasons, and as an entry with the same key. None
+    #: where it has no seasons.
+    listed: SectionView | None = None
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class SeasonsRead:
+    """Their seasons before play as whoever asks may read them. It reads no saga."""
+
+    plans: tuple[SeasonPlan, ...]
+    spent: tuple[SeasonBefore, ...]
+    #: What each teacher, book and church that the viewer may read is called.
+    names: dict[str, str]
+
+
+def seasons_read(saga: SagaReads, viewer: Viewer, found: Subject) -> SeasonsRead:
+    """There are none for a life planned by stages, whose lived seasons are all of
+    play."""
+    with saga.snapshot():
+        plans = plans_before(saga, found.character.id)
+        if found.character.seasons_start_age is None:
+            return SeasonsRead(plans=tuple(plans), spent=(), names={})
+        reader = reader_of(found.character)
+        names: dict[str, str] = {}
+        sources = [(each.teacher_id, each.book_id, each.place_id) for each in plans]
+        for record_id in {each for of in sources for each in of if each}:
+            known = seen(viewer, saga, record_id)
+            match known and known.record:
+                case Character(name=name) | Place(name=name) | Book(title=name):
+                    names[record_id] = name or UNNAMED
+                case _:
+                    pass
+        spent = tuple(replay(saga, found.context, plans, reader))
+    return SeasonsRead(plans=tuple(plans), spent=spent, names=names)
+
+
+def step_seasons(
+    found: Subject, read: SeasonsRead, stage: CreationStage, shown: Iterable[str]
+) -> StepSeasons | None:
+    """Those of the step of `stage`, where `shown` are the ids of the stages that
+    have a step; None if it isn't planned so, nor may be."""
+    context = found.context
+    is_on = _is_on(context, stage)
+    begins = begins_at(context, stage)
+    spent = _of_step(found, read, stage, [*shown])
+    if not is_on and (
+        begins is None
+        or context.character.type == "magus"
+        or not is_theirs(context, stage)
+    ):
+        return None
+    start = None if is_on else begins
+    switch = Act(
+        label=BY_SEASONS,
+        form=SeasonBySeasonForm(character_id=found.character.id, start_age=start),
+        in_full=f"{BY_SEASONS}: {stage.label()}",
+        why_not=why_not_by_seasons(found, [*read.plans], start),
+    )
+    made = StepSeasons(
+        is_on=is_on,
+        switch=switch,
+        cited=context.catalog.cite(SEASON_BY_SEASON_CITATION),
+    )
+    born = found.character.year_of_birth
+    if not spent or born is None:
+        return made
+    first, after = spent[0].season, next_season(spent[-1].season)
+    span = f"Age {first.year - born} in {first} to {after}: "
+    return replace(
+        made,
+        span=f"{span}{count(len(spent), 'season')}.",
+        listed=_listed(found, read, stage, spent, born),
+    )
+
+
+def _is_on(context: RuleContext, stage: CreationStage) -> bool:
+    return is_by_seasons(context, stage) or step_planned(context) == stage
+
+
+def _of_step(
+    found: Subject, read: SeasonsRead, stage: CreationStage, shown: list[str]
+) -> list[SeasonBefore]:
+    """The seasons of that step. Those of a stage with no step of its own are the
+    first step's that is planned so."""
+    context, born = found.context, found.character.year_of_birth
+    if born is None:
+        return []
+    stages = context.catalog.creation_stages
+    other = next(
+        (each.id for each in stages if each.id in shown and _is_on(context, each)),
+        "",
+    )
+
+    def of(year: int) -> str:
+        at = step_at(context, year - born)
+        return at.id if at and at.id in shown else other
+
+    by_year = {year: of(year) for year in {each.season.year for each in read.spent}}
+    return [each for each in read.spent if by_year[each.season.year] == stage.id]
+
+
+def _listed(
+    found: Subject,
+    read: SeasonsRead,
+    stage: CreationStage,
+    spent: list[SeasonBefore],
+    born: int,
+) -> SectionView:
+    entries: list[Entry] = []
+    groups: list[Group] = []
+    for year, those in groupby(spent, key=lambda each: each.season.year):
+        seasons = [*those]
+        groups.append(Group(key=str(year), title=str(year)))
+        entries.append(_year(found, seasons, year, year - born))
+        entries += (_season(found, read, each) for each in seasons)
+    return SectionView(
+        key=f"seasons:{stage.id}",
+        title=f"{stage.label()}: {BY_SEASONS}",
+        columns=COLUMNS,
+        numeric_columns=("Age", "Gain"),
+        entries=tuple(entries),
+        groups=tuple(groups),
+        entry_acts=("Edit", "Drop"),
+    )
+
+
+def _about(found: Subject, done: SeasonBefore) -> list[str]:
+    if done.activity is None:
+        return []
+    return [subject_label(found.context, each) for each in done.activity.subjects]
+
+
+def _year(found: Subject, seasons: list[SeasonBefore], year: int, at_age: int) -> Entry:
+    did = Counter(
+        activity_label(each.activity.name) for each in seasons if each.activity
+    )
+    about = dict.fromkeys(name for each in seasons for name in _about(found, each))
+    xp = sum(gain.xp for each in seasons for gain in each.gains)
+    activities = ", ".join(f"{name} x{times}" for name, times in did.items())
+    return Entry(
+        key=str(year),
+        cells=(
+            str(year),
+            str(at_age),
+            activities or _NOTHING,
+            ", ".join(about),
+            str(xp) if xp else _NOTHING,
+        ),
+        is_broken=any(each.problem for each in seasons),
+        details=Summary(
+            title=str(year),
+            subtitle=f"Age {at_age}",
+            facts=(
+                Fact(label="Activities", value=activities or _NOTHING),
+                Fact(label="Experience", value=str(xp)),
+            ),
+        ),
+    )
+
+
+def _season(found: Subject, read: SeasonsRead, done: SeasonBefore) -> Entry:
+    plan, at = done.plan, done.season
+    label = activity_label(done.activity.name) if done.activity else "Nothing"
+    source, knows = _source(read, plan)
+    said = label
+    if plan is None:
+        said = f"{label} (default)" if done.activity else label
+    elif source:
+        said = f"{label}: {source}"
+    elif done.activity and done.activity.what:
+        said = f"{label}: {done.activity.what}"
+    xp = sum(each.xp for each in done.gains)
+    about = ", ".join(_about(found, done))
+    return Entry(
+        key=str(at),
+        group=str(at.year),
+        cells=(at.season, "", said, about, str(xp) if xp else _NOTHING),
+        alone=str(at),
+        is_broken=bool(done.problem),
+        details=_details(found, done, said, done.told(knows_source=knows)),
+        acts=_acts(found, done, at),
+    )
+
+
+def _source(read: SeasonsRead, plan: SeasonPlan | None) -> tuple[str, bool]:
+    """What they learnt from or worshipped at is called, and whether the viewer
+    may read it."""
+    if plan is None:
+        return "", True
+    if typed := "".join(typed_source(plan)):
+        return typed, True
+    had = [each for each in (plan.teacher_id, plan.book_id, plan.place_id) if each]
+    named = [read.names[each] for each in had if each in read.names]
+    return ", ".join(named), len(named) == len(had)
+
+
+def _details(found: Subject, done: SeasonBefore, said: str, problem: str) -> Summary:
+    context = found.context
+    gained = ", ".join(
+        f"{subject_label(context, each.subject)} +{each.xp} xp" for each in done.gains
+    )
+    facts = (("Subject", ", ".join(_about(found, done))), ("Gives", gained))
+    note = ""
+    if done.activity:
+        cited = context.catalog.cite(SORTS[done.activity.name].citation)
+        note = f"{cited}: {activity_label(done.activity.name)}."
+    return Summary(
+        title=str(done.season),
+        subtitle=said,
+        facts=tuple(Fact(label=each, value=value) for each, value in facts if value),
+        remarks=(Remark(mark="✘", words=problem),) if problem else (),
+        note=note,
+    )
+
+
+def _acts(found: Subject, done: SeasonBefore, at: SeasonYear) -> tuple[Act, ...]:
+    """Nothing is planned again once it is lived."""
+    who, plan = found.character.id, done.plan
+    if plan and plan.applied:
+        return ()
+    edit = Act(
+        label="Edit",
+        form=PlanBeforeForm(character_id=who, season=at),
+        in_full=f"Edit {at}",
+        in_menu="Edit…",
+    )
+    if plan is None:
+        return (edit,)
+    drop = Act(
+        label="Drop",
+        form=DropBeforeForm(character_id=who, season=at),
+        in_full=f"Drop {at}",
+        intent="take_off",
+    )
+    return edit, drop

@@ -117,6 +117,78 @@ def is_theirs(context: RuleContext, stage: CreationStage) -> bool:
     return is_open_to(context, stage) and not replacement_of(context, stage)
 
 
+def begins_at(context: RuleContext, stage: CreationStage) -> int | None:
+    """The age the stage begins at; None for one no age is given for, or while
+    theirs isn't known."""
+    apprenticed = context.character.apprenticed_at
+    if before := _stage(context, stage.follows):
+        return None if apprenticed is None else apprenticed + before.years
+    if during := _stage(context, stage.during):
+        return begins_at(context, during)
+    if stage.years:
+        return apprenticed
+    return stage.after_age if stage.yearly_xp else None
+
+
+def start_ages(context: RuleContext) -> frozenset[int]:
+    """The ages they may begin to be planned season by season at: those a stage of
+    theirs begins at (DE p. 55)."""
+    return frozenset(
+        begins
+        for stage in context.catalog.creation_stages
+        if is_theirs(context, stage)
+        and (begins := begins_at(context, stage)) is not None
+    )
+
+
+def is_by_seasons(context: RuleContext, stage: CreationStage) -> bool:
+    """Whether the whole of the stage is planned season by season, and so gives no
+    points to spend. One whose years give their points together is, if any of them
+    is planned so, as no year's part of those is known."""
+    start = context.character.seasons_start_age
+    if start is None:
+        return False
+    if during := _stage(context, stage.during):
+        return is_by_seasons(context, during)
+    begins = begins_at(context, stage)
+    if begins is None:
+        # A stage of theirs at an unknown age may be in any of the years planned.
+        return bool(stage.years or stage.follows) and is_theirs(context, stage)
+    return begins >= start or _ends_at(context, stage, begins) > start
+
+
+def _ends_at(context: RuleContext, stage: CreationStage, begins: int) -> int:
+    """The age a stage of so many years ends at; the one it begins at for any
+    other."""
+    shared = shared_apprenticeship(context, stage)
+    if shared and shared.share == "abandoned" and shared.ended is not None:
+        return shared.ended
+    return begins + stage.years
+
+
+def step_at(context: RuleContext, at_age: int) -> CreationStage | None:
+    """The stage of their life that the year begun at that age is in."""
+    found = [
+        (begins, stage.years, stage)
+        for stage in context.catalog.creation_stages
+        if stage.during is None
+        and is_open_to(context, stage)
+        and (begins := begins_at(context, stage)) is not None
+        and begins <= at_age
+        and (not stage.years or at_age < _ends_at(context, stage, begins))
+    ]
+    return max(found, key=lambda each: each[:2], default=(0, 0, None))[2]
+
+
+def step_planned(context: RuleContext) -> CreationStage | None:
+    """The stage their seasons start within, if none of theirs begins at that age
+    any more."""
+    start = context.character.seasons_start_age
+    if start is None or start in start_ages(context):
+        return None
+    return step_at(context, start)
+
+
 def interrupting(context: RuleContext, stage: CreationStage) -> CreationStage | None:
     """The stage of theirs whose years this one's stop for, and the longest if
     there are several, as all of them begin at one age."""
@@ -256,7 +328,17 @@ def years_given(
     context: RuleContext, stage: CreationStage
 ) -> tuple[Years, tuple[str, ...]]:
     """The ages they reached in the years the stage gives points for, none if
-    it is replaced, and why none is counted if that isn't known."""
+    it is replaced, and why none is counted if that isn't known. A year that is
+    planned season by season gives none (DE p. 55)."""
+    years, unknown = _years_of(context, stage)
+    start = context.character.seasons_start_age
+    # The year that begins at one age is the one they reach the next in.
+    return (years if start is None else years.before(start + 1)), unknown
+
+
+def _years_of(
+    context: RuleContext, stage: CreationStage
+) -> tuple[Years, tuple[str, ...]]:
     if replacement_of(context, stage):
         return Years(), ()
     reached = age(context)

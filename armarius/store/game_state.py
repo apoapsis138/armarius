@@ -47,8 +47,9 @@ from .typed_gear import drop_all_typed_gear
 #: version 12 or before has no season of Practice, Adventure, Worship or Other work,
 #: one of version 13 or before no entry that somebody typed, and one of version 14
 #: or before no season of studying vis. One of version 15 or before has no longer
-#: text but what somebody typed.
-FORMAT_VERSION: Final = 16
+#: text but what somebody typed, and one of version 16 or before no season planned
+#: before play.
+FORMAT_VERSION: Final = 17
 
 
 @dataclass(frozen=True, slots=True)

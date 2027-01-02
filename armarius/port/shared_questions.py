@@ -387,6 +387,10 @@ def _worship(saga: SagaReads, planner: Planner, began: Began) -> Asks:
     places.sort(key=lambda each: each.name.casefold())
     worth = ((each.id, church_quality(each.id, saga, viewer)) for each in places)
     churches = {id: quality for id, quality in worth if quality is not None}
+    if (before := planner.before) is not None:
+        # Of those, the ones whoever plays them knows of, for what they know.
+        known = ((id, before.church(id)) for id in churches)
+        churches = {id: quality for id, quality in known if quality is not None}
     first = (
         began.place_id if began.activity else home_place(viewer, saga, found.character)
     )

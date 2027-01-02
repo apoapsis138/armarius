@@ -260,3 +260,50 @@ async def test_over_the_wire_the_storyguides_seat_deletes_and_a_player_may_not(
         assert saga.look_up("ch-ana") is None
     ana_pipe.close_peer()
     pipe.close_peer()
+
+
+TRAINED = {"name": "trained", "subjects": [{"ability_id": "ab_brawl"}]}
+WAT = {"name": "Old Wat, miller", "score": 5}
+
+
+async def test_a_seat_plans_their_own_characters_seasons_and_rules_on_none(
+    host: RemoteHost,
+    writer: SingleWriter,
+    identity: ident.HostIdentity,
+    saga_path: Path,
+) -> None:
+    with SagaReader.open(saga_path) as saga:
+        born = saga.info().date.year - 8
+    edit_ana(
+        writer,
+        saga_path,
+        play_state="In Creation",
+        type="companion",
+        year_of_birth=born,
+    )
+    channel, pipe, _ = await join_and_sign_in(host, identity.pin, "ana")
+
+    async def asked(kind: str, **said: Any) -> dict[str, Any]:
+        with SagaReader.open(saga_path) as saga:
+            read = {"ch-ana": saga.get(Character, "ch-ana").version} | {
+                each.record.id: each.version
+                for each in saga.season_plans(character_id="ch-ana")
+            }
+        message = {"type": kind, "request_id": "r", "character_id": "ch-ana"}
+        await send_json(channel, message | {"read": read, "as_role": "player"} | said)
+        return await recv_answer(channel)
+
+    on = {"start_age": 5, "replaces": False}
+    assert (await asked("set_seasons_start_age", **on))["status"] == "applied"
+    plan: dict[str, Any] = {"year": born + 5, "season": "Spring", "activity": TRAINED}
+    typed = plan | {"typed_teacher": WAT}
+    ruled = await asked("plan_season_before", **typed, ruling={"lifts_limit": True})
+    assert (ruled["status"], ruled["reason"]) == ("refused", "not permitted")
+    absent = await asked("plan_season_before", **plan, teacher_id="nobody")
+    assert absent["status"] == "refused"
+    assert (await asked("plan_season_before", **typed))["status"] == "applied"
+    with SagaReader.open(saga_path) as saga:
+        plans = [each.record for each in saga.season_plans(character_id="ch-ana")]
+    (made,) = (each for each in plans if each.year == born + 5)
+    assert made.typed_teacher and made.typed_teacher.score == 5
+    pipe.close_peer()

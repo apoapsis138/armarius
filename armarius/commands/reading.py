@@ -12,7 +12,14 @@ from dataclasses import dataclass, replace
 
 from ..calendarium import SeasonYear
 from ..records import Book, Character, SeasonPlan
-from ..rules import NO_AURA, Reading, RuleContext, has_days, is_same_text
+from ..rules import (
+    NO_AURA,
+    Reading,
+    RuleContext,
+    has_days,
+    is_same_work,
+    typed_as_book,
+)
 from ..store import SagaReads
 
 
@@ -67,21 +74,37 @@ def opened(
     who = context.character
     with saga.snapshot():
         theirs = [
-            (each.record, read.record)
+            (each.record, read)
             for each in saga.season_plans(character_id=who.id)
-            if each.record.book_id is not None and not each.record.missed
-            if (read := saga.look_up(each.record.book_id)) is not None
-            and isinstance(read.record, Book)
+            if not each.record.missed
+            if (read := _read_by(saga, context, each.record)) is not None
         ]
         return tuple(
-            OpenBook(
-                book=book,
-                author=_author(saga, context, book),
-                others=tuple(_others(saga, who, book)),
-                own=tuple(plan for plan, read in theirs if is_same_text(read, book)),
+            replace(
+                open_book(saga, context, book),
+                own=tuple(plan for plan, read in theirs if is_same_work(read, book)),
             )
             for book in books
         )
+
+
+def open_book(saga: SagaReads, context: RuleContext, book: Book) -> OpenBook:
+    """`book` for the character of `context`, with none of their own plans for it."""
+    with saga.snapshot():
+        return OpenBook(
+            book=book,
+            author=_author(saga, context, book),
+            others=tuple(_others(saga, context.character, book)),
+            own=(),
+        )
+
+
+def _read_by(saga: SagaReads, context: RuleContext, plan: SeasonPlan) -> Book | None:
+    """The book their `plan` is to read: of the saga's, or one they typed."""
+    if plan.typed_book is not None and plan.activity is not None:
+        return typed_as_book(context, plan.activity.subjects[0], plan.typed_book)
+    found = saga.look_up(plan.book_id) if plan.book_id else None
+    return found.record if found and isinstance(found.record, Book) else None
 
 
 def _author(saga: SagaReads, context: RuleContext, book: Book) -> RuleContext | None:
