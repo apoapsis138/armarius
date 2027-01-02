@@ -103,7 +103,7 @@ _EMPTY_SAGAS: dict[tuple[object, str], tuple[bytes, str]] = {}
 
 
 def _empty_saga(info: SagaInfo) -> tuple[bytes, str]:
-    # By `repr`, as 1 and True are equal but only one is a valid night.
+    # By `repr`: 1 equals True, and a field may allow only one of them.
     key = (MIGRATIONS, repr(info))
     if key not in _EMPTY_SAGAS:
         with tempfile.TemporaryDirectory() as folder:

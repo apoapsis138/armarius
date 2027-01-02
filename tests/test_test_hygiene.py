@@ -14,6 +14,7 @@ from collections.abc import Callable, Iterable
 from contextlib import closing
 from dataclasses import replace
 from pathlib import Path
+from typing import NamedTuple
 
 import conftest
 import pytest
@@ -761,16 +762,24 @@ def test_guard_catches_blanket_noqa_f401_on_multi_imports(tmp_path: Path):
     ]
 
 
-def _saga_facts(path: Path) -> tuple[str, int, list[str]]:
-    """The saga's id, its change counter, and what SQLite says of the file."""
+class _SagaFacts(NamedTuple):
+    saga_id: str
+    name: str
+    change_counter: int
+    journal_mode: str
+    integrity: str
+    user_version: str
+
+
+def _saga_facts(path: Path) -> _SagaFacts:
     with SagaReader.open(path) as saga:
-        saga_id, counter = saga.saga_id, saga.change_counter
+        kept = saga.saga_id, saga.info().name, saga.change_counter
     with closing(sqlite3.connect(path)) as raw:
         pragmas = [
             str(raw.execute(f"PRAGMA {name}").fetchone()[0])
             for name in ("journal_mode", "integrity_check", "user_version")
         ]
-    return saga_id, counter, pragmas
+    return _SagaFacts(*kept, *pragmas)
 
 
 def test_new_saga_clones_a_saga_as_sagastore_create_makes_it(tmp_path: Path) -> None:
@@ -788,21 +797,24 @@ def test_new_saga_clones_a_saga_as_sagastore_create_makes_it(tmp_path: Path) -> 
     assert sorted(each.name for each in cloned.iterdir()) == sorted(
         each.name for each in built.iterdir()
     )
-    ids = [_saga_facts(each)[0] for each in (original, first, second, again)]
-    assert len(set(ids)) == 4
-    assert _saga_facts(first)[1:] == _saga_facts(original)[1:]
-    assert _saga_facts(held)[1] == 1
+    facts = [_saga_facts(each) for each in (original, first, second, again)]
+    assert len({each.saga_id for each in facts}) == 4
+    assert facts[1]._replace(saga_id="") == facts[0]._replace(saga_id="")
+    assert [each.name for each in facts[2:]] == ["Fengheld", "Fengheld"]
+    assert _saga_facts(held).change_counter == 1
     with pytest.raises(FileExistsError):
         new_saga(cloned)
+    assert _saga_facts(first) == facts[1]
     with pytest.raises(InvalidRecord):
         new_saga(tmp_path, info=replace(INFO, name="Doissetep", storyguide=None))  # pyright: ignore[reportArgumentType]
+    assert not list(tmp_path.glob("Doissetep*"))
 
 
 def test_new_saga_builds_the_saga_when_its_id_cannot_be_stamped(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     monkeypatch.setattr(conftest, "_empty_saga", lambda info: (b"", "0" * 32))
-    assert _saga_facts(new_saga(tmp_path))[2][1] == "ok"
+    assert _saga_facts(new_saga(tmp_path)).integrity == "ok"
 
 
 def test_new_saga_builds_its_template_again_when_the_migrations_change(
