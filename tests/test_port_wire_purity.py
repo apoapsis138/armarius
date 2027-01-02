@@ -31,6 +31,7 @@ import armarius.port
 from armarius.calendarium import SeasonYear, days_later, last_night, season_of
 from armarius.catalog import Catalog, ReadEvent, load_definitive_edition
 from armarius.commands import (
+    AddDiaryEntry,
     Advance,
     Applied,
     Desk,
@@ -457,6 +458,11 @@ def test_every_form_asks_only_what_a_wire_can_carry(tmp_path: Path) -> None:
             ).result(10),
             Applied,
         )
+        typed = AddDiaryEntry(
+            actor=Desk(), character_id=FLAMMA.id, date=saga.info().date, words="Ill."
+        )
+        assert isinstance(writer.submit(typed).result(10), Applied)
+        (line,) = (each.typed for each in saga.diary() if each.typed)
         tonight, counted = replace(saga.info().date, night=True), saga.change_counter
         fallen = Advance(actor=Desk(), read=WholeSaga(counted), target=tonight)
         assert isinstance(writer.submit(fallen).result(10), Applied)
@@ -491,6 +497,8 @@ def test_every_form_asks_only_what_a_wire_can_carry(tmp_path: Path) -> None:
             "EditEntryForm.entry_id": (MARKET.id,),
             "DeleteEntryForm.entry_id": (MARKET.id,),
             "RevealEntryForm.entry_id": (VIGIL.id,),
+            "EditDiaryEntryForm.entry_id": (line.id,),
+            "MoveDiaryEntryForm.entry_id": (line.id,),
             "HideEntryForm.entry_id": (MARKET.id,),
             "character_id": tuple(who.id for who in (*CAST, HURT, DEAD, BOUND)),
             "ForgetNameForm.character_id": (HIDDEN.id,),

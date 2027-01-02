@@ -729,10 +729,13 @@ def test_a_diary_page_no_host_makes_is_refused(
     lines: int, count: int, older: int
 ) -> None:
     line = SeenEntry(SagaDate(year=1220, month=3, day=1), None, "Read.")
-    said, listings = write_answer(DiaryPage(entries=(line,), count=1), no_form)
+    said, listings = write_answer(
+        DiaryPage(entries=(line,), count=1, total=1, every=1), no_form
+    )
     assert isinstance(read_answer(deepcopy(said), listings), DiaryPage)
     page = cast("dict[str, Any]", said)
     page |= {"entries": page["entries"] * lines, "count": count, "older": older}
+    page |= {"total": 999, "every": 999}
     with pytest.raises(CodecError):
         read_answer(page, listings)
 

@@ -13,7 +13,7 @@ from dataclasses import dataclass, fields
 from pathlib import Path
 
 import pytest
-from conftest import damage_record
+from conftest import damage_record, keep_line
 
 from armarius.records import (
     HOST,
@@ -165,7 +165,7 @@ def test_a_record_reread_is_built_again_only_once_it_changes(saga: SagaStore):
         ("keep_missing_picture", InvalidRecord),
         ("keep_overflow", LinkError),
         ("write_diary", InvalidRecord),
-        ("keep_diary", InvalidRecord),
+        ("keep_entry", InvalidRecord),
         ("restore_game_state", LinkError),
     ],
 )
@@ -211,8 +211,8 @@ def test_a_refused_write_leaves_no_trace(
                 tx.keep_overflow("nowhere", "Covenants", "boons", 1)
             case "write_diary":
                 tx.write_diary("", "   ")
-            case "keep_diary":
-                tx.keep_diary(INFO.date, "", "   ")
+            case "keep_entry":
+                keep_line(tx, INFO.date, "", "   ")
             case "restore_game_state":
                 tx.restore_game_state(
                     INFO,
@@ -906,7 +906,7 @@ def test_a_change_costs_the_same_however_long_the_diary_is(saga: SagaStore):
     short = cost("cov-1")
     with saga.write() as tx:
         for at in range(500):
-            tx.keep_diary(INFO.date, "", f"Entry {at}.", [f"gone-{at}"])
+            keep_line(tx, INFO.date, "", f"Entry {at}.", [f"gone-{at}"])
 
     assert cost("cov-2") < 1.2 * short
 
@@ -972,7 +972,7 @@ def test_a_column_of_the_wrong_type_is_refused_even_if_the_body_repeats_it(
     saga: SagaStore,
 ):
     with saga.write() as tx:
-        tx.keep_diary(INFO.date, "", "Durenmar was founded.")
+        keep_line(tx, INFO.date, "", "Durenmar was founded.")
     raw = sqlite3.connect(saga.path, autocommit=True)
     # A day February lacks, which each column by itself may hold.
     for table in ("saga", "diary"):

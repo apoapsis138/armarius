@@ -4,7 +4,7 @@ under it, which goes on to a second line where they don't fit. A list that
 leaves entries out at first has **Show all** at the end of that row.
 
 A facet of up to 4 values is drawn as chips, filled when chosen; one of more, or
-the Book, as a drop-down. The filters, but not the words typed, are kept in the
+one whose values come and go, as a drop-down. The filters, but not the words typed, are kept in the
 app's settings for the next sheet.
 """
 
@@ -52,8 +52,8 @@ from .widgets.combos import filter_choice
 SHRINK_TO = 48
 #: The app setting holding each list's filters, by its name.
 PAGE_FILTERS = "page_filters"
-#: The most values a facet has chips for, and the one that never has them.
-MOST_CHIPS, NEVER_CHIPS = 4, "Book"
+#: The most values a facet has chips for, and those that never have them.
+MOST_CHIPS, NEVER_CHIPS = 4, frozenset({"Book", "Activity", "Year"})
 #: Coalesce rapid search keystrokes and filter setting writes (ms).
 SEARCH_DEBOUNCE_MS, SAVE_DEBOUNCE_MS = 120, 250
 #: Live filter bars that may hold a debounced settings write.
@@ -69,8 +69,10 @@ def flush_pending_filters() -> None:
 
 class FilterBar(QWidget):
     """Search and filters over the entries of `section`, kept as `kept_as`.
-    `asked` is what they let through, starting from the filters last kept and
-    `words`; `changed` is called whenever it changes."""
+    `asked` is what they let through, starting from the filters last kept,
+    `words` and `show_all`; `changed` is called whenever it changes. A section
+    that is read again for what is asked gives the `facets` to offer, and always
+    has Show all, as its entries don't say what it leaves out."""
 
     _quit_wired: bool = False
 
@@ -82,6 +84,8 @@ class FilterBar(QWidget):
         changed: Callable[[], None],
         *,
         words: str = "",
+        show_all: bool = False,
+        facets: Mapping[str, tuple[str, ...]] | None = None,
         search_delay_ms: int = SEARCH_DEBOUNCE_MS,
         save_delay_ms: int = SAVE_DEBOUNCE_MS,
     ) -> None:
@@ -103,9 +107,11 @@ class FilterBar(QWidget):
         self.entries = section.entries
         #: How many are left out until all are asked for.
         self.beyond = sum(entry.is_beyond for entry in section.entries)
-        self.facets = offered(section)
+        self.facets = dict(facets) if facets is not None else offered(section)
         kept = _kept(_kept(settings.load_settings(), PAGE_FILTERS), kept_as)
-        self.asked = replace(from_saved(kept, self.facets), words=words)
+        self.asked = replace(
+            from_saved(kept, self.facets), words=words, show_all=show_all
+        )
         #: What was kept for filters these entries give no control for.
         self._hidden = {name: v for name, v in kept.items() if name not in self.facets}
 
@@ -121,7 +127,7 @@ class FilterBar(QWidget):
         under = QHBoxLayout()
         under.addLayout(self._filter_row(section.key), 1)
         under.addWidget(self.show_all, 0, Qt.AlignmentFlag.AlignVCenter)
-        self.show_all.setHidden(not self.beyond)
+        self.show_all.setHidden(not self.beyond and facets is None)
         column.addLayout(under)
         self._draw()
 
@@ -149,7 +155,7 @@ class FilterBar(QWidget):
     def _filter_row(self, key: str) -> FlowLayout:
         row = FlowLayout(spacing=XS)
         for name, values in self.facets.items():
-            if name != NEVER_CHIPS and len(values) <= MOST_CHIPS:
+            if name not in NEVER_CHIPS and len(values) <= MOST_CHIPS:
                 control = self._chips[name] = self._chip_row(key, name, values)
             else:
                 control = self._boxes[name] = self._drop_down(name, values)
@@ -174,6 +180,22 @@ class FilterBar(QWidget):
 
         combo.currentIndexChanged.connect(chosen)
         return combo
+
+    def offer(self, facets: Mapping[str, tuple[str, ...]]) -> None:
+        """Offer these values in the drop-downs, and any chosen already."""
+        for name, combo in self._boxes.items():
+            values = facets[name]
+            if (chosen := self.asked.chosen.get(name)) not in (None, *values):
+                values = (*values, chosen)
+            if values == self.facets[name]:
+                continue
+            self.facets[name] = values
+            with QSignalBlocker(combo):
+                while combo.count() > 1:
+                    combo.removeItem(1)
+                for value in values:
+                    combo.addItem(value, value)
+        self._draw()
 
     def _choose(self, name: str, value: str | None) -> None:
         chosen = {k: v for k, v in self.asked.chosen.items() if k != name}
@@ -251,9 +273,11 @@ class FilterBar(QWidget):
             # The value in full, where the box cuts it short.
             set_plain_tooltip(combo, combo.currentText())
 
-    def show_count(self, shown: int) -> None:
-        """Say how many are listed."""
-        among = len(self.entries) - (0 if self.asked.show_all else self.beyond)
+    def show_count(self, shown: int, among: int | None = None) -> None:
+        """Say how many are listed, `among` all there are if the entries don't
+        say that."""
+        if among is None:
+            among = len(self.entries) - (0 if self.asked.show_all else self.beyond)
         self.count.setText(count(shown, among))
 
 

@@ -29,14 +29,18 @@ from seat_kit import (
 from armarius import ROOT, commands
 from armarius.commands import (
     PERMISSIONS,
+    AddDiaryEntry,
     Applied,
     Change,
     Command,
     DeclareLabSeasons,
+    EditDiaryEntry,
     NeedsConfirmation,
     Put,
+    PutBackDiaryEntry,
     RecordsRead,
     RefundCreationXp,
+    RemoveDiaryEntry,
     RenameAbility,
     SagaCommand,
     Seat,
@@ -61,7 +65,8 @@ AUDITED_NON_DISCLOSING: frozenset[type[SagaCommand]] = frozenset()
 
 #: Commands explicitly audited to write no Diary entry (creation ledger spends
 #: and Ability renames In Creation; storyguide actors are still recorded in
-#: `storyguide_change` for Undo Advance's `LEFT_TO_HOST` check).
+#: `storyguide_change` for Undo Advance's `LEFT_TO_HOST` check), or whose change is
+#: to an entry somebody typed, which Undo Advance leaves as it is.
 AUDITED_NO_DIARY: frozenset[type[Command]] = frozenset(
     {
         SpendCreationXp,
@@ -71,6 +76,10 @@ AUDITED_NO_DIARY: frozenset[type[Command]] = frozenset(
         DeclareLabSeasons,
         RefundCreationXp,
         RenameAbility,
+        AddDiaryEntry,
+        EditDiaryEntry,
+        RemoveDiaryEntry,
+        PutBackDiaryEntry,
     }
 )
 

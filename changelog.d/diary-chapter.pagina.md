@@ -1,0 +1,1 @@
+**A Diary on every character's sheet.** Read what has happened to them, newest first, and search or filter it. Add entries of your own, edit them, Remove them and Put them Back. **Show all** adds edits, plans and what was Undone.

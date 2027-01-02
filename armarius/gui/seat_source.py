@@ -25,6 +25,7 @@ from ..port import (
     Told,
     XpRows,
 )
+from ..port.diary import DiaryAsk, DiaryPage
 from ..port.identity import SetScoreForm
 from ..port.pages import Page, PageAsk
 from ..port.portrait import PortraitForm
@@ -405,6 +406,12 @@ class SeatSource(QObject):
         self._ask(
             asked,
             lambda answer: deliver(answer if isinstance(answer, XpRows) else None),
+        )
+
+    def diary(self, ask: DiaryAsk, deliver: Deliver[DiaryPage | None]) -> None:
+        self._ask(
+            ask,
+            lambda answer: deliver(answer if isinstance(answer, DiaryPage) else None),
         )
 
     def add(

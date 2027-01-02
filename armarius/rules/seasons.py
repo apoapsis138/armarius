@@ -12,6 +12,7 @@ from typing import Literal
 
 from ..catalog import Ability, PracticesTheirCraft, TeachesForWork
 from ..diary_lines import Activity as DiaryActivity
+from ..diary_lines import Brief
 from ..records import (
     Activity,
     ActivityName,
@@ -81,6 +82,8 @@ class _Doing:
     #: book or teacher they learned from for whoever doesn't know which.
     learned: str = ""
     unnamed: str = ""
+    #: The same in short; its `name` if empty.
+    brief: str = ""
 
 
 def _work(_: RuleContext) -> SeasonUse:
@@ -130,6 +133,7 @@ ACTIVITIES: Mapping[ActivityName, _Doing] = {
         diary="Study",
         learned="in Lessons in {subjects} from {source}",
         unnamed="a teacher",
+        brief="Lessons from {source}",
     ),
     "training": _Doing(
         name="Training",
@@ -151,6 +155,7 @@ ACTIVITIES: Mapping[ActivityName, _Doing] = {
         diary="Study",
         learned="in Training in {subjects} from {source}",
         unnamed="a teacher",
+        brief="Training from {source}",
     ),
     "reading": _Doing(
         name="Reading",
@@ -162,6 +167,7 @@ ACTIVITIES: Mapping[ActivityName, _Doing] = {
         diary="Study",
         learned="reading {source}",
         unnamed="a book",
+        brief="Read {source}",
     ),
     "vis_study": _Doing(
         name="Vis study",
@@ -451,6 +457,25 @@ def season_told(context: RuleContext, activity: Activity, source: str | None) ->
         source=source or doing.unnamed,
         pawns=pawns_in_words(activity.pawns_of_vis),
     )
+
+
+def season_brief(
+    context: RuleContext,
+    activity: Activity,
+    source: str | None,
+    gains: tuple[PlanGain, ...],
+) -> Brief:
+    """A season as a list of them says it: "Read The Lamp of Bonisagus" and "15 xp
+    in Magic Theory". `source` is as `season_told` takes it."""
+    doing = ACTIVITIES[activity.name]
+    did, unnamed = (
+        (doing.brief or doing.name).format(source=called)
+        for called in (source or doing.unnamed, doing.unnamed)
+    )
+    total = sum(gain.xp for gain in gains)
+    subjects = ", ".join(subject_label(context, gain.subject) for gain in gains)
+    gained = f"{total} xp in {subjects}" if gains else "nothing gained"
+    return Brief(did=did, unnamed=unnamed, gained=gained)
 
 
 def gains_told(context: RuleContext, gains: tuple[PlanGain, ...]) -> str:

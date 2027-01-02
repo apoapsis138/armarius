@@ -10,7 +10,9 @@ from __future__ import annotations
 from collections.abc import Mapping
 from dataclasses import dataclass
 from types import MappingProxyType
-from typing import Final, Literal, NamedTuple
+from typing import Final, Literal, NamedTuple, get_args
+
+from .records import NOT_PLAYER_IDS, SagaDate, one_line
 
 Activity = Literal[
     "Laboratory",
@@ -134,6 +136,24 @@ class DiarySource:
     known_to: frozenset[str] | None = None
 
 
+@dataclass(frozen=True, slots=True, kw_only=True)
+class Brief:
+    """A season in short, for a list of lines: "Read The Lamp of Bonisagus" and
+    "15 xp in Magic Theory"."""
+
+    did: str
+    #: `did` for a reader who doesn't know everyone the line's source names.
+    unnamed: str
+    gained: str
+    #: The titles of books in the line's own words, in their order there.
+    titles: tuple[str, ...] = ()
+
+    def __post_init__(self) -> None:
+        words = self.did, self.unnamed, self.gained, *self.titles
+        if not all(each.strip() for each in words):
+            raise ValueError("A line in short needs words.")
+
+
 @dataclass(frozen=True, slots=True)
 class DiaryLine:
     """One line for the Diary to keep."""
@@ -145,3 +165,80 @@ class DiaryLine:
     #: What a season's words name, and what the season was spent on.
     source: DiarySource | None = None
     activity: Activity | None = None
+    #: None for a line that a list says whole.
+    brief: Brief | None = None
+
+
+#: The most letters in a typed entry's words, which a list shows on one line, and in
+#: its longer text.
+MOST_TYPED_WORDS: Final = 200
+MOST_LONGER_TEXT: Final = 2_000
+#: The most typed entries one character's Diary has in use, and the most it keeps of
+#: those Removed.
+MOST_TYPED_IN_USE: Final = 1_000
+MOST_REMOVED: Final = 50
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class TypedText:
+    """What somebody types of one entry. ValueError if a Diary can't keep it.
+
+    Pattern: Value Object."""
+
+    date: SagaDate
+    words: str
+    activity: Activity | None = None
+    longer_text: str = ""
+
+    def __post_init__(self) -> None:
+        if not self.words or self.words != one_line(self.words):
+            raise ValueError("An entry is one line of words.")
+        if len(self.words) > MOST_TYPED_WORDS:
+            raise ValueError(f"An entry has at most {MOST_TYPED_WORDS} letters.")
+        if self.longer_text != self.longer_text.strip():
+            raise ValueError("A longer text starts and ends with words.")
+        if len(self.longer_text) > MOST_LONGER_TEXT:
+            raise ValueError(f"A longer text has at most {MOST_LONGER_TEXT:,} letters.")
+        if self.date.night:
+            raise ValueError("An entry is dated by day.")
+        if self.activity not in (None, *get_args(Activity)):
+            raise ValueError("An entry has one of the Diary's activities.")
+        try:
+            (self.words + self.longer_text).encode()
+        except UnicodeEncodeError:
+            raise ValueError("An entry holds half a letter.") from None
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class Removal:
+    """Who Removed a typed entry, and in which role. ValueError if nobody could."""
+
+    by: str
+    as_player: bool
+    #: Its place in the order that its character's were Removed, from 1.
+    at: int
+
+    def __post_init__(self) -> None:
+        refuse_sentinel(self.by, as_player=self.as_player)
+        if self.at < 1:
+            raise ValueError("The first Removed is number 1.")
+
+
+def refuse_sentinel(actor: str, *, as_player: bool) -> None:
+    """ValueError for an `actor` that the Diary names nobody by in that role: the
+    host, a storyguide, has no name there."""
+    if actor in (NOT_PLAYER_IDS if as_player else NOT_PLAYER_IDS - {""}):
+        raise ValueError("Nobody goes by that name.")
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class TypedMarks:
+    """What a typed entry has beyond what every entry does."""
+
+    #: Random, so that it says nothing of how many entries there are, and never
+    #: another's, even once the entry is erased.
+    id: str
+    #: One more each time it is edited, Removed or Put Back.
+    version: int = 1
+    edited: bool = False
+    removed: Removal | None = None
