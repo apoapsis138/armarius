@@ -108,6 +108,9 @@ class _Open:
     once: bool = False
     #: Whether it opened on what is to be settled first, so is asked afresh.
     settles: bool = False
+    #: Whether its seat has changed something since, as by a button on it, and is
+    #: to be asked afresh once.
+    behind: bool = False
 
 
 class SeatPages:
@@ -179,8 +182,8 @@ class SeatPages:
         self._forms.move_to_end(asking.form_id)
         match asking:
             case AskForm():
-                if held.settles:
-                    held = replace(held, request=afresh)
+                if held.settles or held.behind:
+                    held = replace(held, request=afresh, behind=False)
                     self._forms[asking.form_id] = held
                 return held.request.asked(asking.given)
             case TickEntry():
@@ -273,6 +276,8 @@ class SeatPages:
     ) -> Answering:
         match result:
             case Applied():
+                for form_id, each in self._forms.items():
+                    self._forms[form_id] = replace(each, behind=True)
                 told = held.request.done(asking.given, result)
                 following = held.request.then(result)
                 return Made(

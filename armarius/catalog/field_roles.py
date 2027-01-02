@@ -225,6 +225,10 @@ FIELD_ROLES: Final[Mapping[type[Kept | Authored], Mapping[str, FieldRole]]] = (
                 "run_id goal applied missed days_away days_away_settled work_excused "
                 "parma_covers_students book_shared limit_lifted known storyguide_id",
             ),
+            records.TeachingRequest: _f(
+                nested="activity",
+                plain="id student_id teacher_id year season status known storyguide_id",
+            ),
             records.Grant: _f(
                 "by",
                 plain="gained by_house by_kind by_tradition by_copy choice reason book page",

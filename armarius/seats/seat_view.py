@@ -24,6 +24,7 @@ from ..records import (
     Record,
     SagaDate,
     SeasonPlan,
+    TeachingRequest,
     one_line,
 )
 from ..rules import has_days
@@ -342,11 +343,14 @@ class _Reader:
 
     def subject(self, record: Record) -> Record:
         """Whose standing settles the viewer's to `record`: a Season plan's
-        character, a book's holder, or the record itself."""
+        character, a book's holder, the student who asks to be taught, or the
+        record itself."""
         if isinstance(record, SeasonPlan):
             return self.find(record.character_id)
         if isinstance(record, Book):
             return self.find(record.holder_id)
+        if isinstance(record, TeachingRequest):
+            return self.find(record.student_id)
         return record
 
     def reads(self, record: Record) -> bool:
@@ -355,6 +359,12 @@ class _Reader:
             self.viewer, subject, self.table
         ):
             return False
+        if isinstance(record, TeachingRequest):
+            # Only those who ask, and those who are to answer.
+            return self._has(subject) or (
+                record.teacher_id is not None
+                and self._has(self.find(record.teacher_id))
+            )
         if not isinstance(record, Book) or self.viewer.runs(subject):
             return True
         if record.points is not None:
@@ -363,6 +373,9 @@ class _Reader:
                 self.find(record.maker_id)
             )
         return record.covenant_id is None or record.covenant_id in self._lives_at
+
+    def _has(self, character: Record) -> bool:
+        return self.viewer.standing(character) != "anyone"
 
     @cached_property
     def _lives_at(self) -> frozenset[str]:

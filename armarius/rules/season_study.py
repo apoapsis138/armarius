@@ -6,7 +6,7 @@ from __future__ import annotations
 from collections.abc import Iterable, Iterator, Sequence
 from dataclasses import dataclass, replace
 
-from ..calendarium import SeasonYear
+from ..calendarium import SeasonYear, season_of
 from ..catalog import (
     Citation,
     GivesInsight,
@@ -165,13 +165,16 @@ def within_year(
 ) -> RuleContext:
     """`context` with what their `plans` earlier in the year of `season` improve by
     study, or did, for one who may improve each once a year. Anyone else's is as it
-    was."""
+    was. A season gone by that was never worked out gave them nothing."""
     if not improves_once_a_year(context):
         return context
     found: set[Art | AbilityKey] = set()
+    now = season_of(context.saga.date)
     for each in plans:
         doing = each.activity
         if doing is None or each.missed or each.year != season.year:
+            continue
+        if not each.applied and _is_before(each, now):
             continue
         if SEASONS.index(each.season) >= SEASONS.index(season.season):
             continue
@@ -180,6 +183,11 @@ def within_year(
             one.key for one in each.learnt if not each.applied or one.key in gained
         }
     return replace(context, improved_this_year=frozenset(found))
+
+
+def _is_before(plan: SeasonPlan, now: SeasonYear) -> bool:
+    at, of_now = (SEASONS.index(each.season) for each in (plan, now))
+    return (plan.year, at) < (now.year, of_now)
 
 
 def studied_twice(

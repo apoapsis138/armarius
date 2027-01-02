@@ -13,6 +13,7 @@ from conftest import new_saga, watching, writer_on
 
 from armarius.commands import AdvanceSeason, Applied, Desk, WholeSaga
 from armarius.records import (
+    Activity,
     Book,
     CalendarEntry,
     Character,
@@ -25,11 +26,13 @@ from armarius.records import (
     SagaSource,
     Secret,
     SourceEntry,
+    TeachingRequest,
 )
 from armarius.store import KINDS, InvalidRecord, SagaReader, SagaStore, snapshot
 from armarius.store.game_state import capture_state
 from armarius.store.transfer import export_saga, import_saga
 
+HUNT = PlanSubject(ability_id="ab_hunt")
 PNG = b"\x89PNG\r\n\x1a\n" + b"\x00" * 32
 
 
@@ -60,6 +63,23 @@ def path_fixture(tmp_path: Path) -> Path:
             covenant_id="cov-1",
         ),
         replace(watching("ch-1"), place_id="place-1", book_id="book-1"),
+        Character(id="ch-2", name="Trianoma"),
+        TeachingRequest(
+            id="request-2",
+            student_id="ch-1",
+            teacher_id=None,
+            year=1221,
+            season="Summer",
+            activity=Activity(name="trained", subjects=(HUNT,)),
+        ),
+        TeachingRequest(
+            id="request-1",
+            student_id="ch-1",
+            teacher_id="ch-2",
+            year=1221,
+            season="Spring",
+            activity=Activity(name="taught", subjects=(PlanSubject(art="ignem"),)),
+        ),
     )
     with SagaStore.open(path) as store, store.write() as tx:
         tx.keep_picture("maps", PNG)
@@ -98,6 +118,10 @@ def test_an_export_and_a_season_snapshot_hold_the_same_game_state(path: Path):
     export, undo = _both(path)
 
     assert {name: undo[name] for name in state} == state
+    with import_saga(json.dumps(export), path.with_name("Copy.armarius")) as copy:
+        assert (
+            capture_state(copy).model_dump(mode="json")["records"] == state["records"]
+        )
     for picture in export["pictures"]:
         assert picture.pop("data")
     assert {name: export[name] for name in state} == state
@@ -165,7 +189,7 @@ def _from_snapshot(state: dict[str, Any], version: int, folder: Path) -> list[An
 Read = Callable[[dict[str, Any], int, Path], list[Any]]
 
 
-@pytest.mark.parametrize("version", [1, 2, 3, 4, 5, 6, 7, 8])
+@pytest.mark.parametrize("version", range(1, 10))
 @pytest.mark.parametrize("read", [_from_export, _from_snapshot])
 def test_either_file_brings_each_older_version_up_to_date(
     tmp_path: Path, version: int, read: Read

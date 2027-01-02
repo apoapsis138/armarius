@@ -131,7 +131,7 @@ from .planning import PLANNING, planning_added
 from .portrait import portrait_edits
 from .raw_vis import NO_VIS, VIS_COLUMNS, VIS_FIGURES, raw_vis, with_raw_vis
 from .recovery_forms import stays_well_waits
-from .season_plans import read_plans
+from .season_plans import read_plans, seasons_planned
 from .secret_forms import with_secret_acts
 from .sheet import (
     Confidence,
@@ -152,6 +152,7 @@ from .spell_choices import spell_facets
 from .spell_focus import counted, spell_focus
 from .staying_well import season_remark
 from .subject import Subject, character_read
+from .teaching_requests import requests_listed, requests_made
 from .traditions import (
     abilities_of_tradition,
     as_chapter,
@@ -834,6 +835,7 @@ def character_sheet(
         died = viewed.character.dead_on
         events = events_on(saga, viewer, died, catalog) if died else ()
         plans = read_plans(saga, viewer, viewed)
+        made = requests_made(saga, viewer, viewed)
         books = books_of(saga, viewer, character_id, for_players=for_players)
         known_to = known_by_name_to(saga, viewer, viewed)
         plans_for_them = viewed.standing != "anyone"
@@ -853,7 +855,7 @@ def character_sheet(
     added = {
         **_ADDED,
         **health_added(medics, events=events, stays_well_waits=waits),
-        **planning_added(viewed, plans),
+        **planning_added(viewed, plans, made),
         "hermetic_background": background,
         "books": partial(with_books, held=books, teaches=teaches),
     }
@@ -897,6 +899,7 @@ def character_sheet(
                 and all(reaches(standing, may_read[x].read) for x in section.reads)
             ),
             *known_to,
+            *requests_listed(made, seasons_planned(plans)),
         ),
         portrait=character.portrait or "",
         portraits=portrait_edits(subject),

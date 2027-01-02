@@ -277,6 +277,7 @@ def test_a_hidden_characters_page_lists_who_knows_their_name_and_forgets_one(
             read=_read(path, who),
             character_id=who.id,
             chirurgeon=Medic(character_id=hidden.id),
+            agreed=frozenset({(hidden.id, owner)}),
         )
         _submit(window, tended)
 
