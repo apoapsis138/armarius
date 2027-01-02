@@ -13,6 +13,7 @@ import pytest
 from conftest import (
     PURE_MEMORY,
     assert_refused_unchanged,
+    diary_read,
     new_saga,
     write_content_pack,
 )
@@ -196,8 +197,11 @@ def test_a_hidden_taint_outlasts_all_a_player_does_and_is_never_told(tmp_path: P
     hers = "Its Taint is Infernal, which the players"
     with SagaReader.open(path) as saga:
         lines = [entry.words for entry in saga.diary()]
+        bens = [entry.words for entry in diary_read(saga, ben)]
+    assert bens == [line for line in lines if hers not in line]
     assert lines == [
-        f"Bonisagus gained 5 pawns of {acorns}. {hers} don't know.",
+        f"Bonisagus gained 5 pawns of {acorns}.",
+        f"Bonisagus's 5 pawns of {acorns}: {hers} don't know.",
         f"Bonisagus's 5 pawns of {acorns} became 6 pawns of {of_water}.",
         f"Bonisagus gave 2 pawns of {of_water} to Tytalus.",
         f"Bonisagus's 4 pawns of {of_water}: {hers} know.",

@@ -9,25 +9,16 @@ searched, counted or paged, so no count, page length or place shows it.
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import Final, Literal
+from typing import Final
 
 from ..calendarium import season_of
+from ..diary_lines import Activity
 from ..records import Character, Season
-from ..seats import SeenEntry, Viewer, reads, seen_entries
+from ..seats import SeenEntry, Viewer, reads, seen_diary_of
 from ..store import SagaReads
 
 PAGE_LENGTH: Final = 100
 MOST_SEARCHED: Final = 100
-
-Activity = Literal[
-    "Laboratory",
-    "Study",
-    "Teaching & Writing",
-    "Work",
-    "Adventure",
-    "Recovery",
-    "Other",
-]
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -38,15 +29,13 @@ class DiaryAsk:
     character_id: str
     #: Words an entry must have, all of them, in any order.
     search: str = ""
-    #: No entry has one, so asking for one finds nothing.
     activity: Activity | None = None
     #: The first and last years wanted, of the seasons' own: January is in the
     #: year its Winter began.
     first_year: int | None = None
     last_year: int | None = None
     season: Season | None = None
-    #: Whether to include entries a Diary leaves out until asked. It leaves out
-    #: none, so this changes nothing.
+    #: Whether to include bookkeeping and what was undone.
     show_all: bool = False
     #: For **Older Entries**, the `older` of the page before; None for the newest.
     older: int | None = None
@@ -58,7 +47,9 @@ class DiaryAsk:
             raise ValueError("A page can't start before the first entry.")
 
     def lets_through(self, entry: SeenEntry) -> bool:
-        if self.activity is not None:
+        if (entry.bookkeeping or entry.undone) and not self.show_all:
+            return False
+        if self.activity not in (None, entry.activity):
             return False
         if words := self.search.lower().split():
             said = entry.words.lower()
@@ -103,10 +94,9 @@ def diary_page(saga: SagaReads, viewer: Viewer, ask: DiaryAsk) -> DiaryPage:
             or not reads(viewer, saga, stored.record)
         ):
             return DiaryPage()
-        kept = saga.diary_of(ask.character_id, viewer.player)
         fits = [
             entry
-            for entry in seen_entries(saga, viewer, kept)
+            for entry in seen_diary_of(saga, viewer, ask.character_id)
             if ask.lets_through(entry)
         ]
     left = len(fits) if ask.older is None else min(ask.older, len(fits))

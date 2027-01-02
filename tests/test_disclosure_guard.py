@@ -47,6 +47,7 @@ from armarius.commands import (
     TakeStartingSpell,
     TakeStartingSpells,
 )
+from armarius.diary_lines import DIARY_KINDS
 from armarius.records import Character, Covenant, Secret
 from armarius.remote import identity as ident
 from armarius.remote.host import RemoteHost
@@ -134,6 +135,24 @@ def test_commands_default_to_writing_diary_and_none_opts_out_silently() -> None:
         cls.__name__ for cls in AUDITED_NO_DIARY if cls.writes_diary is not False
     )
     assert stale_audit == []
+
+
+def test_every_command_says_what_kind_of_diary_line_it_writes() -> None:
+    """One that doesn't writes an "unlisted" line, which is the storyguide's
+    alone until somebody decides who may read it (`DIARY_KINDS`)."""
+    assert _DefaultCommand.line_kind == "unlisted"
+    assert not DIARY_KINDS["unlisted"].for_players
+    writing = {
+        cls
+        for cls in (_concrete_commands() | set(PERMISSIONS))
+        if issubclass(cls, Command) and cls.writes_diary
+    }
+    undecided = {
+        cls.__name__
+        for cls in writing
+        if cls.line_kind == "unlisted" or cls.line_kind not in DIARY_KINDS
+    }
+    assert writing and undecided == set()
 
 
 def test_only_a_date_set_by_hand_has_a_diary_entry_every_seat_reads() -> None:

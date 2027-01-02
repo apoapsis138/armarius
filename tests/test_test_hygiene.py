@@ -57,7 +57,7 @@ BARE_REFUSALS = {
     "test_saved_remote_seats.py": 3,
     "test_season_advance.py": 2,
     "test_season_properties.py": 2,
-    "test_season_undo.py": 17,
+    "test_season_undo.py": 16,
     "test_seat_permissions.py": 9,
     "test_single_writer.py": 15,
     "test_social_statuses.py": 1,

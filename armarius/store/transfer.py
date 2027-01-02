@@ -12,10 +12,11 @@ from __future__ import annotations
 
 import base64
 from pathlib import Path
-from typing import Final, Literal
+from typing import Annotated, Final, Literal
 
-from pydantic import Field, TypeAdapter, ValidationError, field_validator
+from pydantic import AfterValidator, Field, TypeAdapter, ValidationError
 
+from ..diary_lines import Activity, DiarySource
 from ..records import TROUPE, Character, Disclosure, Role, SagaDate
 from . import boundary, pictures
 from .errors import InvalidRecord, NewerSaga
@@ -45,22 +46,46 @@ class PictureEntry(PictureListing):
     data: str | None
 
 
+def _worded(words: str) -> str:
+    if not words.strip():
+        raise ValueError("a Diary entry needs words")
+    return words
+
+
+_Words = Annotated[str, AfterValidator(_worded)]
+
+
+class SeasonSource(Strict):
+    record_ids: Annotated[list[str], Field(min_length=1)]
+    unnamed: _Words
+    player_knew: bool
+    known_to: list[str] | None
+
+
 class DiaryLine(Strict):
     date: SagaDate
     actor: str
-    words: str
+    words: _Words
     #: The ids of the records it is about; absent from an export made before
     #: entries kept them.
     about: list[str] | None = None
     as_player: bool = False
     read_by_all: bool = False
+    #: Absent from an export made before entries had kinds.
+    kind: Annotated[str, Field(min_length=1)] | None = None
+    named: list[str] = Field(default_factory=list[str])
+    named_known_to: list[str] | None = None
+    source: SeasonSource | None = None
+    activity: Activity | None = None
+    undone: bool = False
 
-    @field_validator("words")
-    @classmethod
-    def _has_words(cls, words: str) -> str:
-        if not words.strip():
-            raise ValueError("a Diary entry needs words")
-        return words
+
+def _listed(ids: frozenset[str] | None) -> list[str] | None:
+    return None if ids is None else sorted(ids)
+
+
+def _ids(listed: list[str] | None) -> frozenset[str] | None:
+    return None if listed is None else frozenset(listed)
 
 
 class PlayerEntry(Strict):
@@ -116,9 +141,21 @@ def _document_of(saga: SagaReads) -> SagaDocument:
                 date=e.date,
                 actor=e.actor,
                 words=e.words,
-                about=None if e.about is None else sorted(e.about),
+                about=_listed(e.about),
                 as_player=e.as_player,
                 read_by_all=e.read_by_all,
+                kind=e.kind,
+                named=sorted(e.named),
+                named_known_to=_listed(e.named_known_to),
+                source=e.source
+                and SeasonSource(
+                    record_ids=sorted(e.source.record_ids),
+                    unnamed=e.source.unnamed,
+                    player_knew=e.source.player_knew,
+                    known_to=_listed(e.source.known_to),
+                ),
+                activity=e.activity,
+                undone=e.undone,
             )
             for e in saga.diary()
         ],
@@ -226,6 +263,18 @@ def _build(path: Path, document: SagaDocument) -> None:
                     line.about,
                     as_player=line.as_player,
                     read_by_all=line.read_by_all,
+                    kind=line.kind,
+                    named=line.named,
+                    named_known_to=line.named_known_to,
+                    source=line.source
+                    and DiarySource(
+                        record_ids=frozenset(line.source.record_ids),
+                        unnamed=line.source.unnamed,
+                        player_knew=line.source.player_knew,
+                        known_to=_ids(line.source.known_to),
+                    ),
+                    activity=line.activity,
+                    undone=line.undone,
                 )
         seats = saga.seats()
         for player in players:

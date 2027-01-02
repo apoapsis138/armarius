@@ -66,6 +66,7 @@ from armarius.commands import (
 )
 from armarius.commands.dates import DUE_SOURCES
 from armarius.commands.due import Due, Outcome, Working
+from armarius.diary_lines import DiaryLine
 from armarius.records import (
     MOST_CONDITION_NAME,
     MOST_CONDITION_NOTE,
@@ -427,7 +428,7 @@ def test_what_else_is_due_the_morning_they_clear_comes_first(
 
         def work(working: Working) -> Outcome:
             working.put(replace(bob, concept="Risen."))
-            return Outcome("Bob rises.")
+            return Outcome(DiaryLine("Bob rises.", "condition"))
 
         due = Due(when=max(start, day(3, 10)), record_id="bob", work=work)
         return None if bob.concept else due

@@ -106,6 +106,7 @@ class SwitchRule(Command):
     """Have the rule `on` or not from now on. It says which rather than
     flipping it, so it needs no version and the last one asked stands."""
 
+    line_kind = "saga"
     read: RecordsRead = field(default_factory=lambda: RecordsRead({}))
     key: RuleKey
     on: bool
@@ -125,6 +126,7 @@ class EditSaga(Command):
     """Change the saga's name, storyguide and description, refusing as stale
     only if those details changed while the form was open."""
 
+    line_kind = "saga"
     read: RecordsRead = field(default_factory=lambda: RecordsRead({}))
     instead_of: SagaDetails
     name: str
@@ -157,6 +159,7 @@ class SetMedallionStyle(Command):
     """Choose the set of medallions drawn for the saga, refusing as stale if
     the medallion style changed while the form was open."""
 
+    line_kind = "saga"
     read: RecordsRead = field(default_factory=lambda: RecordsRead({}))
     instead_of: MedallionSet
     medallions: MedallionSet
@@ -183,6 +186,7 @@ class SetAuraChanges(Command):
     nothing on any other, refusing as stale if that changed while the form was
     open."""
 
+    line_kind = "saga"
     read: RecordsRead = field(init=False, default=RecordsRead({}))
     #: In any order, as `changes` are.
     instead_of: tuple[AuraChange, ...]
@@ -207,6 +211,7 @@ class SetSagaDefault(Command):
     each season nobody planned, or None for what the rule says. Refuses as stale
     if that changed while the form was open. Whoever can't do it is passed over."""
 
+    line_kind = "saga"
     read: RecordsRead = field(init=False, default=RecordsRead({}))
     group: DefaultGroup
     instead_of: Activity | None
@@ -240,6 +245,7 @@ class SetWhoRolls(Command):
     """Choose who rolls the saga's dice (host-only), refusing as stale if the
     setting changed while the form was open."""
 
+    line_kind = "saga"
     read: RecordsRead = field(default_factory=lambda: RecordsRead({}))
     instead_of: WhoRolls
     who_rolls: WhoRolls
@@ -264,6 +270,7 @@ class ApplySagaSettings(Command):
     changes and default plans onto the saga in one transaction, refusing as stale if saga settings
     changed while confirming."""
 
+    line_kind = "saga"
     read: RecordsRead = field(default_factory=lambda: RecordsRead({}))
     instead_of: SagaSettingsState
     medallions: MedallionSet

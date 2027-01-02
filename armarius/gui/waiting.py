@@ -28,7 +28,7 @@ _BUSY: Final = Qt.CursorShape.WaitCursor
 _LOOKS: Final = 20
 
 _waits: list[QEventLoop] = []
-_kept: list[Callable[[], None]] = []
+_kept: list[Callable[[], object]] = []
 
 
 def waited[Out](start: Callable[[Deliver[Out]], None]) -> Out:
@@ -81,25 +81,26 @@ def _take[Out](got: list[Out], wake: Callable[[], None], out: Out) -> None:
     wake()
 
 
-def when_free(do: Callable[[], None]) -> None:
-    """Do `do` now, or as soon as nothing waits."""
-    if _waits or _kept:
-        _kept.append(do)
-        _let_go_soon()
-    else:
-        do()
-
-
-def later(owner: QObject, do: Callable[[], None]) -> None:
-    """Do `do` once what is being done now is over and nothing waits, unless
-    `owner` is gone by then."""
+def when_free(do: Callable[[], object], owner: QObject | None = None) -> None:
+    """Do `do` now, or as soon as nothing waits, unless `owner` is gone by
+    then."""
 
     def unless_gone() -> None:
-        # It may go while this is kept, which is after the timer looked.
-        if isValid(owner):
+        if owner is None or isValid(owner):
             do()
 
-    QTimer.singleShot(0, owner, lambda: when_free(unless_gone))
+    if _waits or _kept:
+        _kept.append(unless_gone)
+        _let_go_soon()
+    else:
+        unless_gone()
+
+
+def later(owner: QObject, do: Callable[[], object]) -> None:
+    """Do `do` once what is being done now is over and nothing waits, unless
+    `owner` is gone by then."""
+    # It may go while this is kept, which is after the timer looked.
+    QTimer.singleShot(0, owner, lambda: when_free(do, owner))
 
 
 def _let_go_soon() -> None:

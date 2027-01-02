@@ -39,7 +39,15 @@ from armarius.commands import (
     WholeSaga,
     WorkedOut,
 )
-from armarius.commands.due import Due, DueSource, Outcome, SeasonWork, Working
+from armarius.commands.due import (
+    Due,
+    DueSource,
+    Outcome,
+    SeasonWork,
+    SeasonWorking,
+    Working,
+)
+from armarius.diary_lines import DiaryLine
 from armarius.records import Character, SagaDate, SagaInfo
 from armarius.remote.protocol import WireProtocolError, decode_client_message
 from armarius.rules.dice import SeededDice
@@ -103,7 +111,8 @@ class Wounds:
             face = working.dice.face(10)
             working.put(replace(who, concept=f"{who.concept} {self.name}"))
             stops = record_id in self.stops_on
-            return Outcome(f"{who.name}: {self.name} {face}", stops=stops)
+            line = DiaryLine(f"{who.name}: {self.name} {face}", "wound")
+            return Outcome(line, stops=stops)
 
         return work
 
@@ -239,7 +248,8 @@ def test_a_stop_before_or_after_a_seasons_work_leaves_it_done_once(path: Path):
     """What is due by the new season's first morning is worked out with it."""
 
     def ages(working: Working) -> SeasonWork:
-        return SeasonWork(f"Ages: {working.dice.face(10)}", frozenset({"ann"}))
+        line = DiaryLine(f"Ages: {working.dice.face(10)}", "season")
+        return SeasonWork(line, frozenset({"ann"}))
 
     def advance_season() -> Move:
         asked = AdvanceSeason(
@@ -329,8 +339,8 @@ def test_every_seat_reads_that_the_date_was_set_and_no_other_line_of_a_move(
             diary_read(saga, viewer)
             for viewer in (Viewer("ana", "player"), Viewer("sg2", "storyguide"))
         )
-    assert to_player == (SeenEntry(day(10, 1), None, by_hand),)
-    assert SeenEntry(day(10, 1), "sg1", by_hand) in to_storyguide
+    assert to_player == (SeenEntry(day(10, 1), None, by_hand, undone=True),)
+    assert SeenEntry(day(10, 1), "sg1", by_hand, undone=True) in to_storyguide
 
 
 def test_a_storyguide_isnt_told_what_fell_due_on_someone_only_another_runs(path: Path):
@@ -355,12 +365,14 @@ def test_a_storyguide_isnt_told_what_fell_due_on_someone_only_another_runs(path:
 def test_words_about_someone_nothing_changed_on_are_kept_from_others_too(path: Path):
     def dying(_saga: SagaReads, _last: SagaDate, _: object) -> Due:
         def work(_: Working) -> Outcome:
-            return Outcome("Hidden is dying.", stops=True)
+            return Outcome(DiaryLine("Hidden is dying.", "wound"), stops=True)
 
         return Due(when=day(9, 4), record_id="hid", work=work)
 
-    def ages(_: Working) -> SeasonWork:
-        return SeasonWork("Hidden ages well.", frozenset({"hid"}))
+    def ages(working: SeasonWorking) -> SeasonWork:
+        met = DiaryLine("Ann met Hidden.", "season", named=frozenset({"hid"}))
+        working.tell(met, {"ann"})
+        return SeasonWork(DiaryLine("Hidden ages well.", "season"), frozenset({"hid"}))
 
     with writer_on(path) as writer:
         writer.admit("sg1", "storyguide")
@@ -369,7 +381,7 @@ def test_words_about_someone_nothing_changed_on_are_kept_from_others_too(path: P
         assert moved(writer, asked).worked == ()
     with SagaReader.open(path) as saga:
         told = [entry.about for entry in saga.diary() if "Hidden" in entry.words]
-    assert told == [frozenset({"hid"})] * 2
+    assert told == [frozenset({who}) for who in ("hid", "ann", "hid")]
 
 
 @pytest.mark.parametrize(
@@ -438,7 +450,8 @@ def test_a_snapshot_file_held_open_is_never_taken_for_the_last_moves(
 
 def test_something_still_due_once_worked_out_changes_nothing(path: Path):
     def forever(saga: SagaReads, last: SagaDate, _: object) -> Due:
-        return Due(when=day(9, 5), record_id="ann", work=lambda _: Outcome("Again."))
+        again = Outcome(DiaryLine("Again.", "wound"))
+        return Due(when=day(9, 5), record_id="ann", work=lambda _: again)
 
     before = saga_snapshot(path)
     with writer_on(path) as writer:

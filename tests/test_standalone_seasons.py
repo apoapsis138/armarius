@@ -154,6 +154,12 @@ def told(path: Path) -> list[str]:
         return [e.words for e in diary_read(saga, Viewer("sg", "storyguide"))]
 
 
+def kept_under(path: Path, words: str) -> str | None:
+    with SagaReader.open(path) as saga:
+        entries = diary_read(saga, Viewer("sg", "storyguide"))
+    return next(each.activity for each in entries if each.words == words)
+
+
 def ruled(quality: int | None = None, **said: Any) -> SeasonRuling:
     return SeasonRuling(source_quality=quality, **said)
 
@@ -474,7 +480,8 @@ def test_an_adventure_waits_for_its_number_and_then_for_all_of_it_to_be_shared(
         PlanGain(subject=BRAWL, xp=3),
     )
     line = next(each for each in told(path) if "Marcus spent" in each)
-    assert "in Adventure, learning Awareness and Brawl" in line
+    assert "in Adventure, learning Awareness and Brawl. They gained 8 xp: 5 in" in line
+    assert kept_under(path, line) == "Adventure"
     assert "lost" not in line
     undone = writer.submit(UndoAdvance(actor=Desk())).result(10)
     assert isinstance(undone, Applied), undone
@@ -491,6 +498,8 @@ def test_worship_is_held_once_the_divine_no_longer_holds_sway_there(
     give_the_chapel(writer, path, *CHAPEL.auras)
     assert isinstance(advance(writer, path), Applied)
     assert [each.gains for each in plans(path)] == [(PlanGain(subject=MUSIC, xp=3),)]
+    (line,) = (each for each in told(path) if "Marcus spent" in each)
+    assert kept_under(path, line) == "Other"
 
 
 def test_other_work_says_what_it_was_and_a_lost_adventure_gives_what_is_usual(
@@ -511,10 +520,10 @@ def test_other_work_says_what_it_was_and_a_lost_adventure_gives_what_is_usual(
     assert [each.gains for each in plans(path, "hugo")] == [
         (PlanGain(subject=PROVENCE, xp=4),)
     ]
-    assert any(
-        "Other work, with Exposure to Craft: Carpentry (mending the chapel roof)" in e
-        for e in told(path)
-    )
+    work = "Other work, with Exposure to Craft: Carpentry (mending the chapel roof)"
+    for did, kept in ((work, "Work"), ("in Practice in Awareness", "Study")):
+        (line,) = (each for each in told(path) if did in each and "spent" in each)
+        assert kept_under(path, line) == kept
 
 
 def test_practice_until_a_score_goes_on_at_the_number_it_was_given(

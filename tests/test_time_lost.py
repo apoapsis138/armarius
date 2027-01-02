@@ -16,6 +16,7 @@ from conftest import (
     diary_read,
     drop_books,
     new_saga,
+    without_diary_kinds,
     without_parens,
     writer_on,
 )
@@ -37,6 +38,7 @@ from armarius.commands import (
     WholeSaga,
 )
 from armarius.commands.due import Due, DueSource, Outcome, Working
+from armarius.diary_lines import DiaryLine
 from armarius.port import planned_seasons, seasons_owed
 from armarius.records import (
     AbilityXp,
@@ -170,7 +172,7 @@ def test_days_are_counted_by_the_wounds_of_each(writer: SingleWriter, path: Path
 
         def work(working: Working) -> Outcome:
             working.put(replace(who, wounds=hurt("Heavy", "Medium").wounds))
-            return Outcome("Ann is worse.")
+            return Outcome(DiaryLine("Ann is worse.", "wound"))
 
         return (
             None
@@ -284,8 +286,8 @@ def test_a_month_hurt_bars_labor_and_only_a_whole_season_lost_bars_study():
             ("Medium",),
             WATCH,
             {"ab_awareness": 1},
-            "They gained 1 experience in Awareness. Their wounds halved what they "
-            "could learn.",
+            "They gained 1 xp: 1 in Awareness. Their wounds halved what they could "
+            "learn.",
         ),
         # Half of each one's own total of 1 (DE p. 376) is nothing.
         (
@@ -517,6 +519,7 @@ def test_an_older_saga_opens_with_no_days_hurt_or_away(tmp_path: Path):
             for name in names:
                 del fields[name]
             raw.execute(f"UPDATE {table} SET body = ?", (json.dumps(fields),))
+        without_diary_kinds(raw)
         drop_books(raw)
         without_parens(raw)
         raw.execute("PRAGMA user_version = 30")

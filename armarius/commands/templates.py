@@ -57,6 +57,7 @@ class CreateFromTemplate(Command):
     storyguide did. `start_in_play` finishes their creation too, with its
     checks."""
 
+    line_kind = "change"
     template_id: str
     name: str
     covenant_id: str | None = None
@@ -91,6 +92,7 @@ class CreateAndTake(Command):
     a storyguide did, with what they are to have chosen first. What breaks a
     limit of creation is saved and marked, as it is when taken by hand."""
 
+    line_kind = "change"
     type: CharacterType
     name: str
     covenant_id: str | None = None

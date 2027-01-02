@@ -11,6 +11,7 @@ from dataclasses import dataclass, replace
 from typing import Literal
 
 from ..catalog import Ability, PracticesTheirCraft, TeachesForWork
+from ..diary_lines import Activity as DiaryActivity
 from ..records import (
     Activity,
     ActivityName,
@@ -71,6 +72,12 @@ class _Doing:
     #: What a season of it gives one whom nothing stops.
     gains: Callable[[RuleContext, Activity, TimeLost], tuple[PlanGain, ...]]
     effort: Callable[[RuleContext, Activity], Effort]
+    #: Which of the Diary's Activities a season of it is found under.
+    diary: DiaryActivity
+    #: What the Diary says they did, if they learned from a book or a teacher, and
+    #: what it calls that one for whoever doesn't know which.
+    learned: str = ""
+    unnamed: str = ""
 
 
 def _work(_: RuleContext) -> SeasonUse:
@@ -99,6 +106,7 @@ ACTIVITIES: Mapping[ActivityName, _Doing] = {
         hindrance=lambda context, doing: unexposed(context, doing.subjects),
         gains=lambda context, doing, lost: exposure(context, doing.subjects, lost),
         effort=lambda context, doing: "none",
+        diary="Work",
     ),
     "teaching": _Doing(
         name="Teaching",
@@ -107,6 +115,7 @@ ACTIVITIES: Mapping[ActivityName, _Doing] = {
         hindrance=teacher_hindrance,
         gains=lambda context, doing, lost: exposure(context, doing.exposure, lost),
         effort=lesson_effort,
+        diary="Teaching & Writing",
     ),
     "taught": _Doing(
         name="Taught",
@@ -115,6 +124,9 @@ ACTIVITIES: Mapping[ActivityName, _Doing] = {
         hindrance=learner_hindrance,
         gains=learner_gains,
         effort=lesson_effort,
+        diary="Study",
+        learned="in Lessons in {subjects} from {source}",
+        unnamed="a teacher",
     ),
     "training": _Doing(
         name="Training",
@@ -124,6 +136,7 @@ ACTIVITIES: Mapping[ActivityName, _Doing] = {
         hindrance=teacher_hindrance,
         gains=lambda context, doing, lost: exposure(context, doing.subjects, lost),
         effort=lesson_effort,
+        diary="Teaching & Writing",
     ),
     "trained": _Doing(
         name="Trained",
@@ -132,6 +145,9 @@ ACTIVITIES: Mapping[ActivityName, _Doing] = {
         hindrance=learner_hindrance,
         gains=learner_gains,
         effort=lesson_effort,
+        diary="Study",
+        learned="in Training in {subjects} from {source}",
+        unnamed="a teacher",
     ),
     "reading": _Doing(
         name="Reading",
@@ -140,6 +156,9 @@ ACTIVITIES: Mapping[ActivityName, _Doing] = {
         hindrance=reader_hindrance,
         gains=reader_gains,
         effort=lambda context, doing: "study",
+        diary="Study",
+        learned="reading {source}",
+        unnamed="a book",
     ),
     "writing": _Doing(
         name="Writing",
@@ -148,6 +167,7 @@ ACTIVITIES: Mapping[ActivityName, _Doing] = {
         hindrance=lambda context, doing: writer_hindrance(context),
         gains=lambda context, doing, lost: maker_gains(context, lost),
         effort=lambda context, doing: "study",
+        diary="Teaching & Writing",
     ),
     "copying": _Doing(
         name="Copying",
@@ -156,6 +176,7 @@ ACTIVITIES: Mapping[ActivityName, _Doing] = {
         hindrance=lambda context, doing: copier_hindrance(context),
         gains=lambda context, doing, lost: maker_gains(context, lost),
         effort=lambda context, doing: "study",
+        diary="Teaching & Writing",
     ),
     "practice": _Doing(
         name="Practice",
@@ -164,6 +185,7 @@ ACTIVITIES: Mapping[ActivityName, _Doing] = {
         hindrance=practice_hindrance,
         gains=practice_gains,
         effort=practice_effort,
+        diary="Study",
     ),
     "adventure": _Doing(
         name="Adventure",
@@ -175,6 +197,7 @@ ACTIVITIES: Mapping[ActivityName, _Doing] = {
             context, doing, lost.to_wounds_alone
         ),
         effort=lambda context, doing: "none",
+        diary="Adventure",
     ),
     "worship": _Doing(
         name="Worship",
@@ -183,6 +206,7 @@ ACTIVITIES: Mapping[ActivityName, _Doing] = {
         hindrance=worship_hindrance,
         gains=worship_gains,
         effort=lambda context, doing: "study",
+        diary="Other",
     ),
     "other": _Doing(
         name="Other work",
@@ -191,6 +215,7 @@ ACTIVITIES: Mapping[ActivityName, _Doing] = {
         hindrance=lambda context, doing: unexposed(context, doing.subjects),
         gains=lambda context, doing, lost: exposure(context, doing.subjects, lost),
         effort=lambda context, doing: "none",
+        diary="Work",
     ),
 }
 
@@ -354,11 +379,39 @@ def activity_label(name: ActivityName) -> str:
 def season_label(context: RuleContext, activity: Activity) -> str:
     """What they do, in a sentence: "Exposure to Magic Theory and Awareness".
     Work on a book is only named, as not everyone who reads this may know of it."""
-    if activity.makes_book:
-        return ACTIVITIES[activity.name].label
     doing = ACTIVITIES[activity.name]
+    if activity.makes_book:
+        return doing.label
     if not activity.subjects:
         return doing.name
-    subjects = [subject_label(context, each) for each in activity.subjects]
-    said = doing.label.format(joined(subjects))
+    said = doing.label.format(_subjects(context, activity))
     return f"{said} ({activity.what})" if activity.what else said
+
+
+def _subjects(context: RuleContext, activity: Activity) -> str:
+    return joined([subject_label(context, each) for each in activity.subjects])
+
+
+def diary_activity(name: ActivityName) -> DiaryActivity:
+    return ACTIVITIES[name].diary
+
+
+def season_told(context: RuleContext, activity: Activity, source: str | None) -> str:
+    """How they spent a season, after "They spent Spring 1221": "reading The Lamp
+    of Bonisagus". `source` is what the book or teacher they learned from is
+    called, None for a reader who doesn't know."""
+    doing = ACTIVITIES[activity.name]
+    if not doing.learned:
+        return f"in {season_label(context, activity)}"
+    return doing.learned.format(
+        subjects=_subjects(context, activity), source=source or doing.unnamed
+    )
+
+
+def gains_told(context: RuleContext, gains: tuple[PlanGain, ...]) -> str:
+    """What a season gave, in all and in each subject: "2 xp: 1 in Magic Theory
+    and 1 in Awareness"."""
+    if not gains:
+        return "nothing"
+    each = [f"{gain.xp} in {subject_label(context, gain.subject)}" for gain in gains]
+    return f"{sum(gain.xp for gain in gains)} xp: {joined(each)}"

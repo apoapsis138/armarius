@@ -10,6 +10,7 @@ from dataclasses import dataclass, field
 from typing import Final
 
 from ..catalog import Ability
+from ..diary_lines import DiaryLine, DiarySource
 from ..records import (
     MOST_BOOKS,
     UNNAMED,
@@ -21,7 +22,7 @@ from ..records import (
     one_line,
 )
 from ..rules.abilities import blank_problem
-from ..seats import readable
+from ..seats import Viewer, readable, reads
 from ..store import SagaReads
 from .command import Change, Command, RecordsRead, Refusal, refuse_unread
 
@@ -36,6 +37,8 @@ _KEEPS_WORK: Final = (
 class _SaidBook(Command):
     """What a book is to be, in full. Who wrote it, as a character, and how far it
     is written are never the asker's to say."""
+
+    line_kind = "book"
 
     #: The character or covenant who is to have it.
     holder_id: str
@@ -123,10 +126,11 @@ class AddBook(_SaidBook):
 
     read: RecordsRead = field(init=False, default=RecordsRead({}))
 
-    def apply(self, change: Change) -> str:
+    def apply(self, change: Change) -> DiaryLine:
         new = self._said(change, None)
-        change.write.create(new)
-        return f"The book {new.title} was added. {_has_it(change.saga, new)}"
+        made_id = change.write.create(new)
+        words = f"The book {new.title} was added. {_has_it(change.saga, new)}"
+        return DiaryLine(words, "book", named=frozenset({made_id}))
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -136,12 +140,14 @@ class EditBook(_SaidBook):
     read: RecordsRead
     book_id: str
 
-    def apply(self, change: Change) -> str:
+    def apply(self, change: Change) -> DiaryLine:
         old = _book(change, self.read, self.book_id)
         new = self._said(change, old)
         change.write.put(new)
         renamed = "" if new.title == old.title else f", and is called {new.title}"
-        return f"The book {old.title} was changed{renamed}. {_has_it(change.saga, new)}"
+        has_it = _has_it(change.saga, new)
+        words = f"The book {old.title} was changed{renamed}. {has_it}"
+        return DiaryLine(words, "book", named=frozenset({old.id}))
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -149,14 +155,27 @@ class DeleteBook(Command):
     """Take a book out of the saga. A season planned for reading it is left with
     no book, and nobody is told, as its reader may be hidden from the asker."""
 
+    line_kind = "book"
     read: RecordsRead
     book_id: str
 
-    def apply(self, change: Change) -> str:
+    def apply(self, change: Change) -> DiaryLine:
         old = _book(change, self.read, self.book_id)
-        had = _holder(change.saga, old.holder_id).name or UNNAMED
+        holder = _holder(change.saga, old.holder_id)
+        known = old.points is None or (
+            isinstance(holder, Character)
+            and reads(Viewer(holder.owner, "player"), change.saga, old)
+        )
         delete_book(change, old)
-        return f"{had}'s book {old.title} was deleted."
+        # A player reads no line that names what is gone, so it is named only if
+        # somebody else was still writing it.
+        unknown = frozenset[str]() if known else frozenset({old.id})
+        whose = f"{holder.name or UNNAMED}'s book"
+        source = DiarySource(
+            record_ids=frozenset({old.id}), unnamed=f"{whose} was deleted."
+        )
+        words = f"{whose} {old.title} was deleted."
+        return DiaryLine(words, "book", named=unknown, source=source)
 
 
 def delete_book(change: Change, book: Book) -> None:
