@@ -4,6 +4,7 @@ and scope-aware alias/rebind resolution across odd Python spellings."""
 from __future__ import annotations
 
 import ast
+import copy
 import gc
 import os
 import subprocess
@@ -317,6 +318,7 @@ def test_remembered_walks_and_imports_are_never_stale(tmp_path: Path) -> None:
     throwaway = ast.parse("def f():\n    pass\n")
     gone = weakref.ref(throwaway)
     next(walk_scopes(throwaway))
+    copy.deepcopy(throwaway)
     del throwaway
     gc.collect()
     assert gone() is None

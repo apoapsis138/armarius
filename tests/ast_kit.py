@@ -349,6 +349,13 @@ def _collect_bindings(
         stack.extend(ast.iter_child_nodes(node))
 
 
+class _Walks(dict[tuple[str, bool], Iterator[tuple[ast.AST, Scope]]]):
+    """A tree's walks so far. A copy of the tree starts with none."""
+
+    def __reduce__(self) -> tuple[type[_Walks], tuple[()]]:
+        return _Walks, ()
+
+
 def walk_scopes(
     tree: ast.AST,
     *,
@@ -426,8 +433,7 @@ def walk_scopes(
 
     # Kept on the tree so a throwaway tree takes its walk with it; `tee` replays
     # what was walked and goes on only as far as a caller reads.
-    walks: dict[tuple[str, bool], Iterator[tuple[ast.AST, Scope]]]
-    walks = vars(tree).setdefault("_walks", {})
+    walks: _Walks = vars(tree).setdefault("_walks", _Walks())
     key = (module, is_package)
     if key not in walks:
         walks[key] = itertools.tee(visit(tree, Scope()), 1)[0]
