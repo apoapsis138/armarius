@@ -51,12 +51,14 @@ class DeleteCharacterForm:
                 if each.type == "magus" and can_read(viewer, each)
             ]
             books = _books(len(saga.books(character_id=who.id)))
+            played = saga.played_seasons((who.id,))
         says = held or (
             "Their sheet goes with them: description, Abilities, Virtues and Flaws, "
             "Arts, spells, Secrets, notes, Goals and portrait.\n"
             f"{_vis(sum(lot.pawns for lot in who.raw_vis))}"
             f"{_keeping_their_parens(filii, who)}"
             f"{books}"
+            f"{_past_seasons(len(played))}"
             "The Diary keeps a line saying they were deleted.\n"
             f"{ends}"
         )
@@ -92,6 +94,13 @@ def _books(held: int) -> str:
         return ""
     theirs = "Their book is" if held == 1 else f"Their {held} books are"
     return f"{theirs} deleted too. Books they wrote that others hold are kept.\n"
+
+
+def _past_seasons(played: int) -> str:
+    if not played:
+        return ""
+    theirs = "past season goes" if played == 1 else "past seasons go"
+    return f"Their {theirs} from the Seasons page too.\n"
 
 
 def delete_act(seen_character: SeenCharacter) -> Act | None:

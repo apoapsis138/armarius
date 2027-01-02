@@ -9,7 +9,7 @@ from pathlib import Path
 from typing import Any, Literal
 
 import pytest
-from conftest import INFO, assert_refused_unchanged, new_saga, saga_snapshot
+from conftest import INFO, assert_refused_unchanged, diary_read, new_saga, saga_snapshot
 from seat_kit import (
     host_fixture,  # noqa: F401
     identity_fixture,  # noqa: F401
@@ -214,10 +214,10 @@ def test_what_becomes_of_a_private_goal_is_told_to_nobody_else(tmp_path: Path):
         applied(writer, path, remove(BEN, goal=goal.id))
     assert of(path, "bens").goals == ()
     with SagaReader.open(path) as saga:
-        mine = seat_view(saga, Viewer("ben", "player")).diary
-        every = seat_view(saga, Viewer("sg", "storyguide")).diary
+        mine = diary_read(saga, Viewer("ben", "player"))
+        every = diary_read(saga, Viewer("sg", "storyguide"))
         for viewer in others:
-            assert "SISTER" not in repr(seat_view(saga, viewer).diary)
+            assert "SISTER" not in repr(diary_read(saga, viewer))
     assert [line.words for line in every] == [
         "Bonisagus has a new Goal, FIND-SISTER.",
         "Bonisagus's Goal FIND-SISTER became SISTER-FOUND.",

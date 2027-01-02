@@ -28,7 +28,7 @@ KINDS = {"page": 18, "tab": 220, "dialog": 169}
 WAITING = {
     "1": 0,
     "2": 0,
-    "3": 10,
+    "3": 6,
     "4": 17,
     "5": 24,
     "6": 28,
@@ -56,7 +56,7 @@ VERBS = 1520
 WAITING_PARTS = {
     "1": 0,
     "2": 0,
-    "3": 32,
+    "3": 29,
     "4": 46,
     "5": 146,
     "6": 152,
@@ -83,7 +83,7 @@ PAGE_MODULES = {
     "laboratory": "laboratory",
     "neighbour": "region",
     "saga": "saga_page",
-    "seasons": "seasons",
+    "seasons": "seasons_page",
     "session": "session_page",
     "shelf": "pages",
     "siege": "conflicts",

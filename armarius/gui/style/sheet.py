@@ -169,6 +169,9 @@ def _page_rules(p: Palette, page: str = "") -> str:
         background: transparent; color: {heading_ink}; border: none; padding: 0; text-align: left;
         font-size: {HEADING.size}pt;
     }}
+    QPushButton#fold-line{page} {{
+        background: transparent; color: {p["text-accent"]}; border: none; padding: 0; text-align: left;
+    }}
     QPushButton#fold-grip{page}:hover {{
         background: {translucent(p["accent"], 28)};
     }}

@@ -1,0 +1,1 @@
+**The Seasons page.** Read back every season played: what each character did, what it gave them and which scores rose, a chapter to a year. Every ten finished years fold into a bookcase with a volume for each. It opens by itself after **Advance Season**, and everyone who followed a default plan is counted in one line you can open.

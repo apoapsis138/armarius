@@ -334,7 +334,6 @@ def test_a_view_keeps_the_records_of_every_kind_the_store_knows(
                 for kind in sent
             ],
             "pictures": [],
-            "diary": [],
         }
 
     with pytest.raises(UnreadableReply, match="unknown record kind"):
@@ -392,7 +391,6 @@ def test_client_refuses_host_to_seat_tampering_and_oversized_chunks(
             {"kind": "covenant", "version": 1, "fields": {"id": "cov-1", "name": "D"}}
         ],
         "pictures": [],
-        "diary": [],
     }
     parsed = parse_remote_view(valid_view)
     assert parsed.info.name == "Durenmar" and len(parsed.records_of(Covenant)) == 1
@@ -408,10 +406,6 @@ def test_client_refuses_host_to_seat_tampering_and_oversized_chunks(
         if view is valid_view:
             assert encode_server_message(got) == sent
 
-    day = {"year": 1221, "month": 2, "day": 28, "night": False}
-    unnamed = {**valid_view, "diary": [{"actor": None, "words": "Hail.", "date": day}]}
-    assert parse_remote_view(unnamed).diary[0].actor is None
-
     never = {"year": 1221, "month": 2, "day": 29, "night": False}
     for bad_view in (
         "not-a-dict",
@@ -419,9 +413,6 @@ def test_client_refuses_host_to_seat_tampering_and_oversized_chunks(
         {**valid_view, "change_counter": True},
         {**valid_view, "info": {"name": "Durenmar", "date": "bad"}},
         {**valid_view, "info": {"name": "Durenmar", "date": never}},
-        {**valid_view, "diary": [{"actor": "", "words": "Hail.", "date": never}]},
-        {**valid_view, "diary": [{"actor": 1, "words": "Hail.", "date": day}]},
-        {**valid_view, "diary": [{"words": "Hail.", "date": day}]},
         {
             **valid_view,
             "records": [{"kind": "evil", "version": 1, "fields": {"id": "x"}}],
@@ -917,7 +908,6 @@ def test_wire_line_and_check_optional_page_validation_and_encoding() -> None:
                 }
             ],
             "pictures": [],
-            "diary": [],
         }
 
     unpaged_view = parse_remote_view(view_with_grant_page(None))

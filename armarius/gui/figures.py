@@ -1,7 +1,6 @@
 """Painted figures for the desktop pages: the Warping and Decrepitude
 dials, a laboratory's Characteristics compass rose, seals (aura, Loyalty),
-Specialization bars, a library's book spines, and labelled facts in the
-Codex's type.
+Specialization bars, and labelled facts in the Codex's type.
 
 Each draws one of the core's plain figures (character_sheet.Dial, Fact,
 laboratory_sheet.Characteristic...), so what it shows comes
@@ -12,23 +11,18 @@ from __future__ import annotations
 
 import html
 import math
-import random
 from collections.abc import Callable, Mapping, Sequence
 from typing import Literal
 
-from PySide6.QtCore import QEvent, QPointF, QRectF, QSize, Qt
+from PySide6.QtCore import QPointF, QRectF, QSize, Qt
 from PySide6.QtGui import (
     QColor,
-    QEnterEvent,
     QFontMetricsF,
-    QLinearGradient,
-    QMouseEvent,
     QPainter,
     QPaintEvent,
     QPen,
     QPolygonF,
     QRadialGradient,
-    QResizeEvent,
     QShowEvent,
     QTextDocument,
 )
@@ -41,12 +35,12 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-from .. import artwork, medallions, references, viewing, world
+from .. import medallions, references, viewing, world
 from ..models import Attitude, Saga, Season
 from ..sheets import character as cs
 from ..sheets import covenant as cs_cov
 from ..sheets import laboratory as cs_lab
-from . import motion, pictures
+from . import motion
 from .medallions import figure_medallion, paint_season
 from .score_bars import ScoreBar
 from .style.paper import lift, shade
@@ -766,285 +760,3 @@ def bar_list(
         grid.addWidget(ScoreBar(score, p, reach=reach, counts=counts), row, 2)
     grid.setColumnStretch(2, 1)
     return box
-
-
-#: The leathers a book can be bound in, as palette keys.
-_LEATHERS = (
-    "season-lab",
-    "season-study",
-    "season-writing",
-    "season-work",
-    "season-adventure",
-)
-
-
-def _spine_lines(title: str, metrics: QFontMetricsF, length: float) -> list[str]:
-    """`title` on one line if it fits in `length`, else on two, the
-    second cut short with an ellipsis if it is still too long."""
-    if metrics.horizontalAdvance(title) <= length:
-        return [title]
-    words = title.split()
-    first = words[0]
-    rest = words[1:]
-    while rest and metrics.horizontalAdvance(f"{first} {rest[0]}") <= length:
-        first = f"{first} {rest.pop(0)}"
-    if metrics.horizontalAdvance(first) > length:
-        first = metrics.elidedText(first, Qt.TextElideMode.ElideRight, length)
-    second = metrics.elidedText(" ".join(rest), Qt.TextElideMode.ElideRight, length)
-    return [first, second] if second else [first]
-
-
-class BookSpine(QWidget):
-    """A book standing on a shelf: bound in a muted leather picked by its
-    subject, as wide as its kind is thick (a summa stout, a lab text slim),
-    a summa as tall as its level, with raised bands, its Art's symbol and
-    its title tooled in gilt up the spine, on two lines when it is long
-    (the book bound thicker to hold them), and its level and quality at
-    the foot; clicking it calls `clicked`."""
-
-    #: The title's size up the spine: the label size, read at a glance.
-    TITLE_SIZE = LABEL
-
-    def __init__(self, spine: cs_cov.Spine, p: Palette) -> None:
-        super().__init__()
-        self.spine, self.p = spine, p
-        self.clicked: Callable[[], None] = lambda: None
-        self.hovered = False
-        book = spine.book
-        tall = 176 + 3 * min(spine.level or 0, 20)
-        width, height = {
-            "Art Summa": (48, tall),
-            "Ability Summa": (46, tall),
-            "Tractatus": (40, 186),
-            "Lab Text": (36, 170),
-            "Casting Tablet": (48, 96),
-        }.get(book.type, (42, 190))
-        # The title runs up the spine below the Art's symbol and above the
-        # numbers; a title too long for one line takes two, and a book
-        # with a two-line title is bound thicker to hold them.
-        metrics = QFontMetricsF(serif(self.TITLE_SIZE))
-        length = height - 36 - (20 + (26 if spine.art else 0)) - 8
-        self.lines = _spine_lines(book.name, metrics, length)
-        width = max(width, int(len(self.lines) * metrics.lineSpacing()) + 14)
-        self.setFixedSize(width + 2, height + 2)
-        self.body = QRectF(1, 1, width, height)
-        key = spine.subject or book.name
-        tint = p[_LEATHERS[sum(map(ord, key)) % len(_LEATHERS)]]
-        self.leather = mix(mix(tint, p["leather"], 0.5).name(), p["binding-ink"], 0.12)
-        numbers = [
-            *([f"Level {spine.level}"] if spine.level is not None else []),
-            *([f"Quality {spine.quality}"] if spine.quality is not None else []),
-        ]
-        self.setToolTip(
-            "\n".join(
-                [
-                    book.name,
-                    book.type + (f" on {spine.subject}" if spine.subject else ""),
-                ]
-                + (["  ·  ".join(numbers)] if numbers else [])
-            )
-        )
-        self.setCursor(Qt.CursorShape.PointingHandCursor)
-
-    def enterEvent(self, event: QEnterEvent) -> None:
-        self.hovered = True
-        self.update()
-
-    def leaveEvent(self, event: QEvent) -> None:
-        self.hovered = False
-        self.update()
-
-    def mousePressEvent(self, event: QMouseEvent) -> None:
-        self.clicked()
-
-    def paintEvent(self, event: QPaintEvent) -> None:
-        p, body, spine = self.p, self.body, self.spine
-        hide = self.leather.name()
-        gilt = mix(p["accent"], p["gilt"], 0.25)
-        painter = QPainter(self)
-        painter.setRenderHint(QPainter.RenderHint.Antialiasing)
-        edge = gilt if self.hovered else mix(hide, p["binding-ink"], 0.45)
-        painter.setPen(QPen(edge, 1.5 if self.hovered else 1))
-        painter.setBrush(self.leather)
-        painter.drawRoundedRect(body, 2, 2)
-        # Raised bands: a dark groove with a lighter ridge under it.
-        for y in (body.top() + 12, body.bottom() - 30):
-            painter.setPen(QPen(mix(hide, p["binding-ink"], 0.4), 2))
-            painter.drawLine(QPointF(body.left() + 1, y), QPointF(body.right() - 1, y))
-            painter.setPen(QPen(mix(hide, p["binding-light"], 0.12), 1))
-            painter.drawLine(
-                QPointF(body.left() + 1, y + 2), QPointF(body.right() - 1, y + 2)
-            )
-        # Gilt fillets at the head and the foot.
-        painter.setPen(QPen(gilt, 0.8))
-        for y in (body.top() + 6, body.bottom() - 6):
-            painter.drawLine(QPointF(body.left() + 3, y), QPointF(body.right() - 3, y))
-        top = body.top() + 20
-        if spine.art:
-            side = min(body.width() - 14, 20)
-            symbol = pictures.pixmap(
-                artwork.art_symbol(spine.art), gilt.name(), int(side), 2.0
-            )
-            painter.drawPixmap(
-                QRectF(body.center().x() - side / 2, top, side, side),
-                symbol,
-                QRectF(symbol.rect()),
-            )
-            top += side + 6
-        numbers = " ".join(
-            [
-                *([f"L{spine.level}"] if spine.level is not None else []),
-                *([f"Q{spine.quality}"] if spine.quality is not None else []),
-            ]
-        )
-        painter.setFont(serif(8.5))
-        painter.setPen(gilt)
-        painter.drawText(
-            QRectF(body.left(), body.bottom() - 27, body.width(), 15),
-            Qt.AlignmentFlag.AlignCenter,
-            numbers,
-        )
-        # The title up the spine, on its one or two lines.
-        area = QRectF(body.left() + 4, top, body.width() - 8, body.bottom() - 36 - top)
-        painter.save()
-        painter.translate(area.left(), area.bottom())
-        painter.rotate(-90)
-        painter.setFont(serif(self.TITLE_SIZE))
-        painter.drawText(
-            QRectF(4, 1, area.height() - 8, area.width() - 2),
-            Qt.AlignmentFlag.AlignVCenter | Qt.AlignmentFlag.AlignLeft,
-            "\n".join(self.lines),
-        )
-        painter.restore()
-        # The rounded back: lit down its left, falling into shade on its right.
-        light, dark = p["binding-light"], p["binding-ink"]
-        round_ = QLinearGradient(body.topLeft(), body.topRight())
-        round_.setColorAt(0, shade(dark, 70))
-        round_.setColorAt(0.18, shade(light, 26))
-        round_.setColorAt(0.45, shade(light, 0))
-        round_.setColorAt(0.8, shade(dark, 30))
-        round_.setColorAt(1, shade(dark, 95))
-        painter.setPen(Qt.PenStyle.NoPen)
-        painter.setBrush(round_)
-        painter.drawRoundedRect(body, 2, 2)
-        # The leather's scuffs, the same each time it is drawn.
-        chance = random.Random(sum(map(ord, spine.book.name)))
-        for _ in range(int(body.width() * body.height() / 18)):
-            if chance.random() < 0.6:
-                painter.setPen(shade(dark, chance.randint(8, 26)))
-            else:
-                painter.setPen(shade(light, chance.randint(4, 12)))
-            painter.drawPoint(
-                QPointF(
-                    chance.uniform(body.left() + 1, body.right() - 1),
-                    chance.uniform(body.top() + 1, body.bottom() - 1),
-                )
-            )
-        painter.end()
-
-
-class Bookcase(QWidget):
-    """Books standing side by side on wooden shelves, as many to a shelf as
-    the page is wide: narrowing the window moves books down a shelf."""
-
-    MARGIN, GAP, PLANK, BETWEEN = 12, 2, 9, 18
-
-    def __init__(self, spines: Sequence[cs_cov.Spine], p: Palette) -> None:
-        super().__init__()
-        self.p = p
-        self.books = [BookSpine(spine, p) for spine in spines]
-        for book in self.books:
-            book.setParent(self)
-        self.rows: list[tuple[float, float]] = []
-        self._arrange(self.width())
-
-    def _shelves(self, width: int) -> list[list[BookSpine]]:
-        rows: list[list[BookSpine]] = [[]]
-        used = self.MARGIN
-        for book in self.books:
-            if rows[-1] and used + book.width() > width - self.MARGIN:
-                rows.append([])
-                used = self.MARGIN
-            rows[-1].append(book)
-            used += book.width() + self.GAP
-        return rows
-
-    def _arrange(self, width: int) -> None:
-        self.rows = []
-        y = 0
-        for row in self._shelves(max(width, 200)):
-            tallest = max((book.height() for book in row), default=0)
-            floor = y + 10 + tallest
-            x = self.MARGIN
-            for book in row:
-                book.move(x, floor - book.height())
-                x += book.width() + self.GAP
-            self.rows.append((y, floor))
-            y = floor + self.PLANK + self.BETWEEN
-        self.setFixedHeight(max(y - self.BETWEEN, 0))
-
-    def resizeEvent(self, event: QResizeEvent) -> None:
-        self._arrange(event.size().width())
-
-    def paintEvent(self, event: QPaintEvent) -> None:
-        p, width = self.p, self.width()
-        wall, wood = p["shelf-back"], p["shelf-plank"]
-        dark, light = p["binding-ink"], p["binding-light"]
-        painter = QPainter(self)
-        painter.setRenderHint(QPainter.RenderHint.Antialiasing)
-        painter.setPen(Qt.PenStyle.NoPen)
-        for top, floor in self.rows:
-            # The back wall, in shadow under the shelf above.
-            back = QRectF(0, top, width, floor - top)
-            fall = QLinearGradient(back.topLeft(), back.bottomLeft())
-            fall.setColorAt(0, mix(wall, dark, 0.45))
-            fall.setColorAt(0.35, QColor(wall))
-            fall.setColorAt(1, mix(wall, dark, 0.15))
-            painter.setBrush(fall)
-            painter.drawRect(back)
-            for outside, inside in ((0, 10), (width, width - 10)):
-                side = QLinearGradient(QPointF(outside, 0), QPointF(inside, 0))
-                side.setColorAt(0, shade(dark, 110))
-                side.setColorAt(1, shade(dark, 0))
-                painter.setBrush(side)
-                painter.drawRect(QRectF(min(outside, inside), top, 10, floor - top))
-            # Each book's shadow on the wall behind it.
-            for book in self.books:
-                cover = book.geometry()
-                if not top <= cover.top() < floor:
-                    continue
-                cast = QLinearGradient(
-                    QPointF(cover.right(), 0), QPointF(cover.right() + 7, 0)
-                )
-                cast.setColorAt(0, shade(dark, 90))
-                cast.setColorAt(1, shade(dark, 0))
-                painter.setBrush(cast)
-                painter.drawRect(
-                    QRectF(cover.right(), cover.top() + 4, 7, cover.height() - 4)
-                )
-            # The plank: lit along its edge, its shadow falling below.
-            plank = QRectF(0, floor, width, self.PLANK)
-            lit = QLinearGradient(plank.topLeft(), plank.bottomLeft())
-            lit.setColorAt(0, mix(wood, light, 0.25))
-            lit.setColorAt(0.25, QColor(wood))
-            lit.setColorAt(1, mix(wood, dark, 0.35))
-            painter.setBrush(lit)
-            painter.drawRect(plank)
-            under = QLinearGradient(plank.bottomLeft(), QPointF(0, plank.bottom() + 8))
-            under.setColorAt(0, shade(dark, 70))
-            under.setColorAt(1, shade(dark, 0))
-            painter.setBrush(under)
-            painter.drawRect(QRectF(0, plank.bottom(), width, 8))
-        painter.end()
-
-
-def shelf(
-    spines: Sequence[cs_cov.Spine],
-    p: Palette,
-    on_choose: Callable[[cs_cov.Spine], None],
-) -> Bookcase:
-    """A bookcase of `spines`; clicking a book calls `on_choose` with it."""
-    case = Bookcase(spines, p)
-    for figure in case.books:
-        figure.clicked = lambda spine=figure.spine: on_choose(spine)
-    return case

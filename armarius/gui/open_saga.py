@@ -24,6 +24,7 @@ from ..commands import ChangeEvent
 from ..commands.writer import SingleWriter
 from ..port import PageView, SagaView, SheetView, WorksheetView
 from ..port.saga_content import SagaContentView
+from ..port.seasons_page import SeasonsView
 from ..rules.dice import SystemDice
 from ..seats import DESKTOP
 from ..store import SagaReader, StoreError
@@ -39,6 +40,8 @@ if TYPE_CHECKING:
 
 #: The Saga Content page's key (`MainWindow.open_page`).
 SAGA_CONTENT: Final = "saga-content"
+#: The Seasons page's.
+SEASONS: Final = "seasons"
 
 log = logging.getLogger(__name__)
 
@@ -172,6 +175,14 @@ def _drawn(
             _head(window, content, "Saga Content")
             p, packs = window.palette_, pack_acts(window)
             return SagaContentPage(content, p, changes.ask_act, packs, before)
+        case SeasonsView() as played:
+            # start-up: load SeasonsPage only when opening the Seasons page.
+            from .seasons_page import SeasonsPage
+
+            _head(window, played, "Seasons")
+            p, turn = window.palette_, changes.seasons.turned_to
+            opened = window.open_character
+            return SeasonsPage(played, p, changes.ask_act, turn, opened, before)
         case SagaView():
             pass
     return _front(window, source, view, before)
@@ -229,6 +240,7 @@ def _front(
         print_troupe=partial(print_troupe, window) if window.saga else None,
     )
     page.turn_month = changes.turn_month
+    page.open_seasons = changes.seasons.open
     # Asked of the window, as a host may give a seat any id, its own included.
     if window.saga is not None and source.viewer == DESKTOP:
         chapter = partial(_management, window, page, before)

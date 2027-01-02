@@ -14,7 +14,7 @@ from pathlib import Path
 from typing import TypedDict, Unpack
 
 import pytest
-from conftest import assert_refused_unchanged, new_saga, writer_on
+from conftest import assert_refused_unchanged, diary_read, new_saga, writer_on
 from seat_permissions_kit import outcome
 
 from armarius.catalog import load_definitive_edition
@@ -323,7 +323,7 @@ def test_reading_someone_else_hides_the_line_from_no_storyguide(path: Path):
         asked = edit(path, ANA, also=("petra",), parens=Parens(name="Fortunata"))
         assert outcome(writer.submit(asked).result(10)) == "applied"
     with SagaReader.open(path) as saga:
-        read = [entry.words for entry in seat_view(saga, VIEWERS["sg"]).diary]
+        read = [entry.words for entry in diary_read(saga, VIEWERS["sg"])]
     assert read == ["Rufus's Parens changed."]
 
 
@@ -391,7 +391,7 @@ def test_deleting_a_parens_leaves_their_name_and_house_to_those_they_trained(
         assert outcome(writer.submit(gone).result(10)) == "applied"
     assert parens_of(path) == before == told(path, "ana")
     with SagaReader.open(path) as saga:
-        assert not any(seat_view(saga, VIEWERS[each]).diary for each in VIEWERS)
+        assert not any(diary_read(saga, VIEWERS[each]) for each in VIEWERS)
 
 
 def sheet_lines(path: Path, seat: str, who: str) -> list[tuple[str, ...]]:

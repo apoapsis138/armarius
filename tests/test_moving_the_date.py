@@ -11,7 +11,14 @@ from dataclasses import dataclass, replace
 from pathlib import Path
 
 import pytest
-from conftest import Falls, assert_refused_unchanged, new_saga, saga_snapshot, writer_on
+from conftest import (
+    Falls,
+    assert_refused_unchanged,
+    diary_read,
+    new_saga,
+    saga_snapshot,
+    writer_on,
+)
 from hypothesis import given
 from hypothesis import strategies as st
 
@@ -36,7 +43,7 @@ from armarius.commands.due import Due, DueSource, Outcome, SeasonWork, Working
 from armarius.records import Character, SagaDate, SagaInfo
 from armarius.remote.protocol import WireProtocolError, decode_client_message
 from armarius.rules.dice import SeededDice
-from armarius.seats import SeenEntry, Viewer, seat_view
+from armarius.seats import SeenEntry, Viewer
 from armarius.store import SagaReader, SagaReads, SagaStore
 
 
@@ -319,7 +326,7 @@ def test_every_seat_reads_that_the_date_was_set_and_no_other_line_of_a_move(
     with SagaReader.open(path) as saga:
         assert any("Hidden" in entry.words for entry in saga.diary())
         to_player, to_storyguide = (
-            seat_view(saga, viewer).diary
+            diary_read(saga, viewer)
             for viewer in (Viewer("ana", "player"), Viewer("sg2", "storyguide"))
         )
     assert to_player == (SeenEntry(day(10, 1), None, by_hand),)

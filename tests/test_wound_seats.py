@@ -11,6 +11,7 @@ import pytest
 from conftest import (
     INFO,
     assert_refused_unchanged,
+    diary_read,
     new_saga,
     saga_snapshot,
     writer_on,
@@ -191,10 +192,10 @@ def test_only_their_storyguide_reads_whether_a_death_prophecy_is_met(
     with SagaReader.open(path) as saga:
         player = seat_view(saga, Viewer("ben", "player"))
         storyguide = seat_view(saga, Viewer("sg", "storyguide"))
+        assert diary_read(saga, Viewer("ben", "player")) == ()
+        assert len(diary_read(saga, Viewer("sg", "storyguide"))) == 1
     assert "death_prophecy_met" not in player.records[0].fields
-    assert player.diary == ()
     assert storyguide.records[0].fields["death_prophecy_met"] is True
-    assert len(storyguide.diary) == 1
 
 
 async def test_wound_and_death_commands_over_wire(

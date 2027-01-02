@@ -388,7 +388,10 @@ message is checked for size before it is parsed, decoded and authenticated,
 then submitted to the same writer as the desktop's Commands. What a seat
 reads comes from one read model, the seat view (`armarius/seats/`): a table says who may read and
 change each field, a kind or field left out of it reaches nobody, and
-`tests/test_seat_view.py` holds both. For the desktop port, `seats.as_seen`
+`tests/test_seat_view.py` holds both. The Diary is no part of that view: a seat
+asks for one character's a page at a time, and `port/diary.py` gives it and the
+desktop the same page, with what the viewer may not read dropped before
+anything is searched, counted or paged. For the desktop port, `seats.as_seen`
 returns a `Seen[R]` for a record of any kind, which nothing else can build, so
 strict pyright refuses an unredacted record wherever a seen one is asked for
 (`tests/test_disclosure_guard.py`). `SeenCharacter` is `Seen[Character]`,

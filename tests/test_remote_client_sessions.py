@@ -615,7 +615,6 @@ def _assert_keepalive_and_backoff_growth(identity: ident.HostIdentity) -> None:
         "info": {"name": "Durenmar", "date": {"year": 1220, "month": 3, "day": 1}},
         "records": [],
         "pictures": [],
-        "diary": [],
     }
     keepalive_seen = threading.Event()
     reconnected = threading.Event()

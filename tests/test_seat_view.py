@@ -10,6 +10,7 @@ from pathlib import Path
 from typing import cast
 
 import pytest
+from conftest import diary_read
 
 from armarius import records
 from armarius.records import (
@@ -295,7 +296,10 @@ def test_each_marked_word_reaches_only_the_seats_that_may_read_it(path: Path):
     with SagaReader.open(path) as saga:
         kept = [saga.find(kind.record) for kind in KINDS]
         whole = repr([*kept, saga.kept_overflow(), saga.diary()])
-        views = {viewer: repr(seat_view(saga, viewer)) for viewer in VIEWERS}
+        views = {
+            viewer: repr([seat_view(saga, viewer), diary_read(saga, viewer)])
+            for viewer in VIEWERS
+        }
 
     # The realm of an aura the players may not know of, which a page may name for
     # reasons of its own.
@@ -436,11 +440,11 @@ def test_a_diary_entry_reaches_only_who_may_read_what_it_is_about(path: Path):
                 read_by_all=True,
             )
     with SagaReader.open(path) as saga:
-        assert {e.date for v in VIEWERS for e in seat_view(saga, v).diary} == {NIGHT}
+        assert {e.date for v in VIEWERS for e in diary_read(saga, v)} == {NIGHT}
         for viewer in VIEWERS:
             assert seat_view(saga, viewer).info["date"] == asdict(NIGHT)
-        diaries = {v: seat_view(saga, v).diary for v in VIEWERS}
-        at_the_table = seat_view(saga, TABLE).diary
+        diaries = {v: diary_read(saga, v) for v in VIEWERS}
+        at_the_table = diary_read(saga, TABLE)
 
     for viewer, diary in (*diaries.items(), (TABLE, at_the_table)):
         told_who = ("", "other") if viewer.role == "storyguide" else (None, None)
@@ -476,6 +480,6 @@ def test_a_new_records_id_never_shows_what_was_said_of_an_old_one(path: Path):
         with saga.write() as tx:
             tx.put(Covenant(id="again", name="Irencillia", storyguide_id="other"))
             tx.write_diary("", "Irencillia rose.", {"again"})
-        read = {v: [e.words for e in seat_view(saga, v).diary] for v in (SG, OTHER_SG)}
+        read = {v: [e.words for e in diary_read(saga, v)] for v in (SG, OTHER_SG)}
 
     assert read == {SG: [], OTHER_SG: ["Irencillia rose."]}

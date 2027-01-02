@@ -10,7 +10,7 @@ from dataclasses import fields, replace
 from pathlib import Path
 
 import pytest
-from conftest import assert_refused_unchanged, new_saga, writer_on
+from conftest import assert_refused_unchanged, diary_read, new_saga, writer_on
 from seat_permissions_kit import (
     ANA,
     BEN,
@@ -34,8 +34,15 @@ from armarius.commands import (
     SingleWriter,
 )
 from armarius.port import DeleteCharacterForm, character_sheet
-from armarius.records import Book, Character, PlanSubject, VisLot
-from armarius.seats import DESKTOP, Viewer, seat_view
+from armarius.records import (
+    Activity,
+    Book,
+    Character,
+    PlanSubject,
+    SeasonPlan,
+    VisLot,
+)
+from armarius.seats import DESKTOP, Viewer
 from armarius.store import SagaReader
 from armarius.store.kinds import KINDS
 
@@ -91,7 +98,7 @@ def test_deleting_removes_the_record_for_good_and_keeps_a_line_nobody_reads(
         assert saga.look_up("bens") is None
         assert [entry.words for entry in saga.diary()] == ["Bonisagus was deleted."]
         for viewer in (DESKTOP, Viewer("sg", "storyguide"), Viewer("ben", "player")):
-            assert seat_view(saga, viewer).diary == ()
+            assert diary_read(saga, viewer) == ()
     # An edit already on its way finds nobody, whoever sent it.
     gone = [put(writer, actor, replace(BENS, name="Back")) for actor in (BEN, SG)]
     assert [outcome(each) for each in gone] == ["not permitted"] * 2
@@ -203,6 +210,33 @@ def test_the_vis_that_goes_with_a_character_is_said(
     assert request is not None
     says = request.asked({}).says
     assert f"notes, Goals and portrait.\n{said}\n" in says and "Infernal" not in says
+
+
+def test_the_past_seasons_that_go_with_a_character_are_said(tmp_path: Path):
+    """Only those played: a plan for one to come goes unsaid, as it shows nowhere
+    but on their own sheet."""
+    ahead = SeasonPlan(
+        id="ahead",
+        character_id="leandro",
+        year=1221,
+        season="Winter",
+        activity=Activity(name="exposure", subjects=(PlanSubject(art="ignem"),)),
+    )
+    done = replace(ahead, id="done", year=1219, applied=True)
+    more = replace(done, id="more", year=1218)
+    for plans, said in (
+        ((ahead,), ""),
+        ((ahead, done), "\nTheir past season goes from the Seasons page too.\n"),
+        ((ahead, done, more), "\nTheir past seasons go from the Seasons page too.\n"),
+    ):
+        folder = tmp_path / str(len(plans))
+        folder.mkdir()
+        with SagaReader.open(new_saga(folder, LEANDRO, *plans)) as saga:
+            form = DeleteCharacterForm(character_id="leandro")
+            request = form.request(saga, DESKTOP, load_definitive_edition())
+        assert request is not None
+        says = request.asked({}).says
+        assert said in says and ("Seasons page" in says) is bool(said)
 
 
 #: Every stored link to a record or a character, and what `Delete` does about it.

@@ -374,6 +374,7 @@ from .stage_years import (
 )
 from .starting_spells import learning_limit, starting_spell_limit
 from .structural import held_focus
+from .study import add_experience
 from .subjects import is_language, subject_label, subject_score, subject_xp
 from .supernatural import check_supernatural_abilities
 from .sway import (
@@ -545,6 +546,7 @@ __all__ = [
     "ability_score_total",
     "ability_total",
     "activity_label",
+    "add_experience",
     "advice_on",
     "affinity_raises",
     "affinity_with",

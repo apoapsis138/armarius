@@ -71,6 +71,7 @@ class SagaPage(QWidget):
         self.ask_change = ask_setting or ask
         #: Turns the Calendarium to that month, as the port's `month_number` has it.
         self.turn_month: Callable[[int], None] = lambda _month: None
+        self.open_seasons: Callable[[], None] = lambda: None
         #: Read now, as a chapter may be built once the saga can't be read.
         self.figures = {
             person.id: person_picture(
@@ -238,7 +239,9 @@ def _covenants(page: SagaPage) -> list[QWidget]:
 
 
 def _seasons(page: SagaPage) -> list[QWidget]:
-    return seasons_parts(page.view, page.p, page.open_character, page.ask_change)
+    return seasons_parts(
+        page.view, page.p, page.open_character, page.ask_change, page.open_seasons
+    )
 
 
 def _calendarium(page: SagaPage) -> QWidget:
