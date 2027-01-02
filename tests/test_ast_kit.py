@@ -4,8 +4,10 @@ and scope-aware alias/rebind resolution across odd Python spellings."""
 from __future__ import annotations
 
 import ast
+import gc
 import os
 import subprocess
+import weakref
 from pathlib import Path
 
 from ast_kit import (
@@ -309,6 +311,15 @@ def test_remembered_walks_and_imports_are_never_stale(tmp_path: Path) -> None:
     assert names == ["pkg", "pkg.aa"]
     names.clear()
     assert imported(module, tmp_path) == ["pkg", "pkg.aa"]
+    above = f"{tmp_path.name}.pkg"
+    assert imported(module, tmp_path.parent) == [above, f"{above}.aa"]
+
+    throwaway = ast.parse("def f():\n    pass\n")
+    gone = weakref.ref(throwaway)
+    next(walk_scopes(throwaway))
+    del throwaway
+    gc.collect()
+    assert gone() is None
 
     for name, is_package, base in (
         ("a.b", False, "a"),

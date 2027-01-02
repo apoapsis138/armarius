@@ -4,7 +4,9 @@ path resolution, and scope-aware import/alias/rebind resolution."""
 from __future__ import annotations
 
 import ast
+import copy
 import functools
+import itertools
 import subprocess
 from collections.abc import Iterator
 from pathlib import Path
@@ -356,13 +358,7 @@ def walk_scopes(
     """Yield `(node, scope)` for every AST node in `tree` with its lexical `Scope`.
 
     Every guard that asks shares the walk, so change neither tree nor scopes."""
-    return iter(_scopes(tree, module, is_package))
 
-
-@functools.cache
-def _scopes(
-    tree: ast.AST, module: str, is_package: bool
-) -> tuple[tuple[ast.AST, Scope], ...]:
     def visit(node: ast.AST, scope: Scope) -> Iterator[tuple[ast.AST, Scope]]:
         if isinstance(node, ast.Module):
             _collect_bindings(node.body, scope, module, is_package=is_package)
@@ -428,4 +424,11 @@ def _scopes(
         for child in ast.iter_child_nodes(node):
             yield from visit(child, scope)
 
-    return tuple(visit(tree, Scope()))
+    # Kept on the tree so a throwaway tree takes its walk with it; `tee` replays
+    # what was walked and goes on only as far as a caller reads.
+    walks: dict[tuple[str, bool], Iterator[tuple[ast.AST, Scope]]]
+    walks = vars(tree).setdefault("_walks", {})
+    key = (module, is_package)
+    if key not in walks:
+        walks[key] = itertools.tee(visit(tree, Scope()), 1)[0]
+    return copy.copy(walks[key])
