@@ -16,7 +16,7 @@ def _collected(shard: tuple[int, int] | None, files: list[Path]) -> list[Path]:
 
 def test_every_test_file_is_collected_by_exactly_one_shard():
     files = sorted(conftest.TESTS.rglob("test_*.py"))
-    shards = [_collected((k, 4), files) for k in range(1, 5)]
+    shards = [_collected((k, 6), files) for k in range(1, 7)]
     assert sorted(f for shard in shards for f in shard) == files
     screens = [f for f in files if f.name.startswith("test_gui_")]
     largest = sorted(screens, key=lambda f: -f.stat().st_size)
@@ -25,6 +25,6 @@ def test_every_test_file_is_collected_by_exactly_one_shard():
 
 
 def test_a_shard_that_does_not_exist_is_refused():
-    for value in ("0/4", "5/4", "1"):
+    for value in ("0/6", "7/6", "1"):
         with pytest.raises(argparse.ArgumentTypeError, match="K/N"):
             conftest.shard_value(value)
