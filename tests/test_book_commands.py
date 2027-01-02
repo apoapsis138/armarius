@@ -290,8 +290,7 @@ def test_a_book_is_given_to_anyone_its_giver_knows_of(tmp_path: Path):
     with writer_on(path) as writer:
         writer.admit("ana", "player")
         _apply(writer, _give(ANA_SEAT))
-        # Nothing of the book but who has it is changed, a link she isn't shown
-        # included.
+        # It keeps the link to its author, whom she isn't shown.
         assert _books(path)["held"] == replace(HELD, character_id="bens")
         line = "Tytalus gave On Fire to Bonisagus."
         for viewer in (ANA, BEN, SG):
@@ -320,6 +319,23 @@ def test_a_book_is_given_to_anyone_its_giver_knows_of(tmp_path: Path):
         _apply(writer, _delete(SG_SEAT, "held", _version(path, "held")))
         for viewer in (ANA, BEN, SG):
             assert _diary(path, viewer)[0] == line
+
+
+def test_a_gift_to_someone_nobody_plays_is_still_told_once_the_book_is_gone(
+    tmp_path: Path,
+):
+    giver = replace(ANAS, storyguide_id="sg", covenant_id="home")
+    scribe = Character(id="scribe", name="Scribe", known=True, storyguide_id="sg")
+    path = new_saga(tmp_path, HOME, giver, scribe, replace(HELD, author_id=None))
+    enrol(path, sg="storyguide", ana="player")
+    with writer_on(path) as writer:
+        writer.admit("ana", "player")
+        writer.admit("sg", "storyguide")
+        _apply(writer, _give(ANA_SEAT, to="scribe"))
+        version = _version(path, "held")
+        _apply(writer, _edit(SG_SEAT, HELD, version, holder_id="home"))
+        _apply(writer, _delete(SG_SEAT, "held", _version(path, "held")))
+    assert "Tytalus gave On Fire to Scribe." in _diary(path, ANA)
 
 
 def test_a_gift_to_someone_hidden_is_refused_as_one_to_nobody(
