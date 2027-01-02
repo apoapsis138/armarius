@@ -846,8 +846,8 @@ class RemoteHost:
         self, seat_id: str, role: Role, last: SeatView | None
     ) -> tuple[_ReadView, bool]:
         """The seat's view, and whether its Diary has grown since `last`. Damage
-        in the Diary counts as no growth, so it holds back no view or role. For
-        the worker alone."""
+        in what was added counts as growth, so it holds back no view or role,
+        and no sound entry beside it goes unheard of. For the worker alone."""
         assert self._reader is not None
         with self._reader.snapshot():
             read = self._read_view(seat_id, role)
@@ -857,6 +857,7 @@ class RemoteHost:
                     grew = diary_grew(self._reader, viewer, last.change_counter)
                 except StoreError:
                     log.exception("Failed to read the Diary for %s.", seat_id)
+                    grew = True
         return read, grew
 
     async def _push_view(self, session: _Session, *, always: bool = False) -> None:
@@ -1678,7 +1679,7 @@ class RemoteHost:
             while True:
                 read = partial(self._read_page, pages, msg, step)
                 found = await (
-                    self._in_turn(session.seat_id, read)
+                    self._in_turn(session, msg.as_role, read)
                     if slow
                     else self._in_worker(read)
                 )
@@ -1710,16 +1711,21 @@ class RemoteHost:
             log.exception("A question of %s's made no sense.", session.seat_id)
             made = page_asks.Made() if applied else _turned_down(_NO_SENSE)
             found = _page_message(msg, made)
-        sent = not isinstance(found, ToSend) and await self._send_safe(
+        sent = not isinstance(found, ToSend | None) and await self._send_safe(
             session, found, require_role=msg.as_role
         )
         if not sent and self._live_state(session) is not None:
             blind = page_asks.Made() if applied else _turned_down(_ROLE_CHANGED)
             await self._send_safe(session, _page_message(msg, blind))
 
-    async def _in_turn[A](self, seat_id: str, read: Callable[[], A]) -> A:
+    async def _in_turn[A](
+        self, session: _Session, role: Role, read: Callable[[], A]
+    ) -> A | None:
         """What `read` finds in the worker, once the seat has rested from its
-        read before, so that none keeps the worker from the others."""
+        read before, so that none keeps the worker from the others. None if the
+        connection has closed or lost `role` meanwhile, with nothing read."""
+        assert session.seat_id is not None
+        seat_id = session.seat_id
 
         def timed() -> A:
             began = time.perf_counter()
@@ -1732,6 +1738,9 @@ class RemoteHost:
         async with self._diary_turns[seat_id]:
             rests = self._diary_rests.get(seat_id, 0.0) - time.perf_counter()
             await asyncio.sleep(max(0.0, rests))
+            live = self._live_state(session)
+            if session.closed or live is None or live.role != role:
+                return None
             return await self._in_worker(timed)
 
     def _read_page(

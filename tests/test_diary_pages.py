@@ -44,6 +44,7 @@ from armarius.port.diary import (
     diary_page,
 )
 from armarius.records import Character, SagaDate, Season
+from armarius.remote import host as host_module
 from armarius.remote import identity as ident
 from armarius.remote import seat_pages
 from armarius.remote.host import RemoteHost
@@ -297,11 +298,14 @@ async def test_damage_in_the_diary_holds_back_no_view_or_role(
     saga_path: Path,
 ) -> None:
     channel, pipe, _ = await join_and_sign_in(host, identity.pin, "ana")
+    # Told of like any other, so none written beside it is missed.
     _write_beside(host, saga_path, "Damaged.", as_player=True, month=13)
+    assert (await recv_json(channel))["type"] == "view_update"
     edit_ana(writer, saga_path, private_notes="New.")
     heard = await recv_json(channel)
     assert heard["type"] == "view_update" and "New." in repr(heard)
     _write_beside(host, saga_path, "Damaged too.", as_player=True, month=13)
+    assert (await recv_json(channel))["type"] == "view_update"
     host.set_role("ana", "storyguide")
     heard = await recv_json(channel)
     assert heard["type"] == "view_update" and heard["role"] == "storyguide"
@@ -332,6 +336,42 @@ async def test_a_seat_rests_between_diary_reads_and_holds_up_no_other(
         assert after - ended > 2.5 * (ended - began)
     assert [who for who, _, _ in ran] == ["ana", "ben", "ana", "ana"]
     for each in (home_pipe, away_pipe, ben_pipe):
+        each.close_peer()
+
+
+@pytest.mark.parametrize("lost", ["role", "computer"])
+async def test_a_diary_read_isnt_made_once_its_seat_may_not_have_it(
+    host: RemoteHost,
+    identity: ident.HostIdentity,
+    monkeypatch: pytest.MonkeyPatch,
+    lost: str,
+) -> None:
+    read: list[str] = []
+
+    def slow(_: object, viewer: Viewer, __: object) -> DiaryPage:
+        read.append(viewer.id)
+        Event().wait(0.05)
+        return DiaryPage()
+
+    monkeypatch.setattr(seat_pages, "diary_page", slow)
+    monkeypatch.setattr(host_module, "_RESTS", 30)
+    channel, pipe, _ = await join_and_sign_in(host, identity.pin, "ana")
+    other, other_pipe, _ = await join_and_sign_in(host, identity.pin, "ben")
+    ask, ana = DiaryAsk(character_id="ch-ana"), Seat(channel)
+    await ana(ask)
+    waiting = asyncio.create_task(ana(ask))
+    # Sent, and its seat resting, once another seat's has been answered.
+    assert await Seat(other)(ask) == DiaryPage()
+    if lost == "role":
+        host.set_role("ana", "storyguide")
+        told = await waiting
+        assert isinstance(told, TurnedDown) and "role has changed" in told.words
+    else:
+        host.revoke_seat("ana")
+        with pytest.raises(AssertionError, match="revoked"):
+            await waiting
+    assert read == ["ana", "ben"]
+    for each in (pipe, other_pipe):
         each.close_peer()
 
 
