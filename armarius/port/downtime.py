@@ -46,9 +46,18 @@ from .forms import (
     Told,
     actor_for,
 )
-from .move_forms import dice_asked, enters_dice, names_told, settling, told_of_move
+from .move_forms import (
+    ADVANCE_SEASON,
+    AdvanceSeasonForm,
+    dice_asked,
+    enters_dice,
+    names_told,
+    settling,
+    told_of_move,
+)
 from .needs_you import first_to_plan
 from .recovery_forms import first_waiting_roll
+from .season_dice import dice_awaited, named
 from .sheet import Fact
 
 RUN_DOWNTIME = "Run Downtime"
@@ -77,6 +86,7 @@ class DowntimeForm:
                 viewer.runs(each) and may_fall_short(saga, catalog, each)
                 for each in readable(saga, Character, viewer)
             )
+            studies = _vis_studied(saga, viewer)
         now = season_of(days.now)
         if viewer.role != "storyguide" or now != self.season:
             return None
@@ -92,7 +102,10 @@ class DowntimeForm:
             dice = ()
             if not why_not:
                 due = [each for each in days.due if each.date <= first_morning(to)]
-                later = bound and played > 1
+                later = (bound and played > 1) or any(
+                    seasons_between(now, each) >= 0 and seasons_between(each, to) > 0
+                    for each in studies
+                )
                 dice = dice_asked(viewer, setting, due, later=later)(given)
             length = Fact(label="To be played", value=_seasons(played))
             return Asked(
@@ -144,7 +157,9 @@ class DowntimeCheck:
             # In the order that the run is refused for them.
             by_hand = enters_dice_for(viewer, info, asked=self.own_dice)
             dice = by_hand and first_waiting_roll(saga, viewer, catalog)
-            waits = dice or first_to_plan(saga, viewer, catalog)
+            plans = None if dice else first_to_plan(saga, viewer, catalog)
+            throws = by_hand and _season_dice(saga, viewer, catalog)
+            waits = dice or plans or throws
         now = info.date
         if viewer.role != "storyguide" or now != self.began:
             return None
@@ -180,7 +195,7 @@ class DowntimeCheck:
                 until=until,
                 began=now,
                 reached=now,
-                stopped="dice due" if dice else "plans",
+                stopped="plans" if plans else "dice due",
                 moved_at=moved_at,
             )
             return Told(title=RUN_DOWNTIME, words=result.words, downtime=run)
@@ -226,8 +241,13 @@ def downtime_stopped(
             return None
         why, act = _WHY.get(run.stopped, ""), None
         if not why:
-            found = first_to_plan if run.stopped == "plans" else first_waiting_roll
-            if (waits := found(saga, viewer, catalog)) is None:
+            if run.stopped == "plans":
+                waits = first_to_plan(saga, viewer, catalog)
+            else:
+                waits = first_waiting_roll(saga, viewer, catalog) or _season_dice(
+                    saga, viewer, catalog
+                )
+            if waits is None:
                 return None
             why, act = waits
     return DowntimeStopped(
@@ -238,6 +258,37 @@ def downtime_stopped(
             Fact(label="Why", value=f"\N{HEAVY BALLOT X} {why}", problem=True),
         ),
         act=act,
+    )
+
+
+def _vis_studied(saga: SagaReads, viewer: Viewer) -> tuple[SeasonYear, ...]:
+    """Each season planned for a study of raw vis whose die the host may throw."""
+    if viewer != DESKTOP:
+        return ()
+    run = {who.id for who in readable(saga, Character, viewer) if viewer.runs(who)}
+    return tuple(
+        SeasonYear(plan.season, plan.year)
+        for plan in (each.record for each in saga.season_plans())
+        if plan.activity
+        and plan.activity.studies_vis
+        and not plan.applied
+        and plan.character_id in run
+    )
+
+
+def _season_dice(
+    saga: SagaReads, viewer: Viewer, catalog: Catalog
+) -> tuple[str, Act] | None:
+    """Whose die for the season's work the date rests at, with the move that
+    takes it."""
+    with saga.snapshot():
+        ends = season_of(saga.info().date)
+        throws = dice_awaited(saga, viewer, catalog)
+    if not throws:
+        return None
+    form = AdvanceSeasonForm(ends=ends)
+    return f"{named(throws[0])}'s roll waits for its dice", Act(
+        label=ADVANCE_SEASON, form=form, moves_date=True
     )
 
 

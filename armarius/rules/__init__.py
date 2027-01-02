@@ -64,6 +64,7 @@ from .context import (
     OtherPerson,
     Reading,
     RuleContext,
+    ThrownForVis,
     check_claimed,
 )
 from .counted_xp import (
@@ -292,7 +293,6 @@ from .reading import (
     BOOK_TAKEN,
     IGNORANCE_CITATION,
     READING_CITATION,
-    asks_presence,
     is_same_text,
     language_score,
     latin_hindrance,
@@ -364,6 +364,7 @@ from .rolls import (
 )
 from .scores import ART_STEP, round_down, round_up, score_progress, xp_for_score
 from .season_study import (
+    asks_presence,
     improves_once_a_year,
     insight_hindrance,
     insight_picks,
@@ -483,6 +484,13 @@ from .vis_hunger import (
     vis_for_hunger,
     without_ended_hungers,
 )
+from .vis_study import (
+    LEVELS_A_PAWN,
+    LIKELY,
+    VIS_STUDY_CITATION,
+    pawns_to_study,
+    vis_study_total,
+)
 from .wounds import (
     WOUND_CITATION,
     aggravated,
@@ -514,6 +522,8 @@ __all__ = [
     "FATIGUE_LEVELS",
     "IGNORANCE_CITATION",
     "LEAST_LANGUAGE",
+    "LEVELS_A_PAWN",
+    "LIKELY",
     "MOST_BOTCH_ADJUSTMENT",
     "MOST_BOTCH_DICE",
     "MOST_CLAIMED",
@@ -543,6 +553,7 @@ __all__ = [
     "TEACHING_CITATION",
     "TRAINING_CITATION",
     "VIRTUE_AND_FLAW_CHECKS",
+    "VIS_STUDY_CITATION",
     "WORSHIP_CITATION",
     "WOUND_CITATION",
     "WOUND_PENALTIES",
@@ -595,6 +606,7 @@ __all__ = [
     "StartsReputation",
     "Sway",
     "SystemDice",
+    "ThrownForVis",
     "TimeLost",
     "TimeOfLife",
     "Today",
@@ -829,6 +841,7 @@ __all__ = [
     "passes_with_time",
     "past_most_reputations",
     "pawns_in_words",
+    "pawns_to_study",
     "people_covered",
     "personality_roll",
     "picks_apart",
@@ -934,6 +947,7 @@ __all__ = [
     "vis_for_hunger",
     "vis_handed_over",
     "vis_in_order",
+    "vis_study_total",
     "vis_words",
     "with_copy_ids",
     "with_decided_xp",

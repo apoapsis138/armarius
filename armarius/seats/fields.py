@@ -59,6 +59,7 @@ from ..records import (
     TeachingRequest,
     VisHunger,
     VisLot,
+    VisPawns,
     Wound,
 )
 from .viewer import Standing, Viewer
@@ -325,7 +326,9 @@ FIELDS: Table = {
         "what",
         "secondary_insight_arts",
         "in_presence_of_art",
+        "vis",
     ),
+    VisPawns: _open("lot_id", "pawns"),
     NewBook: _open("title", "kind", "subject", "level", "language", "in_their_subject"),
     BookWork: _open("exposure", "begins", "goes_on", "quickly", "until_done"),
     DefaultPlans: _open("magi", "companions", "grogs"),

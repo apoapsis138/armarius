@@ -37,6 +37,8 @@ from gui_kit import (
 from PySide6.QtCore import Qt, QUrl
 from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QApplication, QDialog, QLineEdit, QWidget
+from test_vis_study_seasons import BEGUN, MARCUS, ignem, now
+from test_vis_study_seasons import saga as studying
 
 from armarius import paths
 from armarius.catalog import load_definitive_edition
@@ -53,6 +55,7 @@ from armarius.gui.cards import ClickableCard
 from armarius.gui.form_window import FormWindow
 from armarius.gui.help import HelpPage
 from armarius.gui.saga_page import SagaPage
+from armarius.gui.season_panel import SeasonPanel
 from armarius.gui.style.pills import SettingValue
 from armarius.gui.widgets import Codex
 from armarius.gui.window import MainWindow
@@ -732,3 +735,38 @@ def test_entered_dice_help_topic_opens_and_links_cleanly(
     assert page.topic_id == "entered-dice"
     assert "Who Rolls the Dice" in page.page.toPlainText()
     assert "entered by the storyguide" in page.page.toPlainText()
+
+
+def test_the_dice_of_a_seasons_vis_study_are_typed_as_the_season_ends(
+    window: MainWindow, sagas: Path
+) -> None:
+    """DE p. 378. Left, the window comes again with Advance Season."""
+    path = studying(sagas, who_rolls="allowed", day=BEGUN)
+    window.open_saga(path)
+
+    def enters(box: QDialog) -> None:
+        pick(_form(box), "Dice", "enter")
+        press(_form(box), "Advance Season")
+
+    def leaves(box: QDialog) -> None:
+        press(_form(box), "Advance Season")
+        assert box.isVisible()
+        press(_form(box), "Cancel")
+
+    def throws(box: QDialog) -> None:
+        form = _form(box)
+        assert "Marcus studies Ignem from 3 pawns of raw vis." in "\n".join(words(box))
+        typed(form, "Stress die", "0")
+        for at, face in enumerate("472", start=1):
+            typed(form, f"A 0: botch die {at} of 3", face)
+        press(form, "Advance Season")
+
+    for drives in ((enters, leaves), (enters, throws)):
+        titles = answers(window, *drives)
+        panel = window.page().findChild(SeasonPanel)
+        assert panel is not None
+        QTest.mouseClick(panel.card, Qt.MouseButton.LeftButton)
+        assert titles == ["Advance Season"] * 2
+    date, marcus = now(path)
+    assert (date.month, date.day) == (6, 1)
+    assert ignem(marcus) - ignem(MARCUS) == 4

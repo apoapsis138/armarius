@@ -12,6 +12,7 @@ from ..calendarium import falls_on
 from ..catalog import Catalog
 from ..records import CalendarEntry, Place
 from ..rules import (
+    NO_AURA,
     ActingAura,
     AuraToday,
     Sway,
@@ -86,6 +87,26 @@ def usual_sway(place: Place, saga: SagaReads, viewer: Viewer | None = None) -> S
     if viewer is not None:
         places = _shown(places, saga, viewer)
     return sway_over(places, Today(), {})
+
+
+def season_aura(
+    place_id: str | None, saga: SagaReads, viewer: Viewer | None = None
+) -> ActingAura:
+    """The aura a season spent there is spent in, which is its usual one, as a season
+    is many days. Without a `viewer` it is whole, for working the season out and
+    never for whoever asks; for one, it is what they may read, and nothing says
+    that there is more."""
+    found = saga.look_up(place_id) if place_id else None
+    if found is None or not isinstance(found.record, Place):
+        return NO_AURA
+    if viewer is not None and not can_read(viewer, found.record):
+        return NO_AURA
+    usual = usual_sway(found.record, saga, viewer)
+    return ActingAura(
+        realm=usual.realm,
+        rating=usual.rating,
+        in_regio=usual.in_regio and usual.rating > 0,
+    )
 
 
 def church_quality(
