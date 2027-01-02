@@ -34,12 +34,15 @@ from ..records import (
     is_whole_number,
 )
 from ..rules import (
+    ADVENTURE_CITATION,
     COPYING_CITATION,
     EXPOSURE_CITATION,
     IGNORANCE_CITATION,
+    PRACTICE_CITATION,
     READING_CITATION,
     TEACHING_CITATION,
     TRAINING_CITATION,
+    WORSHIP_CITATION,
     WRITING_CITATION,
     Lesson,
     Making,
@@ -91,6 +94,9 @@ class Began:
     work: BookWork | None = None
     making_id: str | None = None
     source_ids: tuple[str, ...] = ()
+    #: Where they spent it, and the Source Quality their storyguide gave it.
+    place_id: str | None = None
+    source_quality: int | None = None
     #: The plans being changed, whatever they are of: that season's, and those of
     #: its run if they change too. Empty for a season with nothing planned.
     changes: tuple[SeasonPlan, ...] = ()
@@ -193,6 +199,12 @@ class Doing:
     source_ids: tuple[str, ...] | None = None
     #: All that bears on that work in a season.
     making: Callable[[SeasonYear], Making] | None = None
+    #: The Source Quality their storyguide gives it, or gave it; None if nobody has.
+    quality: int | None = None
+    #: How strong the Divine aura is at each Place it may be at, and the one to
+    #: start from, or empty for none; None for what may be anywhere.
+    churches: Mapping[str, int] | None = None
+    church: str = ""
     #: Whether it is planned for no more than one season, unless until done.
     once: bool = False
     #: Whose names it would tell, if they were to spend that season so at that
@@ -217,12 +229,15 @@ class Doing:
         shared: bool,
     ) -> RuleContext:
         """`context` with the book as they would read it that season, in the lesson
-        they would be in, or with the book they would work on."""
+        they would be in, with the book they would work on, or in that church."""
         reading = self.book.reading(season, shared=shared) if self.book else None
         lesson = self.lesson(season, place_id) if self.lesson else None
         making = self.making(season) if self.making else None
         if making and self.work:
             making = replace(making, work=self.work)
+        if self.churches is not None:
+            quality = self.churches.get(place_id or "")
+            context = replace(context, season_quality=quality)
         return replace(context, reading=reading, lesson=lesson, making=making)
 
 
@@ -246,6 +261,10 @@ class Sort:
 #: Everything a season may be planned for, whether or not a form offers it.
 SORTS: Final[Mapping[ActivityName, Sort]] = {
     "exposure": Sort("work", EXPOSURE_CITATION),
+    "practice": Sort("study", PRACTICE_CITATION),
+    "adventure": Sort("adventure", ADVENTURE_CITATION),
+    "worship": Sort("other", WORSHIP_CITATION),
+    "other": Sort("work", EXPOSURE_CITATION),
     "reading": Sort("study", READING_CITATION),
     "teaching": Sort("writing", TEACHING_CITATION),
     "taught": Sort("study", TEACHING_CITATION),
@@ -283,7 +302,15 @@ def _usual_exposure(context: RuleContext, was: Activity | None) -> Asks:
     """Any Ability, and any Art for a magus: who can't learn it is passed over."""
     start = was or default_activity(context)
     had = start.subjects if start else ()
-    arts = ARTS if context.character.type == "magus" else ()
+    arts = context.character.type == "magus"
+    return _exposure_to(had, *anyones_subjects(context, had, arts=arts))
+
+
+def anyones_subjects(
+    context: RuleContext, had: tuple[PlanSubject, ...], *, arts: bool
+) -> tuple[dict[str, PlanSubject], SectionView]:
+    """What they `had`, every Ability, and the `arts` if so, by what each is picked
+    by and as a list to pick from, for a default of more than one character."""
     every = (
         *had,
         *(
@@ -291,7 +318,7 @@ def _usual_exposure(context: RuleContext, was: Activity | None) -> Asks:
             for each in context.catalog.entries.values()
             if isinstance(each, Ability)
         ),
-        *(PlanSubject(art=each) for each in arts),
+        *(PlanSubject(art=each) for each in ARTS if arts),
     )
     subjects = {subject_key(each): each for each in every}
     listed = subjects_listed(context, subjects)
@@ -301,7 +328,7 @@ def _usual_exposure(context: RuleContext, was: Activity | None) -> Asks:
         replace(each, title="Abilities") if each.key == _MORE else each
         for each in listed.groups
     )
-    return _exposure_to(had, subjects, replace(listed, entries=unscored, groups=groups))
+    return subjects, replace(listed, entries=unscored, groups=groups)
 
 
 def _exposure_to(
@@ -628,11 +655,11 @@ def learnable(
         for each in context.catalog.entries.values()
         if isinstance(each, Ability)
     ]
-    abilities = [each for each in (*known, *more) if _is_open(context, each)]
+    abilities = [each for each in (*known, *more) if is_open(context, each)]
     return {subject_key(each): each for each in (*began, *abilities, *arts)}
 
 
-def _is_open(context: RuleContext, subject: PlanSubject) -> bool:
+def is_open(context: RuleContext, subject: PlanSubject) -> bool:
     """Whether they may learn it with no teacher. One whose kind is still to be
     said counts as open, since only some kinds may be closed."""
     ability = context.catalog.get(subject.ability_id or "")

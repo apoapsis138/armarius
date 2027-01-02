@@ -26,8 +26,9 @@ Every character who is In Play has a **Planning** chapter on their sheet.
 **Plan** opens on the first season with nothing planned, or on the one you chose. Pick the activity and what it asks for, and the form shows what the season would give before you save it.
 
 - **Activity** opens a list you can search, with what they did last at the front. See [Ways to Learn](help:ways-to-learn) for what each one gives.
+- **Add a subject** is there where several Abilities or Arts can share the points of one season. Pick one and say how many points it gets. One with 0 points is left out.
 - **For** is this season only, several seasons, or [until done](help:planning-runs).
-- **Storyguide's Ruling** has the days they are away, and lets a season count as work when they owe more than they have left. It also lets someone [read a book](help:ways-reading) that somebody else has, and allows a score to rise when a Flaw stops it. Only their storyguide sees it.
+- **Storyguide's Ruling** has the days they are away and the Source Quality of an [Adventure](help:ways-adventure) or of [Practice](help:ways-practice). It lets a season count as work when they owe more than they have left. It also lets someone [read a book](help:ways-reading) that somebody else has, and allows a score to rise when a Flaw stops it. Only their storyguide sees it.
 
 ### Choose an Activity
 <!-- help: plan-season-activity -->

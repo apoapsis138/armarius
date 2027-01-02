@@ -150,11 +150,17 @@ def unshared(context: RuleContext, activity: Activity) -> Hindrance | None:
     if not shares_out:
         return None
     left = quality_to_share(context, activity) - sum(activity.shares)
-    if not left:
-        return None
+    words = points_left(left)
+    return Hindrance(words=words, citation=_CITATIONS[activity.name]) if words else None
+
+
+def points_left(left: int) -> str:
+    """That `left` points are still to be shared, or too many are if it is below 0;
+    empty if none are."""
     count = f"{abs(left)} point{'' if abs(left) == 1 else 's'}"
-    words = f"{count} to share." if left > 0 else f"{count} too many shared."
-    return Hindrance(words=words, citation=_CITATIONS[activity.name])
+    if not left:
+        return ""
+    return f"{count} to share." if left > 0 else f"{count} too many shared."
 
 
 def unready_adventure(context: RuleContext, activity: Activity) -> Hindrance | None:

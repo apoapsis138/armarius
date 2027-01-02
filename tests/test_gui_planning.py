@@ -28,6 +28,7 @@ from gui_kit import (
     rows,
     saga,
     sagas_fixture,  # noqa: F401
+    typed,
     wait_until,
     window_fixture,  # noqa: F401
     words,
@@ -68,8 +69,10 @@ from armarius.gui.window import MainWindow
 from armarius.records import (
     SEASONS,
     AbilityXp,
+    Aura,
     Book,
     Character,
+    Place,
     PlanGain,
     Season,
     SeasonPlan,
@@ -230,6 +233,71 @@ def test_a_book_is_picked_to_read_and_marked_among_those_they_have(
     (made,) = plans(path)
     assert (made.activity.name, made.book_id) == ("reading", "owls")
     assert "On Owls" in words(_shown(window))
+
+
+def test_an_adventure_is_given_its_worth_and_shared_out(
+    window: MainWindow, sagas: Path
+):
+    path = _opened(window, sagas)
+
+    def share(box: QDialog) -> None:
+        assert isinstance(box, FormWindow)
+        picks_in_a_list(window, box, "Activity", "Adventure")
+        typed(box, "Source Quality", "8")
+        picks_in_a_list(window, box, "Add a subject", "Awareness")
+        assert "+5 xp" in words(box)
+        press(box, "Save")
+
+    def split(box: QDialog) -> None:
+        assert isinstance(box, FormWindow)
+        typed(box, "Awareness", "4")
+        picks_in_a_list(window, box, "Add a subject", "Magic Theory")
+        assert words(box).count("+4 xp") == 2
+        press(box, "Save")
+
+    answers(window, share, split)
+    press_on(_shown(window), "Plan", "this_season")
+    press_on(_shown(window), "Edit", "this_season")
+    (made,) = plans(path)
+    assert (made.activity.name, made.source_quality) == ("adventure", 8)
+    assert made.activity.shares == (4, 4)
+    assert "Awareness +4 xp" in " ".join(words(_shown(window)))
+
+
+def test_other_work_and_worship_ask_for_what_they_need(window: MainWindow, sagas: Path):
+    chapel = Place(
+        id="chapel",
+        name="The Chapel",
+        known=True,
+        auras=(Aura(realm="divine", rating=3),),
+    )
+    path = saga(sagas, records=(MARCUS, chapel))
+    window.open_saga(path)
+    window.open_character("marcus")
+    open_chapter(window, "Planning")
+
+    def work(box: QDialog) -> None:
+        assert isinstance(box, FormWindow)
+        picks_in_a_list(window, box, "Activity", "Other work")
+        typed(box, "What they do", "mending the roof")
+        picks_in_a_list(window, box, "Experience in", "Awareness")
+        assert "+2 xp" in words(box)
+        press(box, "Save")
+
+    def worship(box: QDialog) -> None:
+        assert isinstance(box, FormWindow)
+        picks_in_a_list(window, box, "Activity", "Worship")
+        picks_in_a_list(window, box, "Add a subject", "Music")
+        assert "+3 xp" in words(box)
+        press(box, "Save")
+
+    answers(window, work, worship)
+    press_on(_shown(window), "Plan", "this_season")
+    (made,) = plans(path)
+    assert (made.activity.name, made.activity.what) == ("other", "mending the roof")
+    press_on(_shown(window), "Edit", "this_season")
+    (made,) = plans(path)
+    assert (made.activity.name, made.place_id) == ("worship", "chapel")
 
 
 @pytest.mark.shows("tab/character/Planning | Planning > Seasons Ahead")

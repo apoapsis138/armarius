@@ -391,9 +391,14 @@ from .seasons import (
 )
 from .seasons_of_work import WorkShort, YearsWork, seasons_of_work, too_little_work
 from .shared_out import (
+    ADVENTURE_CITATION,
     MOST_EACH,
+    NO_CHURCH,
+    PRACTICE_CITATION,
     PRACTICE_QUALITY,
+    WORSHIP_CITATION,
     is_learned_in_worship,
+    points_left,
     practice_quality,
     quality_to_share,
 )
@@ -489,6 +494,7 @@ from .wounds import (
 
 __all__ = [
     "ABILITY_STEP",
+    "ADVENTURE_CITATION",
     "ART_STEP",
     "BOOK_TAKEN",
     "BURDENS",
@@ -511,10 +517,12 @@ __all__ = [
     "MOST_ENTERED_FACES",
     "MOST_TERRIFIED",
     "NO_AURA",
+    "NO_CHURCH",
     "NO_PLACE_LEFT",
     "NO_TIME_LOST",
     "OPTIONS",
     "PERSONALITY_CITATION",
+    "PRACTICE_CITATION",
     "PRACTICE_QUALITY",
     "READING_CITATION",
     "RECOVERY_CITATION",
@@ -528,6 +536,7 @@ __all__ = [
     "TEACHING_CITATION",
     "TRAINING_CITATION",
     "VIRTUE_AND_FLAW_CHECKS",
+    "WORSHIP_CITATION",
     "WOUND_CITATION",
     "WOUND_PENALTIES",
     "WRITING_CITATION",
@@ -816,6 +825,7 @@ __all__ = [
     "picks_apart",
     "places_in",
     "points_held",
+    "points_left",
     "points_needed",
     "practice_quality",
     "prorated_rate",
