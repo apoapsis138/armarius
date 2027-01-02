@@ -85,7 +85,6 @@ class PageView:
 class Fact:
     """One named fact of a record or entry, in plain words."""
 
-    #: Empty where the value says what it is.
     label: str
     value: str
     #: Where a linked entry's text is printed, when `details` is set.
@@ -423,6 +422,8 @@ class SheetView(PageView):
     delete: Act | None = None
     #: Whether the viewer may open their Creation Worksheet.
     has_worksheet: bool = False
+    #: Whether the viewer may open their Diary.
+    has_diary: bool = False
     #: Their kept portrait, by name; empty for none.
     portrait: str = ""
     #: None for a viewer who may not change it.

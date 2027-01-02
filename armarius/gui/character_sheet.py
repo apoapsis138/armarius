@@ -39,6 +39,7 @@ from .description_chapter import (
     known_parts,
     secrets_parts,
 )
+from .diary_list import DiaryList, DiaryListing, ReadDiary, diary_shown
 from .health_chapter import HEALTH, health_parts
 from .inventory_chapter import LISTS, inventory_parts
 from .picks import Pick, Picks, Shown, mark_among
@@ -78,12 +79,14 @@ class CharacterSheet(QWidget):
         before: QWidget | None = None,
         *,
         open: Callable[[str], None],
+        read_diary: ReadDiary,
     ) -> None:
         """`move` has them moved between In Creation and In Play, `ask` makes a
         change they were handed, `choose` has their portrait changed, `make`
         opens the Creation Worksheet of the character with that id and `open`
-        the sheet, `read` reads their portrait, and `exports` writes their
-        sheet to a file, by the `EXPORTS` button that does."""
+        the sheet, `read` reads their portrait, `read_diary` a page of their
+        Diary, and `exports` writes their sheet to a file, by the `EXPORTS`
+        button that does."""
         super().__init__()
         self.sheet, self.p, self.ask, self.exports = sheet, p, ask, exports
         self.open = open
@@ -106,20 +109,29 @@ class CharacterSheet(QWidget):
             for section in sheet.sections
             for entry in section.entries
         }
-        self.picks = Picks(self.codex, entries, _shown(self.sections, p))
-        self.spells = SpellsListing()
+        shown = _shown(self.sections, p) | {DIARY: diary_shown(p, ask)}
+        self.picks = Picks(self.codex, entries, shown)
+        self.spells, self.diary_left = SpellsListing(), DiaryListing()
+        self.read_diary = read_diary
+        #: Once its chapter is shown.
+        self.diary: DiaryList | None = None
         same = before if isinstance(before, CharacterSheet) else None
         if same is not None and same.sheet.id != sheet.id:
             same = None
         if same is not None:
             self.spells = same.spells
+            if sheet.has_diary:
+                on_show = same.diary
+                self.diary_left = on_show.as_left() if on_show else same.diary_left
             if (chosen := same.picks.chosen) is not None:
                 self.picks.choose(*chosen, quietly=True)
 
         #: What each chapter that goes by another title is called in `CHAPTERS`.
         self.renamed: dict[str, str] = {}
         for name, chapter in CHAPTERS.items():
-            if any(key in self.sections for key in chapter.sections):
+            if any(key in self.sections for key in chapter.sections) or (
+                name == DIARY and sheet.has_diary
+            ):
                 title = name
                 if name == TRADITION:
                     title = _of_its_own(self.sections["tradition"].title)
@@ -285,6 +297,12 @@ def _planning(page: CharacterSheet) -> list[QWidget]:
     return planning_parts(page.sections, page.sheet, _on(page))
 
 
+def _diary(page: CharacterSheet) -> list[QWidget]:
+    who, left = page.sheet.id, page.diary_left
+    page.diary = DiaryList(who, page.p, page.picks, page.ask, page.read_diary, left)
+    return [page.diary]
+
+
 def _secrets(page: CharacterSheet) -> list[QWidget]:
     parts = secrets_parts(page.sections["secrets"], _on(page))
     used = page.sections.get("tainted_vis_used")
@@ -361,6 +379,8 @@ class Chapter:
 
 #: The chapter that goes by the name of their tradition on the rail.
 TRADITION = "Magical Tradition"
+#: The chapter that is read by itself, a page at a time.
+DIARY = "Diary"
 #: The chapters by title, in the rail's order.
 CHAPTERS: dict[str, Chapter] = {
     "Description": Chapter(
@@ -386,6 +406,7 @@ CHAPTERS: dict[str, Chapter] = {
         parts=_inventory,
     ),
     "Planning": Chapter(icon="hourglass", sections=PLANNING, parts=_planning),
+    DIARY: Chapter(icon="calendar", sections=(), parts=_diary),
     "Secrets": Chapter(
         icon="secrets",
         sections=("secrets", "tainted_vis_used"),

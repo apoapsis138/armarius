@@ -284,7 +284,7 @@ def _assert_creation_scroll_resets(
     window.resize(1280, 860)
 
 
-def test_sheet_rail_clicks_compact_window_and_single_chapter(
+def test_sheet_rail_clicks_compact_window_and_fewer_chapters(
     window: MainWindow, sagas: Path, monkeypatch: pytest.MonkeyPatch
 ):
     """Clicking rail chapters turns the sheet, resizing a short window draws
@@ -351,8 +351,8 @@ def test_sheet_rail_clicks_compact_window_and_single_chapter(
     only_abilities = {"abilities": SECTIONS["abilities"]}
     monkeypatch.setattr("armarius.port.views.SECTIONS", only_abilities)
     window.redraw()
-    single = window.page().findChild(Codex)
-    assert single is not None and single.chapters() == ["Abilities"]
+    fewer = window.page().findChild(Codex)
+    assert fewer is not None and fewer.chapters() == ["Abilities", "Diary"]
 
 
 def _assert_read_in_full_survives_redraw_and_cleans_up(

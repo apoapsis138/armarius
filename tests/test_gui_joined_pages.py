@@ -23,6 +23,7 @@ from gui_kit import (
     press,
     press_on,
     sagas_fixture,  # noqa: F401 # pyright: ignore[reportUnusedImport]
+    typed,
     wait_until,
     window_fixture,  # noqa: F401 # pyright: ignore[reportUnusedImport]
     words,
@@ -30,7 +31,15 @@ from gui_kit import (
 from joined_kit import Line, joined
 from PySide6.QtCore import QObject, Qt, QTimer
 from PySide6.QtTest import QTest
-from PySide6.QtWidgets import QDialog, QLabel, QPlainTextEdit, QSpinBox, QWidget
+from PySide6.QtWidgets import (
+    QDialog,
+    QLabel,
+    QLineEdit,
+    QPlainTextEdit,
+    QSpinBox,
+    QTableView,
+    QWidget,
+)
 from seat_kit import (
     INFO,
     PASSCODE,
@@ -231,6 +240,45 @@ def test_a_seat_reads_the_saga_date_as_its_season(
     assert _says(window.page(), "Revealed Winter 1220")
     window.open_character("")
     assert _says(window.page(), "Spring 1221")
+
+
+def test_a_player_keeps_their_diary_through_the_host(
+    window: MainWindow, line: Line
+) -> None:
+    def listed() -> list[str]:
+        return [
+            str(table.model().index(row, 2).data())
+            for table in window.page().findChildren(QTableView)
+            if table.accessibleName().startswith("Diary")
+            for row in range(table.model().rowCount())
+        ]
+
+    def writes(box: QDialog) -> None:
+        assert isinstance(box, FormWindow)
+        typed(box, "Entry", "Swore an oath")
+        assert wait_until(box.confirm.isEnabled)
+        press(box, "Add")
+
+    open_chapter(window, "Diary")
+    assert wait_until(lambda: "Add" in buttons_of(window.page(), "Diary"))
+    answers(window, writes)
+    press_on(window.page(), "Add", "Diary")
+    assert wait_until(lambda: listed() == ["Swore an oath"])
+    line.cut()
+    assert wait_until(lambda: _note(window) == LOST)
+    assert listed() == ["Swore an oath"]
+    (search,) = [
+        each
+        for each in window.page().findChildren(QLineEdit)
+        if each.accessibleName() == "Search Diary"
+    ]
+    QTest.keyClicks(search, "lamp")
+    unread = "The Diary can't be read while the host is out of reach."
+    assert wait_until(lambda: unread in words(window.page()))
+    _reconnect(window, line)
+    assert wait_until(
+        lambda: "No entry matches the search and filters." in words(window.page())
+    )
 
 
 def test_a_row_of_a_worksheets_table_is_saved_through_the_host(

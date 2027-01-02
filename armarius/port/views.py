@@ -887,6 +887,7 @@ def character_sheet(
         move=_move(viewed.seen),
         delete=delete_act(viewed.seen),
         has_worksheet=has_worksheet(viewed.seen),
+        has_diary=viewed.seen.standing != "anyone",
         name=character.name,
         subtitle=_who_where_and_when(viewed, covenant),
         summary=_character_summary(viewed),

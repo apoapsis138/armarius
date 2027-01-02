@@ -119,7 +119,7 @@ def test_a_season_is_listed_in_short_and_told_in_full(path: Path):
         "Read The Lamp of Bonisagus",
         "Friday, 28 February 1220, in Winter",
     )
-    assert [(each.label, each.value) for each in told.facts] == [("", "Activity Study")]
+    assert [(each.label, each.value) for each in told.facts] == [("Activity", "Study")]
     assert (told.description, told.titles) == (HE_READ, (LAMP,))
     assert told.note == "Written by Armarius"
     assert (line.acts, told.remarks) == ((), ())

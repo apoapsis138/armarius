@@ -65,7 +65,7 @@ RETIRED_LIBRARIES = frozenset({"textual", "rich", "textual_serve", "asyncssh"})
 _UNPORTED_GUI = """
     ahead atlas bestiary bookmark character_chapters character_description
     character_paths character_supplements charter church conflicts covenant
-    diary_list direct_edits drawn_die editing familiar figures finder form_tiles
+    direct_edits drawn_die editing familiar figures finder form_tiles
     forms/cards_dialog forms/choose_dialog forms/fields forms/fields_dialog
     forms/menu_drop forms/steps forms/window hall heraldry
     laboratory ledger_rows manage menus mystery_cults overview pages

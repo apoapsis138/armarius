@@ -16,6 +16,7 @@ from .. import port
 from ..catalog import Catalog
 from ..commands import Applied, Command, NeedsConfirmation, Refused, UndoAdvance
 from ..port import OUT_OF_DATE, ActForm, FormRequest, Picked, Told, XpRows
+from ..port.diary import DiaryAsk, DiaryPage, diary_page
 from ..port.pages import Page, PageAsk, read_page
 from ..port.table_asks import AddRow, ReadRows, SaveLabSeasons, SaveRow
 from ..seats import DESKTOP, Viewer
@@ -77,6 +78,8 @@ class Source(Protocol):
     def save(
         self, typed: SaveRow | SaveLabSeasons, deliver: Deliver[SaveOutcome]
     ) -> None: ...
+
+    def diary(self, ask: DiaryAsk, deliver: Deliver[DiaryPage | None]) -> None: ...
 
     def picture(self, name: str) -> bytes | None: ...
 
@@ -187,6 +190,12 @@ class DeskSource:
         if isinstance(result, Refused) and result.reason == "stale":
             return None
         return SaveOutcome("refused", result.words)
+
+    def diary(self, ask: DiaryAsk, deliver: Deliver[DiaryPage | None]) -> None:
+        def read(saga: SagaReads, viewer: Viewer, _: Catalog) -> DiaryPage:
+            return diary_page(saga, viewer, ask)
+
+        deliver(self._read(read))
 
     def picture(self, name: str) -> bytes | None:
         return self.saga.portrait(name)

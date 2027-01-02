@@ -735,6 +735,55 @@ There are two kinds of book, and either is about one Art or Ability (DE p. 378):
 
 A book copied by someone without the right skills is corrupted, and "a corrupted text is useless" (DE p. 380). Nobody can study one, and every copy made from it is corrupted too. Armarius marks a copy when its [scribe lacks a skill](help:ways-copying). Tick **Corrupted** to mark one. Its **Condition** then says **✘ Corrupted**.
 
+# The Character sheet: Diary
+<!-- help: tab-diary -->
+
+What has happened to a character, newest first. Armarius writes what each season gave them and what befell them, and you can write entries of your own.
+
+Choose an entry to read all of it in the Inspector, with the day of the week, the season and who wrote it.
+
+- **Search** finds words in an entry. **Any Activity**, **Any Year** and **Season** list only some of them.
+- **Older Entries** lists the next 100.
+- **Show all** adds edits to the sheet, plans, and entries that are Undone or Removed. A **Mark** column says which are.
+
+### Writing an entry
+<!-- help: diary-write -->
+
+**Add** asks for:
+
+- a **Date**, up to the saga's today
+- an **Activity**, if one fits
+- the **Entry**, up to 200 letters
+- a **Longer text**, if you want one, up to 2,000 letters.
+
+The character's player and their storyguide read it. Put secrets in a [Secret](help:tab-secrets), not here.
+
+Right-clicking an entry someone wrote (or pressing `Menu` or `Shift+F10`) opens a menu of what you can do with it.
+
+- **Edit** is for whoever wrote it. Only the newest words are kept, and the entry is marked **Edited**.
+- **Remove** takes an entry off the list. You can Remove your own, and a storyguide can Remove a player's.
+- **Put Back** is for whoever Removed it, and for the storyguide.
+
+What Armarius wrote can't be edited or Removed.
+
+A character can have 1,000 written entries. At that number, **Add** and **Put Back** are refused until you Remove one. The last 50 Removed are kept, and older ones are gone for good.
+
+### Marks on an entry
+<!-- help: diary-marks -->
+
+- **Undone:** [Undo Advance](help:undo-advance) took back what it tells of.
+- **Removed:** someone took it off the list.
+- **Ahead of today:** its date is later than the saga's, because the saga went back. The mark goes when the date comes round again.
+
+### Who reads a Diary
+<!-- help: diary-readers -->
+
+- **The storyguide** reads everything in the Diary of a character they run.
+- **The character's player** reads what was written by hand, and what Armarius wrote if they know of everyone and everything it names. For a season, a book or teacher they don't know of is only "a book" or "a teacher".
+- **Nobody else** has the chapter. A character the whole troupe plays is open to every player.
+
+When a character passes to another player, that player reads the whole of it from then on, and the one before no longer does.
+
 # Secrets and Known
 <!-- help: tab-secrets -->
 

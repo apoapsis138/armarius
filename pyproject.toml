@@ -95,7 +95,7 @@ exclude = [
     "armarius/gui/character_supplements.py",
     "armarius/gui/charter.py", "armarius/gui/church.py",
     "armarius/gui/conflicts.py", "armarius/gui/covenant.py",
-    "armarius/gui/diary_list.py", "armarius/gui/direct_edits.py",
+    "armarius/gui/direct_edits.py",
     "armarius/gui/drawn_die.py", "armarius/gui/editing.py", "armarius/gui/familiar.py",
     "armarius/gui/figures.py", "armarius/gui/finder.py",
     "armarius/gui/form_tiles.py",

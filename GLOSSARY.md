@@ -646,6 +646,16 @@ What a Diary entry is marked once **Undo Advance** has taken back what it tells
 of. The entry stays.
 _Avoid_: Reverted, struck out, deleted
 
+**Typed entry**:
+A Diary entry somebody wrote by hand, on a character's Diary. Only its writer
+edits it, and **Undo Advance** leaves it as it is.
+_Avoid_: Note, manual entry, custom entry
+
+**Removed**:
+What a typed entry is marked once somebody has taken it off the Diary. The
+latest 50 on a character are kept and can be Put Back.
+_Avoid_: Deleted, archived, hidden
+
 **History**:
 One timeline, oldest first, of everything dated that is written about a
 covenant: its Diary and the diaries of what lies at its place.

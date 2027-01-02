@@ -16,10 +16,11 @@ from typing import Final
 
 from ..calendarium import day_in_words, season_of, weekday
 from ..diary_lines import Activity
-from ..records import UNNAMED, Character, SagaDate, Season
+from ..records import SEASONS, UNNAMED, Character, SagaDate, Season
 from ..seats import SeenEntry, SeenTyped, Viewer, reads, seen_diary_of
 from ..store import SagaReads
 from .diary_entry_forms import ACTIVITIES, AddDiaryEntryForm, entry_acts
+from .filters import Narrowing
 from .forms import Act
 from .sheet import Entry, Fact, Remark, SectionView, Summary
 
@@ -153,6 +154,33 @@ def diary_page(saga: SagaReads, viewer: Viewer, ask: DiaryAsk) -> DiaryPage:
     )
 
 
+def asked_by(
+    asked: Narrowing, character_id: str, *, older: int | None = None
+) -> DiaryAsk:
+    """What to ask for a list narrowed as its filter bar says, by `narrowed_by`."""
+    chosen = asked.chosen
+    year = int(chosen["Year"]) if "Year" in chosen else None
+    return DiaryAsk(
+        character_id=character_id,
+        search=asked.words[:MOST_SEARCHED],
+        activity=next((e for e in ACTIVITIES if e == chosen.get("Activity")), None),
+        first_year=year,
+        last_year=year,
+        season=next((each for each in SEASONS if each == chosen.get("Season")), None),
+        show_all=asked.show_all,
+        older=older,
+    )
+
+
+def narrowed_by(page: DiaryPage) -> dict[str, tuple[str, ...]]:
+    """What a filter bar over the Diary offers, with each one's values."""
+    return {
+        "Activity": page.activities,
+        "Year": tuple(map(str, page.years)),
+        "Season": SEASONS,
+    }
+
+
 _UNDONE, _REMOVED, _AHEAD = "Undone", "Removed", "Ahead of today"
 
 
@@ -236,7 +264,7 @@ def _listed(
             title=brief.did if brief else entry.words,
             subtitle=f"{weekday(entry.date).capitalize()}, {day_in_words(entry.date)}, "
             f"in {season_of(entry.date).season}",
-            facts=(Fact(label="", value=f"Activity {entry.activity}"),)
+            facts=(Fact(label="Activity", value=entry.activity),)
             if entry.activity
             else (),
             remarks=_remarks(mark, typed, today),

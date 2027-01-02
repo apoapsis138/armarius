@@ -4,13 +4,17 @@ edit, Remove and Put Back which, what is refused, and how many are kept."""
 from __future__ import annotations
 
 import json
+import shutil
 from collections.abc import Callable, Iterator
 from dataclasses import replace
 from pathlib import Path
+from tempfile import TemporaryDirectory
 from typing import Any
 
 import pytest
 from conftest import assert_refused_unchanged, damage_saga, keep_line, new_saga
+from hypothesis import given
+from hypothesis import strategies as st
 from seat_permissions_kit import (
     ANA,
     ANAS,
@@ -327,6 +331,58 @@ def test_the_entry_removed_longest_ago_is_erased_past_the_most_kept(path: Path):
         assert_refused_unchanged(
             writer, path, put_back(ANA, second), reason="not permitted"
         )
+
+
+@pytest.fixture(name="nearly_full", scope="module")
+def nearly_full_fixture(tmp_path_factory: pytest.TempPathFactory) -> Path:
+    path = new_saga(tmp_path_factory.mktemp("nearly full"), HIDDEN, ANAS)
+    fill(path, MOST_REMOVED - 1, removed=True)
+    fill(path, MOST_TYPED_IN_USE - 1)
+    with SagaStore.open(path) as saga, saga.write() as tx:
+        keep_line(tx, TODAY, "", "Went to Durenmar.", {"anas"}, kind="day")
+    return path
+
+
+@given(
+    steps=st.lists(
+        st.tuples(st.sampled_from(("add", "remove", "put back")), st.integers(0, 2)),
+        min_size=1,
+        max_size=10,
+    )
+)
+def test_whatever_is_typed_the_limits_hold_and_armarius_loses_no_line(
+    nearly_full: Path, steps: list[tuple[str, int]]
+):
+    with TemporaryDirectory() as folder:
+        path = Path(shutil.copy(nearly_full, folder))
+        ours = [each for each in _lines(path) if not each.typed]
+        used, kept = MOST_TYPED_IN_USE - 1, MOST_REMOVED - 1
+        with seated(path) as writer:
+            for does, nth in steps:
+                gone = [e for e in held(path) if e.typed and e.typed.removed]
+                there = [e for e in held(path) if e.typed and not e.typed.removed]
+                if does == "remove":
+                    command: Any = remove(ANA, there[nth])
+                    used, kept = used - 1, min(kept + 1, MOST_REMOVED)
+                elif used == MOST_TYPED_IN_USE:
+                    command = add(ANA) if does == "add" else put_back(ANA, gone[nth])
+                    assert_refused_unchanged(writer, path, command, match="in use")
+                    continue
+                elif does == "add":
+                    command, used = add(ANA), used + 1
+                else:
+                    command = put_back(ANA, gone[nth])
+                    used, kept = used + 1, kept - 1
+                applied(writer, path, command)
+                now = [each.typed for each in _lines(path) if each.typed]
+                assert sum(not each.removed for each in now) == used
+                assert sum(bool(each.removed) for each in now) == kept
+        assert [each for each in _lines(path) if not each.typed] == ours
+
+
+def _lines(path: Path) -> list[DiaryEntry]:
+    with SagaReader.open(path) as saga:
+        return list(saga.diary())
 
 
 def test_a_refused_write_of_an_entry_leaves_no_trace(path: Path):
