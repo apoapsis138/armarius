@@ -4,6 +4,7 @@ event of the season still to come, any of which the date may be moved on to."""
 from __future__ import annotations
 
 from collections.abc import Callable
+from functools import partial
 
 from PySide6.QtCore import (
     QModelIndex,
@@ -36,6 +37,7 @@ from .style.paper import lift
 from .style.pieces import serif, text
 from .style.tokens import HINT, VALUE, L, M, S
 from .themes import Palette
+from .waiting import later
 
 #: The list's width, a row's height and the most rows before it scrolls.
 _WIDTH, _ROW, _ROWS = 487, 29, 12
@@ -57,7 +59,7 @@ class UntilList(GiltPanel):
     ) -> None:
         super().__init__(p, parent=parent, flags=Qt.WindowType.Popup)
         self.setAttribute(Qt.WidgetAttribute.WA_DeleteOnClose)
-        self.view, self.ask = view, ask
+        self.view, self.ask, self.page = view, ask, parent
         self.setFixedWidth(_WIDTH)
         lift(self, p, blur=24, drop=4)
         column = QVBoxLayout(self)
@@ -109,7 +111,9 @@ class UntilList(GiltPanel):
         chosen = None if self.rows.currentRow() < 0 else row.data(_VIEW)
         if isinstance(chosen, UntilView):
             self.close()
-            self.ask(chosen.act)
+            # The field or the list is still handling the key or click, and
+            # asking may delete it.
+            later(self.page.window(), partial(self.ask, chosen.act))
 
     def keyPressEvent(self, event: QKeyEvent) -> None:
         """The keys that go up and down the list do so from its field."""
