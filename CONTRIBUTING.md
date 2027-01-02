@@ -68,7 +68,7 @@ can hold yet are listed at the end with what will hold them.
 - **No blanket `# noqa: F401` on multi-name imports.** Put `# noqa: F401` on
   one fixture import per line or export via `__all__`
   (`tests/test_test_hygiene.py`).
-- **The suite has a time budget.** CI splits the test files into four
+- **The suite has a time budget.** CI splits the test files into six
   shards (`--shard=K/N`, `tests/conftest.py`), stops a shard's test step at
   the limit set in `.github/workflows/checks.yml` and fails. Make the suite
   faster before raising it.
@@ -210,7 +210,7 @@ invent a list or a figure to fill a gap.
   cutover.
 - **The Checks workflow** (`.github/workflows/checks.yml`) runs on Windows
   and Linux for every pull request to either branch: formatting, lint,
-  pyright, and the tests, in four shards on each system, each in parallel on
+  pyright, and the tests, in six shards on each system, each in parallel on
   every core of its runner (`pytest -n auto --dist worksteal`), so no test
   may depend on running alone or in order. Its last job, `checks`, is the one
   status branch protection requires from this workflow.
