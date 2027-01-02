@@ -123,7 +123,6 @@ def test_a_book_read_is_named_to_whoever_knows_it_and_after_it_is_gone(tmp_path:
 
     _delete_the_book(path)
     assert _words(path, PLAYER) == [NAMED]
-    # Whoever plays them next reads it as they did, and they no longer do.
     _change(path, "marcus", owner="ben")
     assert (_words(path, BEN), _words(path, PLAYER)) == ([NAMED], [])
     assert _words(path, Viewer("ana", "storyguide")) == [NAMED]
@@ -187,7 +186,6 @@ def test_a_hidden_teacher_is_named_to_who_knows_them_by_name(
     with _seated(path) as writer:
         _applied(writer.submit(forget).result(10))
     assert " from a teacher. " in _words(path, PLAYER)[0]
-    # One of their own, whom nobody else knows of.
     _change(path, "isolde", owner="ana")
     assert " from Isolde. " in _words(path, PLAYER)[0]
 

@@ -243,12 +243,13 @@ def test_a_grog_away_with_nothing_to_do_has_a_diary_entry_of_their_own(
     assert plans(path, first) == []
     with SagaReader.open(path) as saga:
         theirs, hosts = (
-            {each.words for each in diary_read(saga, viewer)}
+            {each.words: each.activity for each in diary_read(saga, viewer)}
             for viewer in (Viewer("other", "storyguide"), DESKTOP)
         )
     idled = "Tremere had no plan for Spring 1220, and did nothing."
-    assert idled in theirs and "Tremere" not in repr(hosts)
-    assert any(words.startswith("Jocosa had no plan") for words in hosts)
+    assert theirs[idled] == "Other" and "Tremere" not in repr(hosts)
+    (jocosas,) = [words for words in hosts if words.startswith("Jocosa had no plan")]
+    assert "in Exposure to" in jocosas and hosts[jocosas] == "Work"
 
 
 def test_days_away_with_no_plan_are_no_plan_to_drop_or_to_be_in_the_way(

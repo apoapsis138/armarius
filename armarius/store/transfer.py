@@ -15,7 +15,7 @@ from dataclasses import asdict
 from pathlib import Path
 from typing import Annotated, Final, Literal
 
-from pydantic import Field, TypeAdapter, ValidationError, field_validator
+from pydantic import AfterValidator, Field, TypeAdapter, ValidationError
 
 from ..diary_lines import Activity, DiarySource
 from ..records import TROUPE, Character, Disclosure, Role, SagaDate
@@ -47,9 +47,18 @@ class PictureEntry(PictureListing):
     data: str | None
 
 
+def _worded(words: str) -> str:
+    if not words.strip():
+        raise ValueError("a Diary entry needs words")
+    return words
+
+
+_Words = Annotated[str, AfterValidator(_worded)]
+
+
 class SeasonSource(Strict):
     record_id: Annotated[str, Field(min_length=1)] | None
-    unnamed: str
+    unnamed: _Words
     player_knew: bool
     storyguide_knew: bool
 
@@ -57,7 +66,7 @@ class SeasonSource(Strict):
 class DiaryLine(Strict):
     date: SagaDate
     actor: str
-    words: str
+    words: _Words
     #: The ids of the records it is about; absent from an export made before
     #: entries kept them.
     about: list[str] | None = None
@@ -69,13 +78,6 @@ class DiaryLine(Strict):
     source: SeasonSource | None = None
     activity: Activity | None = None
     undone: bool = False
-
-    @field_validator("words")
-    @classmethod
-    def _has_words(cls, words: str) -> str:
-        if not words.strip():
-            raise ValueError("a Diary entry needs words")
-        return words
 
 
 class PlayerEntry(Strict):

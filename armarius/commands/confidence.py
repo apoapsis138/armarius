@@ -103,7 +103,8 @@ class RaiseConfidenceScore(CharacterCommand):
     unread_before = _UNREAD_BEFORE
     called = _CHANGE
 
-    #: The story event that raised it, for the Diary.
+    #: The story event that raised it, for the Diary. In a storyguide's own words,
+    #: so for storyguides alone.
     note: str
 
     def changed(self, context: RuleContext) -> Character:
@@ -115,8 +116,11 @@ class RaiseConfidenceScore(CharacterCommand):
         return raise_confidence_score(context)
 
     def said(self, before: RuleContext, after: RuleContext) -> str:
+        return f"{after.character.name}'s Confidence Score rose by 1."
+
+    def for_storyguide(self, before: RuleContext) -> tuple[str, ...]:
         event = one_line(self.note)
-        return f"{after.character.name}'s Confidence Score rose by 1: {event}"
+        return (f"{before.character.name}'s Confidence Score rose for: {event}",)
 
 
 def _points(points: int) -> str:

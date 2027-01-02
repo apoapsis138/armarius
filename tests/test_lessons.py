@@ -466,6 +466,10 @@ def test_one_who_plans_for_both_plans_both_at_once_or_neither(
         "Marcus is to spend 2 seasons from Spring 1220 to Summer 1220 in Lessons in"
         " Awareness.",
     ]
+    with SagaReader.open(path) as saga:
+        # A line about both would be in the other's Diary too, and hidden with them.
+        about = [entry.about for entry in saga.diary()][-2:]
+    assert about == [frozenset({"otto"}), frozenset({"marcus"})]
     change(writer, path, "julia", owner="ana")
     more = replace(both(ANA), character_id="julia")
     with SagaReader.open(path) as saga:

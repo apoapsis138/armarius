@@ -854,7 +854,9 @@ def _found(command: Command) -> set[str]:
         # Its lines are about its holder (`_told_of`).
         return set()
     if isinstance(command, PlanSeason):
-        return {command.character_id}
+        # Each line is about whose plans it tells of (`_told_of`), and the one for
+        # their teacher's half isn't about the student too.
+        return set()
     if isinstance(command, EditHermeticBackground):
         return command.told_of
     if not isinstance(command.read, RecordsRead):

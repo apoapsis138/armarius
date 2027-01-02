@@ -11,7 +11,13 @@ from pathlib import Path
 from typing import Any, cast
 
 import pytest
-from conftest import KeepAsIs, assert_refused_unchanged, new_saga, writer_on
+from conftest import (
+    KeepAsIs,
+    assert_refused_unchanged,
+    diary_read,
+    new_saga,
+    writer_on,
+)
 from lesson_kit import (
     ANA,
     CRYPT,
@@ -234,6 +240,34 @@ def test_a_hidden_medic_is_known_by_name_to_their_patients_player(
     assert _chirurgeon(path) is None
     # Having been named once, they are known still.
     assert name(path) == "Isolde"
+
+
+def test_a_players_diary_says_nothing_of_a_medic_they_dont_know_of(
+    path: Path, writer: SingleWriter
+):
+    def read_by(viewer: Viewer) -> list[str]:
+        with SagaReader.open(path) as saga:
+            return [each.words for each in diary_read(saga, viewer)]
+
+    changed = "Who tends Marcus's wounds was changed."
+    tend(writer, path, chirurgeon=Medic(character_id="isolde"))
+    assert read_by(PLAYER) == [changed]
+    done(writer, forget(path))
+    tend(writer, path, chirurgeon=None)
+    assert read_by(PLAYER) == [changed]
+    assert read_by(STORYGUIDE).count(changed) == 2
+    # Nor does their own line go missing for one they put another in place of.
+    tend(writer, path, chirurgeon=Medic(character_id="isolde"))
+    done(writer, forget(path))
+    of_mine = SetMedics(
+        actor=ANA,
+        read=read(path, "marcus"),
+        character_id="marcus",
+        chirurgeon=Medic(character_id="otto"),
+    )
+    before = read_by(PLAYER)
+    done(writer, of_mine)
+    assert read_by(PLAYER) == [*before, changed]
 
 
 def _chirurgeon(path: Path) -> Medic | None:

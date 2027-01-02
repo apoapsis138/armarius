@@ -125,6 +125,11 @@ def _repeat(path: Path, years: int) -> None:
                         line.about,
                         as_player=line.as_player,
                         read_by_all=line.read_by_all,
+                        kind=line.kind,
+                        named=line.named,
+                        source=line.source,
+                        activity=line.activity,
+                        undone=line.undone,
                     )
                 tx.set_info(replace(info, date=_later(info.date, more)))
 

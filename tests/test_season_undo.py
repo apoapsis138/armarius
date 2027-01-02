@@ -260,7 +260,6 @@ def test_undo_warns_with_changed_records_and_restores_once_confirmed(
         assert saga.get(Covenant, "cov-1").record.name == "Durenmar"
         assert saga.get(Character, "ch-1").record.name == "Bonisagus"
         assert saga.versions([cov2, ground]) == {}
-        # All since the advance began went with it, but for what was typed.
         began, *since = diary_before_undo
         assert saga.diary()[:-1] == [
             began,

@@ -109,8 +109,8 @@ class _Mover:
         )
         #: Whether anything was put since the last Diary entry.
         self._untold = False
-        #: Each with the records it is about.
-        self._worked: list[tuple[WorkedOut, frozenset[str]]] = []
+        #: Each with the records it is about, and those it names besides.
+        self._worked: list[tuple[WorkedOut, frozenset[str], frozenset[str]]] = []
         #: By a character's id, the days hurt that are counted and not yet saved.
         #: Saved on the way, the next entry would be about them too.
         self._hurt: dict[str, DaysHurt] = {}
@@ -276,9 +276,9 @@ class _Mover:
         if source is not None and not can_name(
             self._change.viewer, self._change.saga, source.record_id
         ):
-            # Whoever runs the character may not run their teacher.
+            # Whoever runs the character may not know of their book or teacher.
             words = source.unnamed
-        self._worked.append((WorkedOut(self.now, words), kept_about))
+        self._worked.append((WorkedOut(self.now, words), kept_about, line.named))
         self._untold = False
 
     def end(self, stopped: Stopped, why: str, *, tells_work: bool = True) -> None:
@@ -287,8 +287,8 @@ class _Mover:
         change = self._change
         told = tuple(
             worked
-            for worked, about in self._worked
-            if tells_work and runs_all(change.viewer, change.saga, about)
+            for worked, about, named in self._worked
+            if tells_work and runs_all(change.viewer, change.saga, about, named)
         )
         change.moves.append(Move(told, self.now, stopped, why, self._rolled_for))
 

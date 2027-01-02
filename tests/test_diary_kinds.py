@@ -22,7 +22,7 @@ from test_seat_view import (
 )
 
 from armarius.diary_lines import DIARY_KINDS, DiaryKind, DiarySource
-from armarius.port.diary import DiaryAsk, diary_page
+from armarius.port.diary import DiaryAsk, DiaryPage, diary_page
 from armarius.records import Book, Character, PlanSubject
 from armarius.seats import SeenEntry, Viewer
 from armarius.store import SagaReader, SagaStore, UnreadableSaga
@@ -85,10 +85,22 @@ def test_every_kind_has_its_row():
 def test_a_player_reads_a_line_of_a_listed_kind_that_names_nothing_hidden(
     path: Path, kind: str
 ):
+    def pages() -> list[DiaryPage]:
+        asks = (
+            DiaryAsk(character_id=WHO, show_all=True),
+            DiaryAsk(character_id=WHO, show_all=True, search="hidden"),
+            DiaryAsk(character_id=WHO),
+        )
+        with SagaReader.open(path) as saga:
+            return [diary_page(saga, ANA, ask) for ask in asks]
+
     _keep(path, WHO, kind=kind, words="Plain.")
-    for hidden in ("unknown-id", "ch-unknown", "hidden-place", "gone"):
+    before = pages()
+    hidden_things = ("unknown-id", "ch-unknown", "hidden-place", "gone")
+    for hidden in (*hidden_things, "unknown-book", "ben-draft"):
         _keep(path, WHO, hidden, kind=kind, words="HIDDEN", actor="ana", as_player=True)
         _keep(path, WHO, kind=kind, named={hidden}, words="HIDDEN", as_player=True)
+    assert pages() == before
 
     read = {viewer: _entries(path, viewer) for viewer in VIEWERS}
     told = [SeenEntry(MARCH, None, "Plain.", bookkeeping=kind in BOOKKEEPING)]
@@ -208,3 +220,29 @@ def test_an_activity_this_armarius_doesnt_know_is_damage(path: Path):
     damage_saga(path, "UPDATE diary SET activity = 'Brewing'")
     with pytest.raises(UnreadableSaga):
         _entries(path, ANA)
+
+
+def test_a_source_without_its_other_words_is_damage(path: Path):
+    """Read as having no source, the line would name it to everyone."""
+    _read_a_book(path, player_knew=False, storyguide_knew=False)
+    damage_saga(path, "UPDATE diary SET unnamed_words = NULL")
+    with pytest.raises(UnreadableSaga):
+        _entries(path, ANA)
+
+
+def test_a_diary_leaves_out_bookkeeping_and_what_was_undone_until_asked(path: Path):
+    _keep(path, WHO, kind="season", words="Read.", activity="Study")
+    _keep(path, WHO, kind="season", words="Taught.", activity="Teaching & Writing")
+    _keep(path, WHO, kind="season", words="Undone.", activity="Study", undone=True)
+    _keep(path, WHO, kind="plan", words="Planned.")
+
+    def words(**asked: Any) -> list[str]:
+        with SagaReader.open(path) as saga:
+            page = diary_page(saga, ANA, DiaryAsk(character_id=WHO, **asked))
+        assert page.count == len(page.entries)
+        return [entry.words for entry in page.entries]
+
+    assert words() == ["Taught.", "Read."]
+    assert words(activity="Study") == ["Read."]
+    assert words(activity="Study", show_all=True) == ["Undone.", "Read."]
+    assert words(show_all=True) == ["Planned.", "Undone.", "Taught.", "Read."]

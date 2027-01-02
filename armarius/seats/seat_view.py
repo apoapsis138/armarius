@@ -468,13 +468,21 @@ def diary_grew(saga: SagaReads, viewer: Viewer, since: int) -> bool:
         return any(seen_entries(saga, viewer, saga.diary_since(since, viewer.player)))
 
 
-def runs_all(viewer: Viewer, saga: SagaReads, record_ids: Iterable[str]) -> bool:
+def runs_all(
+    viewer: Viewer,
+    saga: SagaReads,
+    record_ids: Iterable[str],
+    named: Iterable[str] = (),
+) -> bool:
     """Whether `viewer` is a storyguide who may be told, outside the Diary, what
-    an entry of it about these records says."""
+    an entry of it about these records says, which also names those in `named`."""
     if viewer.role != "storyguide":
         return False
     with saga.snapshot():
         reader = _Reader.of(saga, viewer)
+        beside = [saga.look_up(record_id) for record_id in named]
+        if any(each and not reader.reads(each.record) for each in beside):
+            return False
         stored = [saga.look_up(record_id) for record_id in record_ids]
         return all(
             each is not None and viewer.runs(reader.subject(each.record))

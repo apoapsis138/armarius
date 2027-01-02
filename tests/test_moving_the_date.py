@@ -39,7 +39,14 @@ from armarius.commands import (
     WholeSaga,
     WorkedOut,
 )
-from armarius.commands.due import Due, DueSource, Outcome, SeasonWork, Working
+from armarius.commands.due import (
+    Due,
+    DueSource,
+    Outcome,
+    SeasonWork,
+    SeasonWorking,
+    Working,
+)
 from armarius.diary_lines import DiaryLine
 from armarius.records import Character, SagaDate, SagaInfo
 from armarius.remote.protocol import WireProtocolError, decode_client_message
@@ -362,7 +369,9 @@ def test_words_about_someone_nothing_changed_on_are_kept_from_others_too(path: P
 
         return Due(when=day(9, 4), record_id="hid", work=work)
 
-    def ages(_: Working) -> SeasonWork:
+    def ages(working: SeasonWorking) -> SeasonWork:
+        met = DiaryLine("Ann met Hidden.", "season", named=frozenset({"hid"}))
+        working.tell(met, {"ann"})
         return SeasonWork(DiaryLine("Hidden ages well.", "season"), frozenset({"hid"}))
 
     with writer_on(path) as writer:
@@ -372,7 +381,7 @@ def test_words_about_someone_nothing_changed_on_are_kept_from_others_too(path: P
         assert moved(writer, asked).worked == ()
     with SagaReader.open(path) as saga:
         told = [entry.about for entry in saga.diary() if "Hidden" in entry.words]
-    assert told == [frozenset({"hid"})] * 2
+    assert told == [frozenset({who}) for who in ("hid", "ann", "hid")]
 
 
 @pytest.mark.parametrize(

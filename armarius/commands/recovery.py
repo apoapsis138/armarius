@@ -44,7 +44,7 @@ from ..rules import (
     with_every_roll,
     worst_wound,
 )
-from ..seats import known_by_name, seen
+from ..seats import Viewer, can_name, known_by_name, seen
 from ..store import SagaReads
 from .character_command import CharacterCommand
 from .command import (
@@ -188,7 +188,7 @@ class SetMedics(Command):
     #: As `SetMagicalAid` has it.
     restart_interval: bool = False
 
-    def apply(self, change: Change) -> str:
+    def apply(self, change: Change) -> DiaryLine:
         refuse_others_read(self.character_id, self.read, _CHANGE)
         character = change.saga.get(Character, self.character_id).record
         if why := _untendable(character):
@@ -220,7 +220,8 @@ class SetMedics(Command):
         for cause in causes:
             medic = medic_for(after, cause)
             reveal(change, revealed_by_medic(change.saga, character, medic, cause))
-        return " ".join(told)
+        unknown = _unknown_to_player(change, character, after)
+        return DiaryLine(" ".join(told), "wound", named=unknown)
 
     def _medic(
         self,
@@ -414,6 +415,29 @@ def _knows(change: Change, medic: Medic) -> bool:
         return True
     found = seen(change.viewer, change.saga, medic.character_id)
     return found is not None and isinstance(found.record, Character)
+
+
+def _unknown_to_player(
+    change: Change, before: Character, after: Character
+) -> frozenset[str]:
+    """The medics a change was made to whom the patient's player doesn't know of,
+    so that its Diary line isn't for them. Not one whoever asked can't read, as
+    the line missing would tell a player that somebody was there."""
+    player = Viewer(before.owner, "player")
+    slots = (
+        (before.chirurgeon, after.chirurgeon),
+        (before.physician, after.physician),
+    )
+    return frozenset(
+        medic.character_id
+        for was, now in slots
+        if was != now
+        for medic in (was, now)
+        if medic is not None
+        and medic.character_id is not None
+        and _knows(change, medic)
+        and not can_name(player, change.saga, medic.character_id)
+    )
 
 
 def _is_hidden(change: Change, medic: Medic) -> bool:

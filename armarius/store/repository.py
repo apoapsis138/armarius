@@ -134,6 +134,22 @@ def _parse_activity(raw: str | None, path: Path) -> Activity | None:
     return cast("Activity | None", raw)
 
 
+def _parse_source(columns: Sequence[Any], path: Path) -> DiarySource | None:
+    """What `_SOURCE_COLUMNS` hold. One without its other words is damage, as the
+    line would name it to everyone."""
+    record_id, unnamed, player_knew, storyguide_knew = columns
+    if unnamed is None:
+        if record_id is not None or player_knew or storyguide_knew:
+            raise UnreadableSaga(f"Diary entry in {path.name} is damaged.")
+        return None
+    return DiarySource(
+        record_id=record_id,
+        unnamed=unnamed,
+        player_knew=bool(player_knew),
+        storyguide_knew=bool(storyguide_knew),
+    )
+
+
 def _source_columns(source: DiarySource | None) -> tuple[object, ...]:
     """Of `_SOURCE_COLUMNS`, in their order."""
     if source is None:
@@ -443,14 +459,7 @@ class SagaReads:
                 named=ids_of(row[11]),
                 activity=_parse_activity(row[12], self.path),
                 undone=bool(row[13]),
-                source=None
-                if row[15] is None
-                else DiarySource(
-                    record_id=row[14],
-                    unnamed=row[15],
-                    player_knew=bool(row[16]),
-                    storyguide_knew=bool(row[17]),
-                ),
+                source=_parse_source(row[14:], self.path),
             )
             for row in rows
         ]
