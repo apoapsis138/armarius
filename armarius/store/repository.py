@@ -5,7 +5,7 @@ Pattern: Repository, with `SagaStore.write()` as the Unit of Work. Each
 bumps the saga's change counter once, and each record it writes takes that
 counter as its `version`, however many times it was put, so one record
 never has the same version twice, even if it was removed and made again. Only
-`forget_author` and `forget_book` leave a version as it was. Whoever holds a
+`forget_author`, `forget_book` and `forget_teacher` leave a version as it was. Whoever holds a
 `SagaStore` is the single writer, one at a time; anyone else reads through
 a `SagaReader`.
 """
@@ -38,6 +38,7 @@ from ..records import (
     Season,
     SeasonPlan,
     SeasonYear,
+    TeachingRequest,
 )
 from . import boundary, pictures, seats, sources, writer
 from .errors import (
@@ -291,6 +292,17 @@ class SagaReads:
         }
         return self._that_fit(Book, asked)
 
+    def teaching_requests(
+        self, *, student_id: str | None = None, teacher_id: str | None = None
+    ) -> list[Stored[TeachingRequest]]:
+        """The requests to be taught that fit all that is asked, first season
+        first."""
+        asked = {"student_id": student_id, "teacher_id": teacher_id}
+        return sorted(
+            self._that_fit(TeachingRequest, asked),
+            key=lambda each: (each.record.year, SEASONS.index(each.record.season)),
+        )
+
     def _that_fit[R: Record](
         self, record_type: type[R], asked: Mapping[str, object]
     ) -> list[Stored[R]]:
@@ -537,6 +549,7 @@ class SagaReader(SagaReads):
 _WHOSE: Final[Mapping[type[Record], str]] = {
     SeasonPlan: "character_id",
     Book: "ifnull(character_id, covenant_id)",
+    TeachingRequest: "student_id",
 }
 
 
@@ -892,6 +905,17 @@ class Transaction:
             self._change()
             self._connection.execute(
                 "UPDATE season_plan SET book_id = NULL WHERE book_id = ?", (book_id,)
+            )
+
+    def forget_teacher(self, character_id: str) -> None:
+        """Leave every request made of that character with nobody asked. Who reads
+        one may be shown no teacher in it, so each keeps its version, as in
+        `forget_book`."""
+        with self._all_or_nothing():
+            self._change()
+            self._connection.execute(
+                "UPDATE teaching_request SET teacher_id = NULL WHERE teacher_id = ?",
+                (character_id,),
             )
 
     def disclose(self, told: Disclosure) -> None:

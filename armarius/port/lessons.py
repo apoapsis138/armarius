@@ -9,7 +9,7 @@ both are what its teacher goes by."""
 
 from __future__ import annotations
 
-from collections.abc import Collection, Iterator, Mapping
+from collections.abc import Collection, Mapping
 from dataclasses import dataclass, replace
 
 from ..calendarium import SeasonYear
@@ -26,8 +26,6 @@ from ..commands import (
 from ..commands.season_plans import home_place
 from ..commands.season_work import when
 from ..records import (
-    ARTS,
-    LESSONS,
     TROUPE,
     UNNAMED,
     Activity,
@@ -44,16 +42,16 @@ from ..rules import (
     Lesson,
     RuleContext,
     TimeLost,
+    as_taken,
+    could_give,
     gains_label,
     has_days,
     is_incapacitated,
-    is_language,
     places_in,
     season_gains,
     season_hindrance,
     season_label,
     time_lost,
-    unexposed,
 )
 from ..seats import TABLE, Viewer, can_read, seen
 from ..store import SagaReads, Stored
@@ -500,11 +498,6 @@ def _to_give(
     return _ToGive(given, lesson, name, at) if lesson else None
 
 
-def as_taken(given: Activity) -> Activity:
-    """What a student in that lesson does."""
-    return Activity(name=LESSONS[given.name], subjects=given.subjects)
-
-
 def would_learn(
     who: RuleContext, lesson: Lesson, takes: Activity, lost: TimeLost
 ) -> tuple[PlanGain, ...] | None:
@@ -513,39 +506,3 @@ def would_learn(
     if season_hindrance(there, takes, lost):
         return None
     return season_gains(there, takes, lost)
-
-
-def teaching_exposures(context: RuleContext) -> tuple[PlanSubject, ...]:
-    """What giving a class may expose them to: Teaching, and any language they
-    have, less whatever they are kept from."""
-    teaching = context.catalog.teaching()
-    every = (
-        *((PlanSubject(ability_id=teaching.id),) if teaching else ()),
-        *(
-            PlanSubject(ability_id=each.id, detail=each.detail)
-            for each in context.character.abilities
-            if each.xp and is_language(context, each.id)
-        ),
-    )
-    return tuple(each for each in every if not unexposed(context, (each,)))
-
-
-def could_give(context: RuleContext, subject: PlanSubject | None) -> Iterator[Activity]:
-    """Every lesson in what they know, or in `subject`, for the rules to judge."""
-    exposures, teaching = teaching_exposures(context), context.catalog.teaching()
-    if teaching and exposures and exposures[0].ability_id == teaching.id:
-        # Any lesson may have that one. The languages are for those kept from it.
-        exposures = exposures[:1]
-    known = (
-        *(
-            PlanSubject(ability_id=each.id, detail=each.detail)
-            for each in context.character.abilities
-        ),
-        *(PlanSubject(art=art) for art in ARTS),
-    )
-    for each in (subject,) if subject else known:
-        for exposure in exposures:
-            yield Activity(name="teaching", subjects=(each,), exposure=(exposure,))
-        if each.art is None:
-            # Whose subject it is can wait until they plan it: either answer will do.
-            yield Activity(name="training", subjects=(each,), in_their_subject=False)

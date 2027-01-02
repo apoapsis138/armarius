@@ -23,11 +23,11 @@ from ..records import (
     SeasonPlan,
     is_same_activity,
 )
-from ..rules import Lesson, asks_whose_subject, subject_label
+from ..rules import Lesson, as_taken, asks_whose_subject, subject_label
 from ..seats import known_by_name, seen
 from ..store import SagaReads
 from .entry_choices import Asking
-from .lessons import CouldTeach, JoinableLesson, Lessons, as_taken
+from .lessons import CouldTeach, JoinableLesson, Lessons
 from .reveals import Exposed
 from .season_questions import (
     KEPT,

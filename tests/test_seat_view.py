@@ -14,6 +14,7 @@ from conftest import diary_read
 
 from armarius import records
 from armarius.records import (
+    Activity,
     Aura,
     Book,
     CalendarEntry,
@@ -35,6 +36,7 @@ from armarius.records import (
     Secret,
     SourceEntry,
     TaintedVisUsed,
+    TeachingRequest,
     VisLot,
 )
 from armarius.seats import (
@@ -108,6 +110,11 @@ MARKED: dict[str, tuple[Viewer, ...]] = {
     "ch-unknown": (SG,),
     "COVENANT-BOOK": (BEN, SG),
     "BEN-DRAFT": (BEN, SG, OTHER_SG, DESK),
+    # What a hidden character asks of Ben's magus, and what Ana's asks of a hidden
+    # one and of Ben's, which a player who reads them both isn't told of.
+    "request-by-unknown": (SG,),
+    "request-of-unknown": (ANA, SG, OTHER_SG, DESK),
+    "request-of-ben": (ANA, BEN, SG, OTHER_SG, DESK),
     "OVERFLOW": (),
 }
 
@@ -283,6 +290,23 @@ def path_fixture(tmp_path: Path) -> Path:
                     level=5,
                     language="Latin",
                     **{"character_id": "ana-magus", **whose},
+                )
+            )
+        for who, asked, name in (
+            ("ch-unknown", "ben-magus", "request-by-unknown"),
+            ("ana-magus", "ch-unknown", "request-of-unknown"),
+            ("ana-magus", "ben-magus", "request-of-ben"),
+        ):
+            tx.put(
+                TeachingRequest(
+                    id=name,
+                    student_id=who,
+                    teacher_id=asked,
+                    year=1220,
+                    season="Summer",
+                    activity=Activity(
+                        name="taught", subjects=(PlanSubject(art="ignem"),)
+                    ),
                 )
             )
         tx.keep_overflow("ana-magus", "Covenants", "somewhere", "OVERFLOW")

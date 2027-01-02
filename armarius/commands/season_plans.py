@@ -160,7 +160,7 @@ class PlanSeason(Command):
         )
         who = context.character
         name = who.name or UNNAMED
-        plans = _plans_of(change, who.id)
+        plans = plans_of(change.saga, who.id)
         changing = self._open(context, plans)
         if self.activity is None:
             self._refuse_drop(change, who, changing)
@@ -333,7 +333,7 @@ class PlanSeason(Command):
         for that lesson, since joining one there is needs no such half."""
         if self.teacher_id is None:
             raise Refusal(_NO_SUCH_LESSON)
-        theirs = _plans_of(change, self.teacher_id)
+        theirs = plans_of(change.saga, self.teacher_id)
         for season in _from(self.season, min(self.times, MOST_SEASONS_IN_RUN)):
             if (held := theirs.get(season)) and held.activity:
                 raise Refusal(f"Their teacher already has a plan for {season}.")
@@ -693,10 +693,10 @@ def home_place(viewer: Viewer, saga: SagaReads, who: Character) -> str | None:
     return home.record.place_id
 
 
-def _plans_of(change: Change, character_id: str) -> dict[SeasonYear, SeasonPlan]:
+def plans_of(saga: SagaReads, character_id: str) -> dict[SeasonYear, SeasonPlan]:
     return {
         when(stored.record): stored.record
-        for stored in change.saga.season_plans(character_id=character_id)
+        for stored in saga.season_plans(character_id=character_id)
     }
 
 
@@ -779,7 +779,7 @@ class DaysAway(Command):
         name = who.name or UNNAMED
         if not has_days(who):
             raise Refusal(f"{name} has no season to be away from.")
-        held = _plans_of(change, who.id).get(self.season)
+        held = plans_of(change.saga, who.id).get(self.season)
         if held is not None and held.applied:
             raise Refusal(f"What {name} did with {self.season} is already worked out.")
         if (held.days_away if held else 0) != went.instead_of:

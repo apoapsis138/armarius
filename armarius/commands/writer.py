@@ -94,6 +94,7 @@ from .questions import BotchDice, ask, botch_dice_for
 from .rolling import RollCommand
 from .season_plans import PlanSeason
 from .seats import Admission, SeatWriter
+from .teaching_requests import AskForLesson, RequestCommand
 
 Request = Command | UndoAdvance
 
@@ -850,7 +851,10 @@ def _found(command: Command) -> set[str]:
     if isinstance(command, EditBook | DeleteBook):
         # Its lines are about its holder (`_told_of`).
         return set()
-    if isinstance(command, PlanSeason):
+    if isinstance(command, RequestCommand):
+        # Its lines are about its student (`_told_of`).
+        return set()
+    if isinstance(command, PlanSeason | AskForLesson):
         return {command.character_id}
     if isinstance(command, EditHermeticBackground):
         return command.told_of

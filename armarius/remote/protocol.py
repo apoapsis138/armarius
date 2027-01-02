@@ -36,6 +36,7 @@ from ..catalog import BeingKind, BookCodes, EntryRef
 from ..commands import (
     MOST_COVENANTS_TOLD,
     MOST_WORDS,
+    AcceptRequest,
     AddBook,
     AddCalendarEntry,
     AddCondition,
@@ -45,6 +46,7 @@ from ..commands import (
     Advance,
     AdvanceSeason,
     AggravateLingeringInjury,
+    AskForLesson,
     AtPlace,
     AwardConfidence,
     BoundRoll,
@@ -60,6 +62,7 @@ from ..commands import (
     CreateFromTemplate,
     DaysAway,
     DeclareLabSeasons,
+    DeclineRequest,
     Delete,
     DeleteBook,
     DeleteCalendarEntry,
@@ -138,6 +141,7 @@ from ..commands import (
     UndoAdvance,
     Went,
     WholeSaga,
+    WithdrawRequest,
     XpSpend,
 )
 from ..commands.character_command import MOST_NOTE
@@ -256,7 +260,7 @@ ErrorCode = Literal[
 
 #: The host and an app have to be built for the same one: raised by any change
 #: that would leave either misunderstanding the other.
-PROTOCOL_VERSION = 8
+PROTOCOL_VERSION = 9
 
 #: The bytes of a picture one message carries, in base64, all but the last.
 PIECE: Final = 11 * 1024
@@ -883,6 +887,47 @@ AnyPlanSeasonMsg = PlanSeasonMsg | PlanSeasonRuledMsg
 class SetDefaultPlanMsg(_CharacterMsg):
     type: Literal["set_default_plan"]
     activity: Activity | None
+
+
+class AskForLessonMsg(_WireModel):
+    """Only a seat's own may ask, by the permission rule, and the host alone says
+    who asked."""
+
+    type: Literal["ask_for_lesson"]
+    request_id: PlainId
+    character_id: PlainId
+    teacher_id: PlainId
+    year: int = Field(ge=FIRST_YEAR - 1, le=LAST_YEAR)
+    season: Season
+    activity: Activity
+    as_role: Role
+
+
+class _LessonRequestMsg(_WireModel):
+    """Names the request by its id alone: the host reads off it who asked whom, and
+    for what."""
+
+    request_id: PlainId
+    lesson_request_id: PlainId
+    read: dict[PlainId, int]
+    as_role: Role
+
+
+class WithdrawRequestMsg(_LessonRequestMsg):
+    type: Literal["withdraw_request"]
+
+
+class DeclineRequestMsg(_LessonRequestMsg):
+    type: Literal["decline_request"]
+
+
+class AcceptRequestMsg(_LessonRequestMsg):
+    type: Literal["accept_request"]
+
+
+AnyLessonRequestMsg = (
+    AskForLessonMsg | WithdrawRequestMsg | DeclineRequestMsg | AcceptRequestMsg
+)
 
 
 #: The most who can be said to be away at once: as many as one message has room
@@ -1708,6 +1753,7 @@ CommandMessage = (
     | AnyPlanSeasonMsg
     | SetDefaultPlanMsg
     | DaysAwayMsg
+    | AnyLessonRequestMsg
 )
 #: Asks about a Command, and sends none.
 QuestionMessage = BaseBotchDiceMsg | CreationChecklistMsg
@@ -2187,6 +2233,25 @@ def _plan_command(
         teacher_ruling=message.teacher_ruling.said if message.teacher_ruling else None,
         ruling=ruling,
     )
+
+
+def _lesson_request_command(message: AnyLessonRequestMsg, actor: Seat) -> Request:
+    if isinstance(message, AskForLessonMsg):
+        return AskForLesson(
+            actor=actor,
+            character_id=message.character_id,
+            teacher_id=message.teacher_id,
+            season=SeasonYear(message.season, message.year),
+            activity=message.activity,
+        )
+    read, which = RecordsRead(message.read), message.lesson_request_id
+    match message:
+        case WithdrawRequestMsg():
+            return WithdrawRequest(actor=actor, read=read, lesson_request_id=which)
+        case DeclineRequestMsg():
+            return DeclineRequest(actor=actor, read=read, lesson_request_id=which)
+        case AcceptRequestMsg():
+            return AcceptRequest(actor=actor, read=read, lesson_request_id=which)
 
 
 def _gear_command(message: GiveGearMsg, actor: Seat) -> Request:
@@ -2786,6 +2851,8 @@ def build_command(message: CommandMessage, seat_id: str) -> Request:
             PlanSeasonMsg() | PlanSeasonRuledMsg() | SetDefaultPlanMsg() | DaysAwayMsg()
         ):
             return _plan_command(message, actor)
+        case AskForLessonMsg() | _LessonRequestMsg():
+            return _lesson_request_command(message, actor)
 
 
 def _json_value(value: object) -> object:

@@ -44,6 +44,7 @@ from ..commands import (
     AddCalendarEntry,
     AddPlace,
     Applied,
+    AskForLesson,
     BotchDice,
     ChangeEvent,
     Create,
@@ -78,6 +79,7 @@ from .protocol import (
     AddBookMsg,
     AddCalendarEntryMsg,
     AddPlaceMsg,
+    AskForLessonMsg,
     BaseBotchDiceMsg,
     BotchDiceMsg,
     BotchDiceRefusedMsg,
@@ -173,6 +175,7 @@ _CREATES = (
     AddPlace,
     PlanSeason,
     DaysAway,
+    AskForLesson,
 )
 #: How many times as long as its last Diary read took a seat waits for its next:
 #: at three, it keeps the worker at most a quarter of the time.
@@ -1120,7 +1123,8 @@ class RemoteHost:
                     | AddBookMsg
                     | PlanSeasonMsg
                     | PlanSeasonRuledMsg
-                    | DaysAwayMsg,
+                    | DaysAwayMsg
+                    | AskForLessonMsg,
                 ) and not self._create_limiter.allow(session.seat_id):
                     await self._audit_off_loop(
                         "create",

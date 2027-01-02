@@ -254,6 +254,9 @@ LINKS = {
     "season_plan.character_id": "their own plans, which go with them",
     "season_plan.id": "a plan's own row, which goes if it is theirs",
     "season_plan.teacher_id": "set to nobody, and the other's plan stays",
+    "teaching_request.id": "a request's own row, which goes if it is theirs",
+    "teaching_request.student_id": "what they asked to be taught, which goes with them",
+    "teaching_request.teacher_id": "set to nobody, and the other's request closes",
 }
 #: Every kind of record, and how it may name a character.
 KINDS_NAME_THEM = {
@@ -264,6 +267,7 @@ KINDS_NAME_THEM = {
     "covenant": "never",
     "place": "never",
     "season_plan": "character_id and teacher_id, in LINKS",
+    "teaching_request": "student_id and teacher_id, in LINKS",
 }
 #: Every field of a character, by what the delete message calls it.
 SAID = {

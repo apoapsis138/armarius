@@ -20,6 +20,7 @@ from ..records import (
     Record,
     SagaInfo,
     SeasonPlan,
+    TeachingRequest,
 )
 from .errors import InvalidRecord
 
@@ -49,6 +50,11 @@ KINDS: tuple[Kind[Record], ...] = (
         ("character_id", "year", "season", "place_id", "teacher_id", "book_id"),
     ),
     Kind("book", Book, ("character_id", "covenant_id", "author_id")),
+    Kind(
+        "teaching_request",
+        TeachingRequest,
+        ("student_id", "teacher_id", "year", "season"),
+    ),
 )
 
 #: The saga's own row, kept apart from the records. Its date is a column for

@@ -10,8 +10,16 @@ from collections.abc import Iterable, Mapping
 from dataclasses import replace
 
 from ..calendarium import SeasonYear
-from ..records import Character, SeasonPlan
-from ..rules import NO_AURA, InLesson, Lesson, RuleContext, has_days
+from ..records import Activity, Character, SeasonPlan
+from ..rules import (
+    NO_AURA,
+    InLesson,
+    Lesson,
+    RuleContext,
+    as_taken,
+    could_give,
+    has_days,
+)
 from ..store import SagaReads
 
 #: Each student with the plan that makes them one.
@@ -37,6 +45,13 @@ def lesson_given(saga: SagaReads, plan: SeasonPlan) -> SeasonPlan | None:
         ),
         None,
     )
+
+
+def lesson_giving(teacher: RuleContext, taken: Activity) -> Activity | None:
+    """What `teacher` would do to give the lesson a student is `taken` in, with the
+    first Exposure open to them. None if nothing gives it."""
+    every = could_give(teacher, taken.subjects[0])
+    return next((each for each in every if as_taken(each) == taken), None)
 
 
 def in_their_lesson(

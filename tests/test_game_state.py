@@ -13,6 +13,7 @@ from conftest import new_saga, watching, writer_on
 
 from armarius.commands import AdvanceSeason, Applied, Desk, WholeSaga
 from armarius.records import (
+    Activity,
     Book,
     CalendarEntry,
     Character,
@@ -25,6 +26,7 @@ from armarius.records import (
     SagaSource,
     Secret,
     SourceEntry,
+    TeachingRequest,
 )
 from armarius.store import KINDS, InvalidRecord, SagaReader, SagaStore, snapshot
 from armarius.store.game_state import capture_state
@@ -60,6 +62,15 @@ def path_fixture(tmp_path: Path) -> Path:
             covenant_id="cov-1",
         ),
         replace(watching("ch-1"), place_id="place-1", book_id="book-1"),
+        Character(id="ch-2", name="Trianoma"),
+        TeachingRequest(
+            id="request-1",
+            student_id="ch-1",
+            teacher_id="ch-2",
+            year=1221,
+            season="Spring",
+            activity=Activity(name="taught", subjects=(PlanSubject(art="ignem"),)),
+        ),
     )
     with SagaStore.open(path) as store, store.write() as tx:
         tx.keep_picture("maps", PNG)

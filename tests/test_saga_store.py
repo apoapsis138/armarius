@@ -50,7 +50,7 @@ from armarius.store import kinds as store_kinds
 
 INFO = SagaInfo(name="Durenmar", date=SagaDate(year=1220, month=3, day=1))
 #: They name nobody: their character's or holder's storyguide is their own.
-NAME_NOBODY = ("season_plan", "book")
+NAME_NOBODY = ("season_plan", "book", "teaching_request")
 LEAP_NIGHT = SagaDate(year=1224, month=2, day=29, night=True)
 
 

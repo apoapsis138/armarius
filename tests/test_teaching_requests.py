@@ -1,0 +1,402 @@
+"""Asking to be taught at the Command seam: what an answer may plan for another
+player's character, who reads a request, and how one ends (DE pp. 377-378)."""
+
+from __future__ import annotations
+
+from collections.abc import Iterator
+from dataclasses import replace
+from pathlib import Path
+from typing import Any
+
+import pytest
+from conftest import KeepAsIs, assert_refused_unchanged, writer_on
+from lesson_kit import (
+    ANA,
+    AWARENESS,
+    BEN,
+    CATALOG,
+    JULIA,
+    LATIN,
+    MARCUS,
+    OTTO,
+    SG,
+    VEILED,
+    a_saga,
+    admit,
+    change,
+    join,
+    scores,
+    taught,
+    teaching,
+)
+from season_kit import SPRING, STUDY, advance, planning, plans
+from seat_kit import (
+    host_fixture,  # noqa: F401
+    identity_fixture,  # noqa: F401
+    join_and_sign_in,
+    recv_answer,
+    send_json,
+)
+
+from armarius.calendarium import SeasonYear
+from armarius.commands import (
+    AcceptRequest,
+    Actor,
+    Applied,
+    AskForLesson,
+    Command,
+    DeclineRequest,
+    Delete,
+    RecordsRead,
+    Seat,
+    SingleWriter,
+    UndoAdvance,
+    WithdrawRequest,
+    status_now,
+)
+from armarius.port import DeleteCharacterForm
+from armarius.records import SagaDate, TeachingRequest
+from armarius.remote import identity as ident
+from armarius.remote.host import RemoteHost
+from armarius.remote.limits import RateLimiter
+from armarius.remote.secure import SecureChannel
+from armarius.seats import Viewer, seat_view, seen
+from armarius.store import SagaReader
+
+CLEO = Seat("cleo")
+#: Ben's, who can teach what Marcus asks for.
+TUTOR = replace(JULIA, abilities=scores(awareness=5, teaching=1))
+
+
+@pytest.fixture(name="path")
+def path_fixture(tmp_path: Path) -> Path:
+    pupil = replace(MARCUS, id="pupil", name="Piers", owner="ben")
+    return a_saga(tmp_path, MARCUS, TUTOR, OTTO, VEILED, pupil)
+
+
+@pytest.fixture(name="saga_path")
+def saga_path_fixture(path: Path) -> Path:
+    return path
+
+
+@pytest.fixture(name="writer")
+def writer_fixture(path: Path) -> Iterator[SingleWriter]:
+    with writer_on(path) as single:
+        admit(single)
+        single.admit("cleo", "player")
+        yield single
+
+
+def deleting(path: Path, who: str) -> Delete:
+    with SagaReader.open(path) as saga:
+        read = RecordsRead(saga.versions([who]))
+    return Delete(actor=SG, read=read, character_id=who)
+
+
+def requests(path: Path) -> list[TeachingRequest]:
+    with SagaReader.open(path) as saga:
+        return [each.record for each in saga.teaching_requests()]
+
+
+def done(writer: SingleWriter, asked: Command) -> None:
+    result = writer.submit(asked).result(10)
+    assert isinstance(result, Applied), result
+
+
+def asking(actor: Actor = ANA, **said: Any) -> AskForLesson:
+    usual: dict[str, Any] = {
+        "character_id": "marcus",
+        "teacher_id": "julia",
+        "season": SPRING,
+        "activity": taught(),
+    }
+    return AskForLesson(actor=actor, **(usual | said))
+
+
+def answer(
+    path: Path, kind: Any = AcceptRequest, actor: Actor = BEN, of: str = ""
+) -> Command:
+    """What `actor` would send of the last request, or the last made of one teacher,
+    as it now stands. One that waits comes first."""
+    with SagaReader.open(path) as saga:
+        found = max(
+            saga.teaching_requests(teacher_id=of or None),
+            key=lambda each: (each.record.status == "waiting", each.version),
+        )
+    read = RecordsRead({found.record.id: found.version})
+    return kind(actor=actor, read=read, lesson_request_id=found.record.id)
+
+
+def test_accepting_plans_the_lesson_asked_for_and_only_once(
+    path: Path, writer: SingleWriter
+):
+    """The teacher's player has no say over the student but what was asked."""
+    done(writer, asking())
+    yes = answer(path)
+    done(writer, yes)
+    (student,), (teacher,) = plans(path), plans(path, "julia")
+    assert (student.activity, student.teacher_id) == (taught(), "julia")
+    assert (student.year, student.season) == (1220, "Spring")
+    assert teacher.activity is not None
+    assert teacher.activity.is_lesson_of(taught())
+    assert teacher.activity.subjects == (AWARENESS,)
+    assert [each.status for each in requests(path)] == ["accepted"]
+    assert_refused_unchanged(writer, path, yes, reason="stale")
+    assert_refused_unchanged(writer, path, answer(path), match="no longer waits")
+
+
+def readers(path: Path) -> list[str]:
+    viewers = {
+        "ana": Viewer("ana", "player"),
+        "ben": Viewer("ben", "player"),
+        "cleo": Viewer("cleo", "player"),
+        "sg": Viewer("sg", "storyguide"),
+        "other": Viewer("other", "storyguide"),
+    }
+    with SagaReader.open(path) as saga:
+        (found,) = saga.teaching_requests()
+        return [
+            name for name, each in viewers.items() if seen(each, saga, found.record.id)
+        ]
+
+
+def test_only_those_who_ask_and_those_who_answer_read_a_request(
+    path: Path, writer: SingleWriter
+):
+    """Marcus and Julia are both assigned to one storyguide, so the other, who
+    reads both of them, reads nothing of what one asked the other."""
+    for who in ("marcus", "julia"):
+        change(writer, path, who, storyguide_id="sg", known=True)
+    done(writer, asking())
+    assert readers(path) == ["ana", "ben", "sg"]
+    with SagaReader.open(path) as saga:
+        sent = {
+            who: {each.kind for each in seat_view(saga, Viewer(who, "player")).records}
+            for who in ("ana", "cleo")
+        }
+    assert "teaching_request" in sent["ana"] - sent["cleo"]
+
+
+def test_a_teacher_hidden_since_is_shown_to_nobody_who_asked(
+    path: Path, writer: SingleWriter
+):
+    """It looks as it would had they died, and opens again once they are known."""
+    done(writer, asking(teacher_id="otto"))
+    change(writer, path, "otto", known=False, storyguide_id="sg")
+    with SagaReader.open(path) as saga:
+        (stored,) = saga.teaching_requests()
+        shown = [
+            each.fields["teacher_id"]
+            for each in seat_view(saga, Viewer("ana", "player")).records
+            if each.kind == "teaching_request"
+        ]
+        assert shown == [None]
+        assert status_now(saga, stored.record) == "closed"
+    assert_refused_unchanged(
+        writer, path, answer(path, actor=SG), match="no longer waits"
+    )
+    change(writer, path, "otto", known=True)
+    done(writer, answer(path, actor=SG))
+
+
+def test_only_the_teachers_side_answers_and_only_the_students_withdraws(
+    path: Path, writer: SingleWriter
+):
+    done(writer, asking())
+    for kind, actor in (
+        (AcceptRequest, ANA),
+        (DeclineRequest, ANA),
+        (WithdrawRequest, BEN),
+        (AcceptRequest, CLEO),
+        (WithdrawRequest, CLEO),
+    ):
+        refused = assert_refused_unchanged(
+            writer, path, answer(path, kind, actor), reason="not permitted"
+        )
+        absent = kind(actor=actor, read=RecordsRead({"no": 1}), lesson_request_id="no")
+        nobody = assert_refused_unchanged(writer, path, absent)
+        assert (nobody.reason, nobody.words) == (refused.reason, refused.words)
+    withdrawn = answer(path, WithdrawRequest, ANA)
+    declined = answer(path, DeclineRequest)
+    done(writer, declined)
+    assert_refused_unchanged(writer, path, withdrawn, reason="stale")
+    done(writer, asking())
+    assert [each.status for each in requests(path)] == ["waiting"]
+    done(writer, answer(path, WithdrawRequest, ANA))
+    assert [each.status for each in requests(path)] == ["withdrawn"]
+
+
+def test_asking_is_refused_in_the_same_words_for_any_teacher_they_cant_know_of(
+    path: Path, writer: SingleWriter
+):
+    for actor in (BEN, CLEO):
+        assert_refused_unchanged(writer, path, asking(actor), reason="not permitted")
+    words = {
+        assert_refused_unchanged(writer, path, asking(actor, teacher_id=who)).words
+        for actor in (ANA, SG)
+        for who in ("veiled", "nobody", "marcus", "hall")
+    }
+    assert words == {"There is no such teacher for them to ask."}
+    change(writer, path, "marcus", owner="", known=False, storyguide_id="sg")
+    hidden = assert_refused_unchanged(writer, path, asking(SG))
+    assert hidden.words == "The players don't know of Marcus, so nobody can be asked."
+
+
+def test_what_couldnt_be_taught_isnt_asked_for(path: Path, writer: SingleWriter):
+    wrong: tuple[tuple[dict[str, Any], str], ...] = (
+        ({"activity": STUDY}, "Only a lesson"),
+        ({"activity": taught(LATIN)}, "can't teach it"),
+        ({"season": SeasonYear("Winter", 1219)}, "is over"),
+        ({"season": SeasonYear("Spring", 1400)}, "years"),
+    )
+    for said, words in wrong:
+        assert_refused_unchanged(writer, path, asking(**said), match=words)
+    done(writer, planning(path, ANA))
+    assert_refused_unchanged(writer, path, asking(), match="already has a plan")
+
+
+def test_a_character_has_one_request_of_a_kind_and_only_so_many_waiting(
+    path: Path, writer: SingleWriter, monkeypatch: pytest.MonkeyPatch
+):
+    done(writer, asking())
+    assert_refused_unchanged(writer, path, asking(), match="already asked")
+    monkeypatch.setattr("armarius.commands.teaching_requests.MOST_REQUESTS", 2)
+    done(writer, asking(teacher_id="otto"))
+    later = SeasonYear("Summer", 1220)
+    assert_refused_unchanged(
+        writer, path, asking(season=later), match="already has 2 requests"
+    )
+    for season in (later, SPRING, later, SPRING):
+        done(writer, answer(path, DeclineRequest, SG, of="otto"))
+        done(writer, asking(teacher_id="otto", season=season))
+    held = sorted(each.status for each in requests(path))
+    assert held == ["declined", "waiting", "waiting"]
+
+
+def test_accepting_leaves_a_teacher_and_a_student_who_have_planned_since(
+    path: Path, writer: SingleWriter
+):
+    """A teacher does nothing else in the season (DE p. 378), and nobody's plan is
+    written over. Either way the request still waits."""
+    done(writer, asking())
+    done(writer, planning(path, BEN, who="julia"))
+    assert_refused_unchanged(writer, path, answer(path), match="teacher already has")
+    done(writer, planning(path, BEN, who="julia", activity=None))
+    done(writer, planning(path, ANA))
+    refused = assert_refused_unchanged(writer, path, answer(path))
+    assert refused.words == "Marcus already has a plan for Spring 1220."
+    done(writer, planning(path, ANA, activity=None))
+    done(writer, answer(path))
+
+
+def test_accepting_adds_the_student_to_that_lesson_if_it_has_a_place(
+    path: Path, writer: SingleWriter
+):
+    done(writer, asking())
+    # With no score in Teaching, there is a place for one (DE p. 378).
+    change(writer, path, "julia", abilities=scores(awareness=5))
+    done(writer, planning(path, BEN, who="julia", activity=teaching()))
+    given = plans(path, "julia")
+    join(writer, path, "pupil", BEN, teacher_id="julia")
+    assert_refused_unchanged(writer, path, answer(path), match="no place left")
+    done(writer, planning(path, BEN, who="pupil", activity=None))
+    done(writer, answer(path))
+    assert plans(path, "julia") == given
+    assert [each.teacher_id for each in plans(path)] == ["julia"]
+
+
+def test_a_request_lapses_or_closes_and_undo_advance_has_it_wait_again(
+    path: Path, writer: SingleWriter
+):
+    def now() -> list[str]:
+        with SagaReader.open(path) as saga:
+            found = saga.teaching_requests()
+            return [status_now(saga, each.record) for each in found]
+
+    done(writer, asking())
+    for who in ("marcus", "julia", "pupil"):
+        done(writer, planning(path, SG, who=who))
+    assert isinstance(advance(writer, path, SG), Applied)
+    assert now() == ["lapsed"]
+    assert_refused_unchanged(writer, path, answer(path), match="no longer waits")
+    assert isinstance(writer.submit(UndoAdvance(actor=SG)).result(10), Applied)
+    assert now() == ["waiting"]
+    dead = replace(
+        TUTOR, dead_on=SagaDate(year=1220, month=3, day=1), death_cause="injury"
+    )
+    done(writer, KeepAsIs(record=dead))
+    assert now() == ["closed"]
+    done(writer, KeepAsIs(record=TUTOR))
+    assert now() == ["waiting"]
+
+
+def test_deleting_either_of_them_ends_a_request(path: Path, writer: SingleWriter):
+    done(writer, asking())
+    done(writer, asking(teacher_id="otto"))
+    with SagaReader.open(path) as saga:
+        before = saga.teaching_requests(teacher_id="otto")[0]
+    done(writer, deleting(path, "otto"))
+    with SagaReader.open(path) as saga:
+        after = saga.get(TeachingRequest, before.record.id)
+        assert after == replace(before, record=replace(before.record, teacher_id=None))
+        assert status_now(saga, after.record) == "closed"
+        says = [
+            form.asked({}).says
+            for who in ("marcus", "julia")
+            if (
+                form := DeleteCharacterForm(character_id=who).request(
+                    saga, Viewer("sg", "storyguide"), CATALOG
+                )
+            )
+        ]
+    assert "Their teaching requests go too." in says[0]
+    assert "A request that waits for their answer closes." in says[1]
+    done(writer, deleting(path, "marcus"))
+    assert requests(path) == []
+
+
+async def test_two_seats_ask_and_answer_over_the_wire_each_as_themselves(
+    host: RemoteHost,
+    identity: ident.HostIdentity,
+    path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """A message can't say who sent it, nor anything of the lesson but to ask."""
+    monkeypatch.setattr(host, "_create_limiter", RateLimiter(1, 60))
+    ana, ana_pipe, _ = await join_and_sign_in(host, identity.pin, "ana")
+    ben, ben_pipe, _ = await join_and_sign_in(host, identity.pin, "ben")
+    usual = {"request_id": "r", "as_role": "player"}
+    ask = usual | {
+        "type": "ask_for_lesson",
+        "character_id": "marcus",
+        "teacher_id": "julia",
+        "year": 1220,
+        "season": "Spring",
+        "activity": {"name": "taught", "subjects": [{"ability_id": "ab_awareness"}]},
+    }
+
+    async def said(channel: SecureChannel, message: dict[str, Any]) -> Any:
+        await send_json(channel, message)
+        answered = await recv_answer(channel)
+        return answered.get("status") or answered["code"]
+
+    assert await said(ana, ask | {"actor": "ben"}) == "malformed"
+    assert await said(ana, ask | {"year": 10**9}) == "malformed"
+    assert requests(path) == []
+    assert await said(ana, ask) == "applied"
+    assert await said(ana, ask | {"season": "Summer"}) == "rate_limited"
+
+    (waiting,) = requests(path)
+    with SagaReader.open(path) as saga:
+        read = dict(saga.versions([waiting.id]))
+    about = usual | {"lesson_request_id": waiting.id, "read": read}
+    accept = about | {"type": "accept_request"}
+    assert await said(ben, accept | {"character_id": "otto"}) == "malformed"
+    assert await said(ana, accept) == "refused"
+    assert await said(ben, about | {"type": "withdraw_request"}) == "refused"
+    assert requests(path) == [waiting]
+    assert await said(ben, accept) == "applied"
+    assert await said(ana, about | {"type": "withdraw_request"}) == "refused"
+    assert [each.teacher_id for each in plans(path)] == ["julia"]
+    for pipe in (ana_pipe, ben_pipe):
+        pipe.close_peer()

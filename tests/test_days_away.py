@@ -17,6 +17,7 @@ from conftest import (
     MAY_CAST,
     assert_refused_unchanged,
     diary_read,
+    drop_requests,
     new_saga,
     writer_on,
 )
@@ -339,6 +340,7 @@ def test_days_away_of_an_older_saga_open_as_settled(tmp_path: Path):
         # Their fields are as that version had them.
         raw.execute("UPDATE season_plan SET body = json_remove(body, ?)", SETTLED)
         raw.execute("UPDATE saga SET body = json_remove(body, '$.default_plans')")
+        drop_requests(raw)
         raw.executescript("DROP TABLE disclosure; PRAGMA user_version = 36")
     with SagaStore.open(path) as saga:
         settled = replace(PLANNED, days_away_settled=40)
@@ -350,6 +352,7 @@ def test_days_away_of_an_older_saga_open_as_settled(tmp_path: Path):
 def test_days_already_told_apart_are_left_as_they_were(tmp_path: Path):
     path = new_saga(tmp_path, MARCUS, replace(PLANNED, days_away_settled=20))
     with closing(sqlite3.connect(path)) as raw:
+        drop_requests(raw)
         raw.executescript("DROP TABLE disclosure; PRAGMA user_version = 36")
     with SagaStore.open(path) as saga:
         assert saga.get(SeasonPlan, "p").record.days_away_settled == 20

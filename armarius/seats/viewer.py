@@ -16,6 +16,7 @@ from ..records import (
     Record,
     Role,
     SeasonPlan,
+    TeachingRequest,
 )
 
 #: What a viewer is to a record, from the least to the most.
@@ -52,10 +53,10 @@ class Viewer:
     def runs(self, record: Record) -> bool:
         """Whether the viewer is a storyguide of `record`: it is theirs, or
         assigned to no one (ADR 0015, which excepts nobody, the host
-        included). A Season plan or a book names none: whoever runs its character
-        or holder does, so one is asked about through `seats.reads`, and nobody
-        runs it here."""
-        if isinstance(record, SeasonPlan | Book):
+        included). A Season plan, a book or a request to be taught names none:
+        whoever runs its character or holder does, so one is asked about through
+        `seats.reads`, and nobody runs it here."""
+        if isinstance(record, SeasonPlan | Book | TeachingRequest):
             return False
         return self.role == "storyguide" and record.storyguide_id in ("", self.id)
 
