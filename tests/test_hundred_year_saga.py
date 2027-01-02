@@ -127,6 +127,7 @@ def _repeat(path: Path, years: int) -> None:
                         read_by_all=line.read_by_all,
                         kind=line.kind,
                         named=line.named,
+                        named_known_to=line.named_known_to,
                         source=line.source,
                         activity=line.activity,
                         undone=line.undone,

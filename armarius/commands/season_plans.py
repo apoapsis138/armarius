@@ -12,7 +12,7 @@ from dataclasses import dataclass, field, replace
 from functools import partial
 
 from ..calendarium import SeasonYear, days_in, next_season, order_of, season_of
-from ..diary_lines import DiaryLine
+from ..diary_lines import DiaryLine, DiarySource
 from ..records import (
     LAST_YEAR,
     MOST_COPIES,
@@ -109,6 +109,25 @@ class _Placed:
     knows_source: bool
 
 
+@dataclass(frozen=True, slots=True)
+class _Said:
+    """What somebody is to do, after "to spend Spring 1221 in"."""
+
+    words: str
+    #: The same for a reader who doesn't know the books it names.
+    unnamed: str
+    books: frozenset[str] = frozenset()
+
+    def line(self, before: str, after: str) -> DiaryLine:
+        words, unnamed = (
+            f"{before} {each}{after}" for each in (self.words, self.unnamed)
+        )
+        if not self.books:
+            return DiaryLine(words, "plan")
+        source = DiarySource(record_ids=self.books, unnamed=unnamed)
+        return DiaryLine(words, "plan", source=source)
+
+
 #: Puts a new plan in its lesson, given what it changes, if anything; None if
 #: there is no such lesson, or no such book, for it.
 type _Placing = Callable[[SeasonPlan, SeasonPlan | None], _Placed | None]
@@ -161,16 +180,16 @@ class PlanSeason(Command):
     #: What they copy, once for each copy. None keeps it, as above.
     source_ids: tuple[str, ...] | None = None
 
-    def apply(self, change: Change) -> str:
+    def apply(self, change: Change) -> DiaryLine:
         self._refuse_odd_lesson()
         self._refuse_odd_work()
         if self.teaches is not None:
             # An entry of its own, since those who read of a student may not
             # know of their teacher.
-            change.enter(DiaryLine(self._giving(change).apply(change), "plan"), ())
+            change.enter(self._giving(change).apply(change), ())
         return self._plan(change)
 
-    def _plan(self, change: Change) -> str:
+    def _plan(self, change: Change) -> DiaryLine:
         context = read_character(
             change.saga,
             change.catalog,
@@ -184,7 +203,7 @@ class PlanSeason(Command):
         changing = self._open(context, plans)
         if self.activity is None:
             self._refuse_drop(change, who, changing)
-            return self._drop(change, name, changing)
+            return DiaryLine(self._drop(change, name, changing), "plan")
         place_id = None if self.activity.is_taken else self._place(change, who)
         placed = partial(self._placed, change, context)
         made = self._made(who, self.activity, place_id)
@@ -202,7 +221,10 @@ class PlanSeason(Command):
         if work and not work.goes_on:
             refuse_too_many(change, who)
         if self.later:
-            return self._change_rest(change, name, new, changing, said)
+            span, aim = self._change_rest(change, new, changing)
+            return said.line(
+                f"{name} is now to spend {span} in", f"{aim}.{self._ruled()}"
+            )
         stays = self._stays_in_run(changing, new[0], plans)
         run_id = self._run_kept(changing, new[0]) or _run_id(
             len(new), _is_endless(self.until, work)
@@ -217,25 +239,31 @@ class PlanSeason(Command):
             reveal(change, reveals)
         span = self._span([when(each) for each in new])
         aim = "" if stays else _aim(self.until, work)
-        return f"{name} is to spend {span} in {said}{aim}.{self._ruled()}"
+        return said.line(f"{name} is to spend {span} in", f"{aim}.{self._ruled()}")
 
-    def _said(self, change: Change, first: _Placed) -> str:
-        """What they do, in a sentence. A book that is somebody else's to know of
-        isn't named, as whoever reads of them in the Diary may not."""
+    def _said(self, change: Change, first: _Placed) -> _Said:
+        """What they do. A book that is somebody else's to know of isn't named, as
+        whoever reads of them in the Diary may not."""
         assert self.activity is not None
         said, making = season_label(first.context, self.activity), first.context.making
         if making is None:
-            return said
+            return _Said(said, said)
+        unnamed = f"{said} a book"
         if not first.knows_source or not all(
             _is_open_to(change, each, first.context.character)
             for each in making.sources
         ):
-            return f"{said} a book"
+            return _Said(unnamed, unnamed)
         named = making.begun or making.work.begins
         titles = [each.title for each in making.sources] or [
             named.title if named else ""
         ]
-        return f"{said} {joined(list(dict.fromkeys(titles)))}"
+        books = making.sources or ((making.begun,) if making.begun else ())
+        return _Said(
+            f"{said} {joined(list(dict.fromkeys(titles)))}",
+            unnamed,
+            frozenset(each.id for each in books),
+        )
 
     def why_not(
         self,
@@ -794,13 +822,12 @@ class PlanSeason(Command):
     def _change_rest(
         self,
         change: Change,
-        name: str,
         plans: list[SeasonPlan],
         changing: list[SeasonPlan],
-        said: str,
-    ) -> str:
-        """Save what is left of a run. It keeps its goal if they go on doing the
-        same as in `changing`, which these were."""
+    ) -> tuple[str, str]:
+        """Save what is left of a run, and say when it is and what it is to come to.
+        It keeps its goal if they go on doing the same as in `changing`, which these
+        were."""
         goal = self._goal(changing)
         # A new id, as a run that gets to its goal drops all that is left of it.
         work = plans[0].work
@@ -811,10 +838,7 @@ class PlanSeason(Command):
             reveals = revealed_by_lesson(change.saga, each)
             change.write.put(replace(each, run_id=run_id, goal=goal))
             reveal(change, reveals)
-        span = self._span([when(each) for each in plans])
-        return (
-            f"{name} is now to spend {span} in {said}{_aim(goal, work)}.{self._ruled()}"
-        )
+        return self._span([when(each) for each in plans]), _aim(goal, work)
 
     def _place(self, change: Change, who: Character) -> str | None:
         """Refuse a Place the asker can't read, one that isn't there and any other

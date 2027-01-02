@@ -95,9 +95,12 @@ class DiaryEntry:
     #: One of `DIARY_KINDS`, or a name this Armarius doesn't know; None for an
     #: entry from before they had one.
     kind: str | None = None
-    #: The ids of those its words name beyond those it is about; None once
-    #: another has taken one of them.
-    named: frozenset[str] | None = frozenset()
+    #: The ids of those its words name beyond those it is about, empty for one
+    #: whose id another has taken.
+    named: frozenset[str] = frozenset()
+    #: Once one of those is gone, the storyguides who knew it as it went; None if
+    #: any would.
+    named_known_to: frozenset[str] | None = None
     source: DiarySource | None = None
     activity: Activity | None = None
     #: Whether Undo Advance took back the change it tells of.
@@ -135,38 +138,41 @@ def _parse_activity(raw: str | None, path: Path) -> Activity | None:
 
 
 def _parse_source(
-    columns: tuple[str | None, str | None, int, int], path: Path
+    columns: tuple[str | None, str | None, int, str | None], path: Path
 ) -> DiarySource | None:
     """What `_SOURCE_COLUMNS` hold. One without its other words is damage, as the
     line would name it to everyone."""
-    record_id, unnamed, player_knew, storyguide_knew = columns
+    record_ids, unnamed, player_knew, known_to = columns
     if unnamed is None:
-        if record_id is not None or player_knew or storyguide_knew:
+        if record_ids is not None or player_knew or known_to is not None:
             raise UnreadableSaga(f"Diary entry in {path.name} is damaged.")
         return None
+    ids = _parse_about(record_ids, path)
+    if not ids:
+        raise UnreadableSaga(f"Diary entry in {path.name} is damaged.")
     return DiarySource(
-        record_id=record_id,
+        record_ids=ids,
         unnamed=unnamed,
         player_knew=bool(player_knew),
-        storyguide_knew=bool(storyguide_knew),
+        known_to=_parse_about(known_to, path),
     )
 
 
 def _source_columns(source: DiarySource | None) -> tuple[object, ...]:
     """Of `_SOURCE_COLUMNS`, in their order."""
     if source is None:
-        return None, None, False, False
+        return None, None, False, None
     if not source.unnamed.strip():
         raise InvalidRecord("A Diary entry needs words.")
     return (
-        source.record_id,
+        _ids(source.record_ids),
         source.unnamed,
         source.player_knew,
-        source.storyguide_knew,
+        _ids(source.known_to),
     )
 
 
-_SOURCE_COLUMNS: Final = "source_id, unnamed_words, player_knew, storyguide_knew"
+_SOURCE_COLUMNS: Final = "source_ids, unnamed_words, player_knew, source_known_to"
 #: The lists of names a player may have to know to read of that record, each
 #: found by one look at the index however many entries share it.
 _NAMED_BESIDE: Final = """
@@ -438,18 +444,33 @@ class SagaReads:
             player,
         )
 
+    def diary_naming(self, record_ids: Collection[str]) -> dict[int, DiaryEntry]:
+        """The Diary entries that name one of those records beside whom they are
+        about, or whose season was spent on one, by their own ids."""
+        one_of = "value IN (SELECT value FROM json_each(?1))"
+        return self._entries_by_id(
+            "FROM diary WHERE (named <> '[]' AND EXISTS "
+            f"(SELECT 1 FROM json_each(named) WHERE {one_of})) "
+            "OR (source_ids IS NOT NULL AND EXISTS "
+            f"(SELECT 1 FROM json_each(source_ids) WHERE {one_of}))",
+            _ids(record_ids),
+        )
+
     def _entries(self, found: str, *values: object) -> list[DiaryEntry]:
+        return [*self._entries_by_id(found, *values).values()]
+
+    def _entries_by_id(self, found: str, *values: object) -> dict[int, DiaryEntry]:
         rows = self._rows(
             "SELECT year, month, day, night, change_counter, actor, words, about, "
-            "as_player, read_by_all, kind, named, activity, undone, "
-            f"{_SOURCE_COLUMNS} {found}",
+            "as_player, read_by_all, kind, named, activity, undone, named_known_to, "
+            f"id, {_SOURCE_COLUMNS} {found}",
             values,
         )
         # Most share a date and what they are about with others.
         date_of = cache(boundary.date_of)
         ids_of = cache(partial(_parse_about, path=self.path))
-        return [
-            DiaryEntry(
+        return {
+            row[15]: DiaryEntry(
                 change_counter=row[4],
                 date=date_of(*row[:4]),
                 actor=row[5],
@@ -458,13 +479,14 @@ class SagaReads:
                 as_player=bool(row[8]),
                 read_by_all=bool(row[9]),
                 kind=row[10],
-                named=ids_of(row[11]),
+                named=ids_of(row[11]) or frozenset(),
                 activity=_parse_activity(row[12], self.path),
                 undone=bool(row[13]),
-                source=_parse_source(row[14:], self.path),
+                named_known_to=ids_of(row[14]),
+                source=_parse_source(row[16:], self.path),
             )
             for row in rows
-        ]
+        }
 
     def kept_pictures(self) -> list[tuple[str, str]]:
         """Every picture the saga lists, as (name, kind), by name then kind.
@@ -772,6 +794,23 @@ class Transaction:
             (since, stamp),
         )
 
+    def keep_who_knew(self, entries: Mapping[int, DiaryEntry]) -> None:
+        """Keep, of each of these entries by its own id, who knew what it names
+        that is gone, and nothing else of it."""
+        self._check_open()
+        for entry_id, entry in entries.items():
+            source = entry.source
+            self._connection.execute(
+                "UPDATE diary SET named_known_to = ?, player_knew = ?, "
+                "source_known_to = ? WHERE id = ?",
+                (
+                    _ids(entry.named_known_to),
+                    source is not None and source.player_knew,
+                    _ids(source.known_to) if source else None,
+                    entry_id,
+                ),
+            )
+
     def keep_diary(
         self,
         date: SagaDate,
@@ -782,7 +821,8 @@ class Transaction:
         as_player: bool = False,
         read_by_all: bool = False,
         kind: str | None = None,
-        named: Iterable[str] | None = (),
+        named: Iterable[str] = (),
+        named_known_to: Iterable[str] | None = None,
         source: DiarySource | None = None,
         activity: Activity | None = None,
         undone: bool = False,
@@ -801,8 +841,8 @@ class Transaction:
                     "INSERT INTO diary "
                     "(year, month, day, night, "
                     "change_counter, actor, words, about, as_player, read_by_all, "
-                    f"kind, for_players, named, activity, undone, {_SOURCE_COLUMNS}) "
-                    f"VALUES ({', '.join('?' * 19)})",
+                    "kind, for_players, named, named_known_to, activity, undone, "
+                    f"{_SOURCE_COLUMNS}) VALUES ({', '.join('?' * 20)})",
                     (
                         *boundary.date_columns(date).values(),
                         stamp,
@@ -812,8 +852,9 @@ class Transaction:
                         as_player,
                         read_by_all,
                         kind,
-                        named is not None and row_of(kind).for_players,
+                        row_of(kind).for_players,
                         _ids(named),
+                        _ids(named_known_to),
                         activity,
                         undone,
                         *_source_columns(source),
@@ -1098,9 +1139,14 @@ class Transaction:
         for statement in (
             "UPDATE diary SET about = NULL "
             "WHERE id IN (SELECT entry_id FROM diary_about WHERE record_id = :id)",
-            "UPDATE diary SET for_players = 0, named = NULL "
-            "WHERE :id IN (SELECT value FROM json_each(named))",
-            "UPDATE diary SET source_id = NULL WHERE source_id = :id",
+            # An empty id is nobody's, and the others still count.
+            *(
+                f"UPDATE diary SET {ids} = (SELECT "
+                "json_group_array(CASE value WHEN :id THEN '' ELSE value END) "
+                f"FROM json_each({ids})) "
+                f"WHERE :id IN (SELECT value FROM json_each({ids}))"
+                for ids in ("named", "source_ids")
+            ),
         ):
             self._connection.execute(statement, {"id": record_id})
 

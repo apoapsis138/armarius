@@ -49,8 +49,15 @@ from armarius.records import (
 )
 from armarius.rules.dice import SeededDice
 from armarius.rules.taking import with_copy_ids, with_realms
-from armarius.seats import SeenEntry, Viewer, seen_entries
-from armarius.store import KINDS, SagaReader, SagaReads, SagaStore, SeatAuthReader
+from armarius.seats import Role, SeenEntry, Viewer, seen_entries
+from armarius.store import (
+    KINDS,
+    SagaReader,
+    SagaReads,
+    SagaStore,
+    SavedPlayer,
+    SeatAuthReader,
+)
 from armarius.store.schema import MIGRATIONS
 from armarius.store.snapshot import snapshot_path
 
@@ -97,6 +104,13 @@ def new_saga(folder: Path, *records: Record, info: SagaInfo = INFO) -> Path:
     return path
 
 
+def enrol(path: Path, **roles: Role) -> None:
+    """Put these Players in the saga's roster."""
+    with SagaStore.open(path) as saga:
+        for player_id, role in roles.items():
+            saga.seats().add_player(SavedPlayer(player_id, player_id, role))
+
+
 def without_parens(raw: sqlite3.Connection) -> None:
     """Take away the column for a magus's parens, as an older saga lacks it."""
     raw.execute("DROP INDEX character_parens")
@@ -105,8 +119,9 @@ def without_parens(raw: sqlite3.Connection) -> None:
 
 #: What an entry of the Diary has beyond its words, readers and date.
 _KEPT_OF_A_LINE = (
-    *("kind", "named", "for_players", "source_id", "unnamed_words", "player_knew"),
-    *("storyguide_knew", "activity", "undone", "longer_text", "version", "edited"),
+    *("kind", "named", "named_known_to", "for_players", "source_ids"),
+    *("unnamed_words", "player_knew", "source_known_to", "activity", "undone"),
+    *("longer_text", "version", "edited"),
     *("removed_at", "removed_by", "removed_as_player"),
 )
 

@@ -39,7 +39,7 @@ from ..records import (
     SeasonPlan,
 )
 from ..rules import NO_AURA, RuleContext, days_hurt_after, days_hurt_words
-from ..seats import DESKTOP, Viewer, can_name, runs_all
+from ..seats import DESKTOP, Viewer, names_known, runs_all
 from .bound import bound_due, waiting_to_stay_well
 from .command import (
     Actor,
@@ -279,11 +279,11 @@ class _Mover:
     def _enter(self, line: DiaryLine, about: Collection[str]) -> None:
         kept_about = self._change.enter(line, about)
         words, source = line.words, line.source
-        if source is not None and not can_name(
-            self._change.viewer, self._change.saga, source.record_id
-        ):
+        if source is not None:
+            knows = names_known(self._change.viewer, self._change.saga)
             # Whoever runs the character may not know of their book or teacher.
-            words = source.unnamed
+            if not all(map(knows, source.record_ids)):
+                words = source.unnamed
         self._worked.append((WorkedOut(self.now, words), kept_about, line.named))
         self._untold = False
 

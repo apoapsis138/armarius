@@ -95,6 +95,7 @@ from .questions import BotchDice, ask, botch_dice_for
 from .rolling import RollCommand
 from .season_plans import PlanSeason
 from .seats import Admission, SeatWriter
+from .who_knew import keep_who_knew
 
 Request = Command | UndoAdvance
 
@@ -447,7 +448,7 @@ class SingleWriter:
                         catalog = self._catalog_with(
                             tx.sources, store, catalog, change.catalog_now
                         )
-                    _keep_account(tx, command, viewer, told, change.for_storyguide)
+                    _keep_account(tx, change, command, told)
                 except Refusal as error:
                     raise _Refuse(
                         Refused(error.reason, str(error), tuple(checks), catalog.codes)
@@ -680,6 +681,7 @@ class SingleWriter:
                     as_player=viewer.role == "player",
                     kind="date",
                 )
+                keep_who_knew(store, tx, affected)
                 event = ChangeEvent(tx.change_counter, frozenset(affected), saga=True)
                 self._play_by(catalog, tx.change_counter)
         except StoreError as error:
@@ -919,23 +921,22 @@ def _harmed(
 
 
 def _keep_account(
-    tx: Transaction,
-    command: Command,
-    viewer: Viewer,
-    told: str | DiaryLine,
-    for_storyguide: Collection[str],
+    tx: Transaction, change: Change, command: Command, told: str | DiaryLine
 ) -> None:
     """Write the Diary entry for what `command` changed, or only that a
     storyguide changed it. What is for the storyguide alone follows it,
-    in an entry of its own that no player may read."""
+    in an entry of its own that no player may read. Every entry that names a
+    record it deleted keeps who knew of that."""
+    viewer = change.viewer
     if command.writes_diary:
         if isinstance(told, str):
             told = DiaryLine(told, command.line_kind)
         about = _enter(tx, command, viewer, told, read_by_all=command.read_by_all)
-        for aside in for_storyguide:
+        for aside in change.for_storyguide:
             tx.write_diary(actor_name(command.actor), aside, about, kind="aside")
     elif viewer.role == "storyguide":
         tx.record_storyguide_change(actor_name(command.actor))
+    keep_who_knew(change.saga, tx, tx.removed)
 
 
 def _told_of(tx: Transaction, changed: Iterable[str]) -> set[str]:

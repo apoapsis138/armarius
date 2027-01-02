@@ -261,24 +261,26 @@ class _DiaryReader:
 
     def reads(self, entry: DiaryEntry) -> bool:
         """Anyone does, if it is marked for every seat; a storyguide, if they run
-        every record it is about and nobody it names is hidden from them; and a
-        player, if its kind is for players, it is about a character they play,
-        and they know of everyone else it is about or names. One from before
-        entries had kinds is read by the player who asked for the change as a
-        player, if they play all it is about."""
+        every record it is about and know of everyone it names, or knew of whoever
+        has gone as they went; and a player, if its kind is for players, it is
+        about a character they play, and they know of everyone else it is about or
+        names. One from before entries had kinds is read by the player who asked
+        for the change as a player, if they play all it is about."""
         if entry.read_by_all:
             return True
         if entry.about is None:
             return False
         if self.viewer.role == "storyguide":
-            return all(map(self.has, entry.about)) and not any(
-                self._of(each) and not self.knows(each) for each in entry.named or ()
+            left = self._left(entry.named)
+            return (
+                all(map(self.has, entry.about))
+                and all(map(self.knows, left))
+                and (left == entry.named or self.viewer.is_among(entry.named_known_to))
             )
         if entry.kind is None and self._asked(entry):
             return all(map(self.has, entry.about))
         return (
             row_of(entry.kind).for_players
-            and entry.named is not None
             and any(map(self.has, entry.about))
             and all(map(self.knows, entry.about | entry.named))
         )
@@ -288,12 +290,18 @@ class _DiaryReader:
         doesn't say: the table's is the host's, and a storyguide may since play."""
         return entry.as_player and self.viewer.is_player(entry.actor)
 
+    def _left(self, named: frozenset[str]) -> frozenset[str]:
+        """Those of `named` that the saga still has."""
+        return frozenset(each for each in named if self._of(each))
+
     def knows_source(self, source: DiarySource) -> bool:
-        who = source.record_id
-        if who is None or self._of(who) is None:
-            is_storyguide = self.viewer.role == "storyguide"
-            return source.storyguide_knew if is_storyguide else source.player_knew
-        return self.can_name(who)
+        left = self._left(source.record_ids)
+        knew = (
+            left == source.record_ids
+            or self.viewer.is_among(source.known_to)
+            or (self.viewer.role == "player" and source.player_knew)
+        )
+        return knew and all(map(self.can_name, left))
 
     def can_name(self, record_id: str) -> bool:
         return self.knows(record_id) or bool(
@@ -461,7 +469,12 @@ def can_name(viewer: Viewer, saga: SagaReads, record_id: str | None) -> bool:
     """Whether `viewer` may be told what the book or teacher with this id is
     called now: they may read it, or were told its name. Not if it is gone."""
     with saga.snapshot():
-        return record_id is not None and _DiaryReader(saga, viewer).can_name(record_id)
+        return record_id is not None and names_known(viewer, saga)(record_id)
+
+
+def names_known(viewer: Viewer, saga: SagaReads) -> Callable[[str], bool]:
+    """`can_name` for one record after another, all within one snapshot."""
+    return _DiaryReader(saga, viewer).can_name
 
 
 def diary_grew(saga: SagaReads, viewer: Viewer, since: int) -> bool:

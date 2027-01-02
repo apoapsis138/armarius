@@ -118,17 +118,17 @@ def row_of(kind: str | None) -> KindRow:
 
 @dataclass(frozen=True, slots=True, kw_only=True)
 class DiarySource:
-    """The book or teacher a season's line names, apart from whom the line is
-    about, so that the line outlives it."""
+    """The teacher or the books that a line of a season, or of a plan for one,
+    names apart from whom the line is about, so that the line outlives them."""
 
-    #: None once another record has taken its id.
-    record_id: str | None
-    #: The line's words for a reader who doesn't know it.
+    #: At least one; empty for one whose id another has taken.
+    record_ids: frozenset[str]
+    #: The line's words for a reader who doesn't know them all.
     unnamed: str
-    #: Whether the character's player, and their storyguide, knew it as the line
-    #: was written, for when it is gone.
-    player_knew: bool
-    storyguide_knew: bool
+    #: Once one is gone, whether the character's player knew it as it went.
+    player_knew: bool = False
+    #: Once one is gone, the storyguides who knew it as it went; None if any would.
+    known_to: frozenset[str] | None = None
 
 
 @dataclass(frozen=True, slots=True)

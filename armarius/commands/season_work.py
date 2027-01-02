@@ -46,7 +46,7 @@ from ..rules import (
     unattended,
     with_gains,
 )
-from ..seats import TABLE, Viewer, can_name, can_read
+from ..seats import TABLE, can_read
 from ..store import SagaReads
 from .due import SeasonWorking
 from .lessons import lesson_given
@@ -276,16 +276,17 @@ def _outcome(
         else:
             working.put(done)
         then = replace(context, character=after)
+        line = told
+        more = ""
         if kept:
-            more = _made_words(done, kept) + _go_on_with(working, then, done, kept[0])
+            line = _with_made(told, done, kept)
+            more = _go_on_with(working, then, done, kept[0])
         elif not spending.problem:
             more = _carry_on(working, then, done)
-        else:
-            more = ""
-        source = told.source and replace(
-            told.source, unnamed=f"{told.source.unnamed}{more}"
+        source = line.source and replace(
+            line.source, unnamed=f"{line.source.unnamed}{more}"
         )
-        line = replace(told, words=f"{told.words}{more}", source=source)
+        line = replace(line, words=f"{line.words}{more}", source=source)
         working.tell(line, (who.id,))
 
     return save
@@ -298,9 +299,27 @@ def _keep(working: SeasonWorking, book: Book) -> Book:
     return replace(book, id=working.add(book))
 
 
+def _with_made(told: DiaryLine, spent: SeasonPlan, books: list[Book]) -> DiaryLine:
+    """`told` with what became of the work on `books`, which only a reader who knows
+    of them is told more of than how many were finished."""
+    if books[0].points is not None:
+        unnamed = " They worked on a book."
+    elif len(books) == 1:
+        unnamed = " They finished a book."
+    else:
+        unnamed = f" They finished {len(books)} copies."
+    return replace(
+        told,
+        words=f"{told.words}{_made_words(spent, books)}",
+        source=DiarySource(
+            record_ids=frozenset(each.id for each in books),
+            unnamed=f"{told.words}{unnamed}",
+        ),
+    )
+
+
 def _made_words(spent: SeasonPlan, books: list[Book]) -> str:
-    """What the Diary says of the work on `books`. It names no book but these,
-    and whoever may read what their maker does may read of each."""
+    """What the Diary says of the work on `books`. It names no book but these."""
     first = books[0]
     copies = bool(spent.source_ids)
     if first.points is not None:
@@ -428,7 +447,7 @@ def _told(
     """The Diary's line. It is for whoever reads their lines, who may not know of
     the Place they were at or who was with them, so it names neither. The book or
     teacher they learned from it names apart, for whoever knows that one."""
-    context, who, name = spending.context, spending.who, spending.who.name or UNNAMED
+    context, name = spending.context, spending.who.name or UNNAMED
     now = season_of(context.saga.date)
     if activity is None:
         return DiaryLine(
@@ -455,14 +474,7 @@ def _told(
     if found and isinstance(found.record, Book | Character):
         record = found.record
         called = record.title if isinstance(record, Book) else record.name or UNNAMED
-        source = DiarySource(
-            record_id=record.id,
-            unnamed=unnamed,
-            player_knew=can_name(Viewer(who.owner, "player"), saga, record.id),
-            storyguide_knew=can_name(
-                Viewer(who.storyguide_id, "storyguide"), saga, record.id
-            ),
-        )
+        source = DiarySource(record_ids=frozenset({record.id}), unnamed=unnamed)
     return DiaryLine(
         line(called), "season", source=source, activity=diary_activity(activity.name)
     )

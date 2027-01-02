@@ -45,10 +45,10 @@ JPEG = b"\xff\xd8\xff\xe0" + b"\x01" * 32
 AUTUMN = SagaDate(year=1220, month=9, day=1)
 WINTER = SagaDate(year=1220, month=12, day=1)
 LAMP = DiarySource(
-    record_id="lamp",
+    record_ids=frozenset({"lamp", "owls"}),
     unnamed="Bonisagus read a book.",
     player_knew=True,
-    storyguide_knew=False,
+    known_to=frozenset({"host", "sg"}),
 )
 
 
@@ -92,12 +92,14 @@ def saga(tmp_path: Path):
     with store.write() as tx:
         tx.set_info(SagaInfo(name="Durenmar", date=WINTER))
         tx.write_diary("", "The date was set by hand.", read_by_all=True)
-        tx.write_diary(
+        tx.keep_diary(
+            WINTER,
             "seat-1",
             "Bonisagus read the Lamp.",
             {"ch-1"},
             kind="season",
             named={"cov-1"},
+            named_known_to={"sg"},
             source=LAMP,
             activity="Study",
         )
@@ -166,6 +168,7 @@ def test_the_diary_imports_in_its_order(saga: SagaStore, tmp_path: Path):
                 frozenset({"ch-1"}),
                 kind="season",
                 named=frozenset({"cov-1"}),
+                named_known_to=frozenset({"sg"}),
                 source=LAMP,
                 activity="Study",
                 undone=True,

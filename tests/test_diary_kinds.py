@@ -7,7 +7,7 @@ from pathlib import Path
 from typing import Any, get_args
 
 import pytest
-from conftest import damage_saga
+from conftest import damage_saga, enrol, writer_on
 from older_saga_kit import set_user_version
 from test_diary_pages import MARCH, WHO
 from test_seat_view import (
@@ -21,6 +21,7 @@ from test_seat_view import (
     path_fixture,  # noqa: F401
 )
 
+from armarius.commands import Applied, Delete, RecordsRead, Seat
 from armarius.diary_lines import DIARY_KINDS, DiaryKind, DiarySource
 from armarius.port.diary import DiaryAsk, DiaryPage, diary_page
 from armarius.records import Book, Character, PlanSubject
@@ -143,23 +144,28 @@ def test_a_line_naming_someone_gone_stays_kept_once_their_id_is_used_again(
 
 
 def test_a_storyguide_doesnt_read_a_line_naming_someone_hidden_from_them(path: Path):
+    enrol(path, sg="storyguide", other="storyguide")
     _put(path, Character(id="secret", name="Hugo", owner="", storyguide_id="sg"))
     _keep(path, WHO, kind="vis", named={"secret"}, words="NAMES HUGO")
     readers = (ANA, SG, OTHER_SG, DESK)
     told = {viewer: "NAMES HUGO" in _words(path, viewer) for viewer in readers}
     assert told == {ANA: False, SG: True, OTHER_SG: False, DESK: False}
-    # A deleted record keeps a line from no storyguide who runs its character.
-    _delete(path, Character, "secret")
-    assert "NAMES HUGO" in _words(path, OTHER_SG)
-    assert _words(path, ANA) == []
+
+    # Nor once that one is gone, whoever else has their id since.
+    with SagaReader.open(path) as saga:
+        read = RecordsRead(saga.versions(["secret"]))
+    with writer_on(path) as writer:
+        writer.admit("sg", "storyguide")
+        gone = Delete(actor=Seat("sg"), read=read, character_id="secret")
+        assert isinstance(writer.submit(gone).result(10), Applied)
+    assert {each: "NAMES HUGO" in _words(path, each) for each in readers} == told
+    _put(path, Character(id="secret", name="Hilda", owner="ana"))
+    assert {each: "NAMES HUGO" in _words(path, each) for each in readers} == told
 
 
-def _read_a_book(path: Path, *, player_knew: bool, storyguide_knew: bool) -> None:
+def _read_a_book(path: Path, *also: str, **knew: Any) -> None:
     source = DiarySource(
-        record_id="lamp",
-        unnamed="Read a book.",
-        player_knew=player_knew,
-        storyguide_knew=storyguide_knew,
+        record_ids=frozenset({"lamp", *also}), unnamed="Read a book.", **knew
     )
     _keep(path, WHO, kind="season", words="Read the Lamp.", source=source)
 
@@ -167,7 +173,8 @@ def _read_a_book(path: Path, *, player_knew: bool, storyguide_knew: bool) -> Non
 def test_a_book_is_named_to_whoever_knows_it_now(path: Path):
     hidden = replace(LAMP, character_id="ch-unknown")
     _put(path, hidden)
-    _read_a_book(path, player_knew=True, storyguide_knew=True)
+    # What is kept for when it is gone says nothing of one that is there.
+    _read_a_book(path, player_knew=True)
     told = {viewer: _words(path, viewer) for viewer in (ANA, SG, OTHER_SG)}
     assert told == {
         ANA: ["Read a book."],
@@ -183,16 +190,22 @@ def test_a_book_is_named_to_whoever_knows_it_now(path: Path):
 def test_a_book_since_gone_is_named_to_whoever_knew_it_then(
     path: Path, player_knew: bool
 ):
-    _put(path, LAMP)
-    _read_a_book(path, player_knew=player_knew, storyguide_knew=not player_knew)
+    owls = replace(LAMP, id="owls", title="Owls")
+    _put(path, LAMP, owls)
+    _read_a_book(path, "owls", player_knew=player_knew, known_to=frozenset({"sg"}))
     _delete(path, Book, "lamp")
-    players, storyguides = ["Read a book."], ["Read the Lamp."]
-    if player_knew:
-        players, storyguides = storyguides, players
-    assert (_words(path, ANA), _words(path, SG)) == (players, storyguides)
+    told = {ANA: player_knew, SG: True, OTHER_SG: False}
+
+    def named() -> dict[Viewer, bool]:
+        return {each: _words(path, each) == ["Read the Lamp."] for each in told}
+
+    assert named() == told
     # Another book with its id isn't the one that was read.
     _put(path, replace(LAMP, title="Other"))
-    assert (_words(path, ANA), _words(path, SG)) == (players, storyguides)
+    assert named() == told
+    # The one that is left still has to be known.
+    _put(path, replace(owls, character_id="ch-unknown"))
+    assert named() == {ANA: False, SG: True, OTHER_SG: False}
 
 
 def test_a_saga_from_before_kinds_keeps_who_read_each_line(path: Path):
@@ -224,7 +237,7 @@ def test_an_activity_this_armarius_doesnt_know_is_damage(path: Path):
 
 def test_a_source_without_its_other_words_is_damage(path: Path):
     """Read as having no source, the line would name it to everyone."""
-    _read_a_book(path, player_knew=False, storyguide_knew=False)
+    _read_a_book(path)
     damage_saga(path, "UPDATE diary SET unnamed_words = NULL")
     with pytest.raises(UnreadableSaga):
         _entries(path, ANA)

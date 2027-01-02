@@ -28,17 +28,21 @@ an entry outlives the records it names.
   from before it was kept) or forgotten (a removed record's id has since been
   reused), and then nobody reads such an entry.
 - `named`: the other records its words name, which a player who reads it must
-  also know of. NULL once one's id is reused, and then no player reads it.
+  also know of. An id that is reused is empty here from then on, which is
+  nobody's, so no player reads it. Once one is gone, `named_known_to` lists the
+  storyguides who knew it as it went, who alone still read the entry; NULL if any
+  storyguide would have.
 - `records`, with `saga_changed`: what Undo Advance would discard. Only what
   the change wrote, never forgotten. An entry kept from an export holds `[]`
   and 0, since the change it describes was made elsewhere.
 
-A season's entry keeps the book or teacher it names as `source_id`, apart from
-`about`, so that it outlives them. `unnamed_words` are its words for somebody who
-doesn't know of them, NULL if it names none, and `player_knew` and
-`storyguide_knew` say who did as it was written. `undone` marks an entry whose
-change Undo Advance took back. `longer_text`, `version`, `edited` and the
-`removed_` columns are for an entry somebody typed.
+An entry of a season, or of a plan for one, keeps the teacher or books it names
+in `source_ids`, apart from `about`, so that it outlives them. `unnamed_words` are
+its words for somebody who doesn't know of them all, NULL if it names none. Once
+one is gone, `player_knew` says whether the character's player knew it as it went,
+and `source_known_to` which storyguides did, as `named_known_to` does. `undone`
+marks an entry whose change Undo Advance took back. `longer_text`, `version`,
+`edited` and the `removed_` columns are for an entry somebody typed.
 
 `diary_about` and `diary_record_id` hold the ids in those lists again, for a
 write to look one up by. Triggers fill them from `diary`, so nothing else
@@ -926,15 +930,19 @@ _V42 = (
     "DROP TRIGGER diary_about_changed",
     "UPDATE diary_about SET reader = NULL WHERE reader LIKE '[%'",
     "ALTER TABLE diary ADD COLUMN kind TEXT CHECK (kind <> '')",
-    "ALTER TABLE diary ADD COLUMN named TEXT DEFAULT '[]' CHECK (json_valid(named))",
+    "ALTER TABLE diary ADD COLUMN named TEXT NOT NULL DEFAULT '[]' "
+    "CHECK (json_valid(named))",
     "ALTER TABLE diary ADD COLUMN for_players INTEGER NOT NULL DEFAULT 0 "
     "CHECK (for_players IN (0, 1))",
-    "ALTER TABLE diary ADD COLUMN source_id TEXT CHECK (source_id <> '')",
+    "ALTER TABLE diary ADD COLUMN named_known_to TEXT "
+    "CHECK (json_valid(named_known_to))",
+    "ALTER TABLE diary ADD COLUMN source_ids TEXT "
+    "CHECK (json_valid(source_ids) AND json_array_length(source_ids) > 0)",
     "ALTER TABLE diary ADD COLUMN unnamed_words TEXT CHECK (trim(unnamed_words) <> '')",
     "ALTER TABLE diary ADD COLUMN player_knew INTEGER NOT NULL DEFAULT 0 "
     "CHECK (player_knew IN (0, 1))",
-    "ALTER TABLE diary ADD COLUMN storyguide_knew INTEGER NOT NULL DEFAULT 0 "
-    "CHECK (storyguide_knew IN (0, 1))",
+    "ALTER TABLE diary ADD COLUMN source_known_to TEXT "
+    "CHECK (json_valid(source_known_to))",
     "ALTER TABLE diary ADD COLUMN activity TEXT",
     "ALTER TABLE diary ADD COLUMN undone INTEGER NOT NULL DEFAULT 0 "
     "CHECK (undone IN (0, 1))",
@@ -952,7 +960,7 @@ _V42 = (
         INSERT OR IGNORE INTO diary_record_id (id)
         SELECT value FROM json_each(NEW.records) WHERE type = 'text'
         UNION SELECT value FROM json_each(NEW.named) WHERE type = 'text'
-        UNION SELECT NEW.source_id WHERE NEW.source_id IS NOT NULL;
+        UNION SELECT value FROM json_each(NEW.source_ids) WHERE type = 'text';
     END
     """,
     f"""

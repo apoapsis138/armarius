@@ -11,7 +11,6 @@ then made whole or not at all (workshop.py).
 from __future__ import annotations
 
 import base64
-from dataclasses import asdict
 from pathlib import Path
 from typing import Annotated, Final, Literal
 
@@ -57,10 +56,10 @@ _Words = Annotated[str, AfterValidator(_worded)]
 
 
 class SeasonSource(Strict):
-    record_id: Annotated[str, Field(min_length=1)] | None
+    record_ids: Annotated[list[str], Field(min_length=1)]
     unnamed: _Words
     player_knew: bool
-    storyguide_knew: bool
+    known_to: list[str] | None
 
 
 class DiaryLine(Strict):
@@ -74,10 +73,19 @@ class DiaryLine(Strict):
     read_by_all: bool = False
     #: Absent from an export made before entries had kinds.
     kind: Annotated[str, Field(min_length=1)] | None = None
-    named: list[str] | None = Field(default_factory=list[str])
+    named: list[str] = Field(default_factory=list[str])
+    named_known_to: list[str] | None = None
     source: SeasonSource | None = None
     activity: Activity | None = None
     undone: bool = False
+
+
+def _listed(ids: frozenset[str] | None) -> list[str] | None:
+    return None if ids is None else sorted(ids)
+
+
+def _ids(listed: list[str] | None) -> frozenset[str] | None:
+    return None if listed is None else frozenset(listed)
 
 
 class PlayerEntry(Strict):
@@ -133,12 +141,19 @@ def _document_of(saga: SagaReads) -> SagaDocument:
                 date=e.date,
                 actor=e.actor,
                 words=e.words,
-                about=None if e.about is None else sorted(e.about),
+                about=_listed(e.about),
                 as_player=e.as_player,
                 read_by_all=e.read_by_all,
                 kind=e.kind,
-                named=None if e.named is None else sorted(e.named),
-                source=e.source and SeasonSource(**asdict(e.source)),
+                named=sorted(e.named),
+                named_known_to=_listed(e.named_known_to),
+                source=e.source
+                and SeasonSource(
+                    record_ids=sorted(e.source.record_ids),
+                    unnamed=e.source.unnamed,
+                    player_knew=e.source.player_knew,
+                    known_to=_listed(e.source.known_to),
+                ),
                 activity=e.activity,
                 undone=e.undone,
             )
@@ -250,7 +265,14 @@ def _build(path: Path, document: SagaDocument) -> None:
                     read_by_all=line.read_by_all,
                     kind=line.kind,
                     named=line.named,
-                    source=line.source and DiarySource(**dict(line.source)),
+                    named_known_to=line.named_known_to,
+                    source=line.source
+                    and DiarySource(
+                        record_ids=frozenset(line.source.record_ids),
+                        unnamed=line.source.unnamed,
+                        player_knew=line.source.player_knew,
+                        known_to=_ids(line.source.known_to),
+                    ),
                     activity=line.activity,
                     undone=line.undone,
                 )

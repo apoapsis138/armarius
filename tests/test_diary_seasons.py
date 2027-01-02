@@ -10,7 +10,7 @@ from pathlib import Path
 from typing import Any
 
 import pytest
-from conftest import new_saga, writer_on
+from conftest import enrol, new_saga, writer_on
 from lesson_kit import (
     HALL,
     HOME,
@@ -23,10 +23,12 @@ from lesson_kit import (
     training,
 )
 from season_kit import advance, planning
+from test_making_books import CROWS, HERMIT, OWLS, SCRIBE
 from test_reading import MARCUS, SUMMA, reads
 
 from armarius.commands import (
     Applied,
+    Delete,
     DeleteBook,
     Desk,
     ForgetName,
@@ -36,7 +38,7 @@ from armarius.commands import (
     UndoAdvance,
 )
 from armarius.port.diary import DiaryAsk, diary_page
-from armarius.records import Activity, Character, PlanSubject, Record
+from armarius.records import Activity, BookWork, Character, PlanSubject, Record
 from armarius.seats import HOST, SeenEntry, Viewer
 from armarius.store import SagaReader, SagaStore
 
@@ -75,6 +77,15 @@ def _read(writer: SingleWriter, path: Path) -> None:
     _plan(writer, path, activity=reads(), book_id="summa")
 
 
+def _copy(writer: SingleWriter, path: Path, *books: str) -> None:
+    work = BookWork(
+        exposure=(PlanSubject(ability_id="ab_dead_language", detail="Latin"),),
+        quickly=True,
+    )
+    copying = Activity(name="copying")
+    _plan(writer, path, who="scribe", activity=copying, work=work, source_ids=books)
+
+
 def _put(path: Path, record: Record) -> None:
     with SagaStore.open(path) as saga, saga.write() as tx:
         tx.put(record)
@@ -109,6 +120,7 @@ def _words(path: Path, viewer: Viewer) -> list[str]:
 
 def test_a_book_read_is_named_to_whoever_knows_it_and_after_it_is_gone(tmp_path: Path):
     path = new_saga(tmp_path, HALL, HOME, MARCUS, SUMMA)
+    enrol(path, sg="storyguide", other="storyguide")
     with _seated(path) as writer:
         _read(writer, path)
         _applied(advance(writer, path))
@@ -121,16 +133,16 @@ def test_a_book_read_is_named_to_whoever_knows_it_and_after_it_is_gone(tmp_path:
     told = {viewer: _words(path, viewer) for viewer in (PLAYER, THEIRS, ANOTHER)}
     assert told == {PLAYER: [UNNAMED_BOOK], THEIRS: [NAMED], ANOTHER: [UNNAMED_BOOK]}
 
+    # Whoever it was hidden from as it went stays untold, and so does whoever
+    # becomes a storyguide or the character's player later.
     _delete_the_book(path)
-    assert _words(path, PLAYER) == [NAMED]
+    assert {viewer: _words(path, viewer) for viewer in told} == told
     _change(path, "marcus", owner="ben")
-    assert (_words(path, BEN), _words(path, PLAYER)) == ([NAMED], [])
-    assert _words(path, Viewer("ana", "storyguide")) == [NAMED]
+    assert (_words(path, BEN), _words(path, PLAYER)) == ([UNNAMED_BOOK], [])
+    assert _words(path, Viewer("ana", "storyguide")) == [UNNAMED_BOOK]
 
 
-def test_a_book_hidden_as_it_was_read_is_named_once_revealed_and_not_once_gone(
-    tmp_path: Path,
-):
+def test_a_book_hidden_as_it_was_read_and_known_as_it_went_is_named(tmp_path: Path):
     who = replace(MARCUS, storyguide_id="sg")
     path = new_saga(tmp_path, HALL, HIDDEN_HOME, who, SUMMA)
     with _seated(path) as writer:
@@ -140,8 +152,11 @@ def test_a_book_hidden_as_it_was_read_is_named_once_revealed_and_not_once_gone(
     _put(path, HOME)
     assert _words(path, PLAYER) == [NAMED]
     _delete_the_book(path)
-    assert (_words(path, PLAYER), _words(path, THEIRS)) == ([UNNAMED_BOOK], [NAMED])
+    assert (_words(path, PLAYER), _words(path, THEIRS)) == ([NAMED], [NAMED])
     assert _words(path, ANOTHER) == []
+    # Every storyguide would have known it, so one who comes later does too.
+    _change(path, "marcus", owner="ben", storyguide_id="")
+    assert (_words(path, BEN), _words(path, ANOTHER)) == ([NAMED], [NAMED])
 
 
 @pytest.mark.parametrize(
@@ -159,6 +174,7 @@ def test_a_hidden_teacher_is_named_to_who_knows_them_by_name(
     student_did: str,
 ):
     path = new_saga(tmp_path, HALL, HOME, MARCUS, ISOLDE)
+    enrol(path, sg="storyguide", other="storyguide")
     with _seated(path) as writer:
         _plan(writer, path, who="isolde", activity=gives)
         _plan(writer, path, activity=takes, teacher_id="isolde")
@@ -188,6 +204,80 @@ def test_a_hidden_teacher_is_named_to_who_knows_them_by_name(
     assert " from a teacher. " in _words(path, PLAYER)[0]
     _change(path, "isolde", owner="ana")
     assert " from Isolde. " in _words(path, PLAYER)[0]
+
+    # A name forgotten isn't told again by the teacher's being deleted.
+    _change(path, "isolde", owner="")
+    gone = Delete(actor=SG, read=_versions(path, "isolde"), character_id="isolde")
+    with _seated(path) as writer:
+        _applied(writer.submit(gone).result(10))
+    for viewer, source in (
+        (PLAYER, "a teacher"),
+        (THEIRS, "Isolde"),
+        (ANOTHER, "a teacher"),
+    ):
+        assert f" from {source}. " in _words(path, viewer)[0]
+
+
+def test_a_book_copied_is_named_only_to_who_knows_every_one_even_once_gone(
+    tmp_path: Path,
+):
+    path = new_saga(tmp_path, HALL, HOME, SCRIBE, OWLS, CROWS, HERMIT)
+    enrol(path, sg="storyguide", other="storyguide")
+
+    def told(*viewers: Viewer) -> list[str]:
+        with SagaReader.open(path) as saga:
+            pages = [
+                diary_page(saga, each, DiaryAsk(character_id="scribe", show_all=True))
+                for each in viewers
+            ]
+        return [page.entries[0].words for page in pages]
+
+    def delete(book_id: str) -> None:
+        gone = DeleteBook(actor=SG, read=_versions(path, book_id), book_id=book_id)
+        with _seated(path) as writer:
+            _applied(writer.submit(gone).result(10))
+
+    with _seated(path) as writer:
+        _copy(writer, path, "owls", "crows")
+    named = "Hugo is to spend Spring 1220 in Copying On Owls and On Crows."
+    unnamed = "Hugo is to spend Spring 1220 in Copying a book."
+    assert told(PLAYER, THEIRS, ANOTHER) == [named] * 3
+    _put(path, replace(OWLS, covenant_id=None, character_id="hermit"))
+    assert told(PLAYER, THEIRS, ANOTHER) == [unnamed, named, unnamed]
+    delete("owls")
+    assert told(PLAYER, THEIRS, ANOTHER) == [unnamed, named, unnamed]
+    # Everyone knows the other as it goes, which tells nobody of the first.
+    delete("crows")
+    assert told(PLAYER, THEIRS, ANOTHER) == [unnamed, named, unnamed]
+
+
+def test_a_book_made_is_named_to_whoever_knows_it_and_once_undone(tmp_path: Path):
+    path = new_saga(tmp_path, HALL, HOME, SCRIBE, OWLS, HERMIT)
+    enrol(path, sg="storyguide", other="storyguide")
+    with _seated(path) as writer:
+        _copy(writer, path, "owls")
+        _applied(advance(writer, path))
+    readers = (PLAYER, THEIRS, ANOTHER)
+
+    def named() -> list[bool]:
+        told = [_seasons(path, each, "scribe")[0].words for each in readers]
+        assert all(" They finished " in words for words in told)
+        knows = ["On Owls" in words for words in told]
+        assert knows == [" They finished a book." not in words for words in told]
+        return knows
+
+    assert named() == [True, True, True]
+    with SagaReader.open(path) as saga:
+        (copy,) = [each.record for each in saga.books(character_id="scribe")]
+    _put(path, replace(copy, character_id="hermit"))
+    assert named() == [False, True, False]
+    with SagaReader.open(path) as saga:
+        undo = UndoAdvance(actor=Desk(), confirm_at=saga.change_counter)
+    with _seated(path) as writer:
+        _applied(writer.submit(undo).result(10))
+    with SagaReader.open(path) as saga:
+        assert not saga.versions([copy.id])
+    assert named() == [False, True, False]
 
 
 def test_a_season_not_spent_as_planned_names_no_book(tmp_path: Path):
