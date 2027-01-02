@@ -96,6 +96,7 @@ from .questions import BotchDice, ask, botch_dice_for
 from .rolling import RollCommand
 from .season_plans import PlanSeason
 from .seats import Admission, SeatWriter
+from .study_path import PlanPath
 from .teaching_requests import AskForLesson, RequestCommand
 from .who_knew import keep_who_knew
 
@@ -884,7 +885,7 @@ def _found(command: Command) -> set[str]:
         return set()
     if isinstance(command, AskForLesson):
         return {command.character_id}
-    if isinstance(command, PlanSeason):
+    if isinstance(command, PlanSeason | PlanPath):
         # Each line is about whose plans it tells of (`_told_of`), and the one for
         # their teacher's half isn't about the student too.
         return set()

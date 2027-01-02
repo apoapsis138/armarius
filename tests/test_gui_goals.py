@@ -137,6 +137,7 @@ def test_goals_are_added_edited_and_removed_from_the_description_chapter(
     assert menu_of(_shown(window), "Find my sister") == [
         "Edit",
         "Remove",
+        "Plan",
         "---",
         "Add Goal",
     ]
@@ -204,7 +205,7 @@ def test_another_player_sees_the_goals_shared_and_nothing_to_change_them_with(
         assert _listed(window) == listed
         assert f"Goals ({len(listed)})" in words(_shown(window))
         assert set(buttons_of(_shown(window), GOALS)) == (
-            {"Add Goal", "Edit", "Remove"} if seat == "ana" else set()
+            {"Add Goal", "Edit", "Remove", "Plan"} if seat == "ana" else set()
         )
         window.open_character(alone.id)
         open_chapter(window, "Description")

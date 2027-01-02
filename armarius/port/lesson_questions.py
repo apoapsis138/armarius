@@ -24,7 +24,7 @@ from ..records import (
     is_same_activity,
 )
 from ..rules import Lesson, as_taken, asks_whose_subject, subject_label
-from ..seats import known_by_name, seen
+from ..seats import Viewer, known_by_name, seen
 from ..store import SagaReads
 from .entry_choices import Asking
 from .forms import Act
@@ -269,29 +269,40 @@ class _Rows:
 
     def _planned(self, asking: Asking, teacher_id: str, gives: Activity) -> Doing:
         """They and the teacher planned at once."""
-        who, plans = self.lessons.other_to_plan(teacher_id, self.planner.viewer)
-        if gives.name == "training":
-            theirs = None
-            if asks_whose_subject(who.context, gives.subjects[0]):
-                theirs = asked_whose_subject(
-                    asking, who.context, gives.subjects[0], now=False
-                )
+        teacher, about = self.lessons.others[teacher_id].context, gives.subjects[0]
+        if gives.name == "training" and asks_whose_subject(teacher, about):
+            theirs = asked_whose_subject(asking, teacher, about, now=False)
             gives = replace(gives, in_their_subject=theirs)
+        return planned_for_both(self.lessons, self.planner.viewer, teacher_id, gives)
 
-        def lesson(season: SeasonYear, place_id: str | None) -> Lesson:
-            return self.lessons.to_plan(teacher_id, gives, season, place_id)
 
-        def exposes(season: SeasonYear, place_id: str | None) -> Exposed:
-            return self.lessons.exposes(lesson(season, place_id), anew=True)
+def planned_for_both(
+    lessons: Lessons,
+    viewer: Viewer,
+    teacher_id: str,
+    gives: Activity,
+    first: tuple[SeasonPlan, ...] = (),
+) -> Doing:
+    """What they and a teacher `viewer` plans for too would do, were the teacher
+    planned to give it, and to do `first` what comes before."""
+    who, plans = lessons.other_to_plan(teacher_id, viewer)
+    if not asks_whose_subject(who.context, gives.subjects[0]):
+        gives = replace(gives, in_their_subject=None)
 
-        return Doing(
-            activity=as_taken(gives),
-            teacher_id=teacher_id,
-            teaches=gives,
-            lesson=lesson,
-            partner=Partner(who=who, plans=plans, lesson=lesson),
-            exposes=exposes,
-        )
+    def lesson(season: SeasonYear, place_id: str | None) -> Lesson:
+        return lessons.to_plan(teacher_id, gives, season, place_id)
+
+    def exposes(season: SeasonYear, place_id: str | None) -> Exposed:
+        return lessons.exposes(lesson(season, place_id), anew=True)
+
+    return Doing(
+        activity=as_taken(gives),
+        teacher_id=teacher_id,
+        teaches=gives,
+        lesson=lesson,
+        partner=Partner(who=who, plans=(*plans, *first), lesson=lesson),
+        exposes=exposes,
+    )
 
 
 def _learning(name: ActivityName) -> Reads:

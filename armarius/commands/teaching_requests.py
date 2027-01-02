@@ -12,15 +12,14 @@ from __future__ import annotations
 from abc import abstractmethod
 from collections.abc import Mapping
 from dataclasses import dataclass, field, replace
-from typing import ClassVar, Final, Literal, final
+from typing import ClassVar, Final, final
 
-from ..calendarium import SeasonYear, season_of
+from ..calendarium import SeasonYear
 from ..catalog import Catalog
 from ..diary_lines import DiaryLine
 from ..records import (
     MOST_REQUESTS,
     UNNAMED,
-    AbilityKey,
     Activity,
     Character,
     RequestStatus,
@@ -33,7 +32,6 @@ from ..rules import (
     InLesson,
     Lesson,
     RuleContext,
-    is_dead,
     season_label,
     within_year,
 )
@@ -47,13 +45,15 @@ from .lessons import (
     lesson_of,
     lessons_giving,
 )
+from .request_status import (
+    ShownStatus,
+    asked_for,
+    lesson_asked_for,
+    may_know_of,
+    status_now,
+)
 from .season_plans import PlanSeason, home_place, plans_of, plans_read
-from .season_work import order_of, when
-
-#: How a request stands as anyone is shown it: as it is saved, `lapsed` once its
-#: season is over and nobody answered, or `closed` while one of the two is dead,
-#: deleted or no longer known to the other.
-ShownStatus = RequestStatus | Literal["lapsed", "closed"]
+from .season_work import when
 
 #: What is let go first of the requests a character has too many of: what nobody is
 #: shown, and last what may yet wait again.
@@ -64,61 +64,6 @@ _LET_GO: Final = ordered(
 
 #: What is said of a teacher who isn't there, or whom those who ask may not know of.
 _NO_SUCH_TEACHER: Final = "There is no such teacher for them to ask."
-
-
-def asked_for(request: TeachingRequest) -> SeasonYear:
-    return SeasonYear(request.season, request.year)
-
-
-def lesson_asked_for(
-    request: TeachingRequest,
-) -> tuple[str | None, SeasonYear, AbilityKey | str]:
-    """Of whom, when and in what: one student's requests are the same if these are,
-    whether they are to be taught or trained."""
-    subject = request.activity.subjects[0]
-    return request.teacher_id, asked_for(request), subject.key
-
-
-def status_now(saga: SagaReads, request: TeachingRequest) -> ShownStatus:
-    """How it stands. Nothing is saved when it lapses or closes, so it waits again
-    once what ended it is undone, and a teacher's death looks the same as their
-    being hidden."""
-    if request.status != "waiting":
-        return request.status
-    asks, asked = (
-        saga.get(Character, each).record if each else None
-        for each in (request.student_id, request.teacher_id)
-    )
-    return status_between(request, season_of(saga.info().date), asks, asked)
-
-
-def status_between(
-    request: TeachingRequest,
-    now: SeasonYear,
-    student: Character | None,
-    teacher: Character | None,
-) -> ShownStatus:
-    """As `status_now`, where the two characters have been read already, whole: a
-    viewer's copy may leave out whether the players know of one."""
-    if request.status != "waiting":
-        return request.status
-    if student is None or teacher is None or is_dead(student) or is_dead(teacher):
-        return "closed"
-    if not may_ask(student, teacher):
-        return "closed"
-    return "lapsed" if order_of(asked_for(request)) < order_of(now) else "waiting"
-
-
-def may_ask(student: Character, teacher: Character) -> bool:
-    """Whether each may know of the other, as one who asks and one who is asked
-    have to. Both are whole, as `status_between` has them."""
-    return can_read(TABLE, student) and _may_know_of(student, teacher)
-
-
-def _may_know_of(student: Character, teacher: Character) -> bool:
-    """Whether those who ask for `student` can read `teacher`."""
-    asks = TABLE if student.owner else Viewer(student.storyguide_id, "storyguide")
-    return can_read(asks, teacher)
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -166,7 +111,7 @@ class AskForLesson(Command):
             found is None
             or not isinstance(found.record, Character)
             or found.record.id == student.id
-            or not _may_know_of(student, found.record)
+            or not may_know_of(student, found.record)
         ):
             raise Refusal(_NO_SUCH_TEACHER)
         return _context(

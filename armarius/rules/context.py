@@ -259,6 +259,9 @@ class RuleContext:
     making: Making | None = None
     #: The die thrown for the raw vis they study; None until it is.
     vis_die: ThrownForVis | None = None
+    #: The most pawns a study of raw vis may be planned with, for a season by which
+    #: they are to have learned more. None for as many as it takes them now.
+    most_pawns: int | None = None
     #: The Source Quality their season has from outside of them: what their
     #: storyguide gave an Adventure or Practice, or the Divine aura where they
     #: worship. None if there is none.

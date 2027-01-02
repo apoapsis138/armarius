@@ -11,6 +11,7 @@ from typing import Final
 from ..catalog import Catalog
 from ..commands import AddGoal, EditGoal, RemoveGoal
 from ..records import Goal, PlanSubject
+from ..rules import has_days
 from ..seats import Viewer
 from ..store import SagaReads
 from .biography import whole_number
@@ -18,6 +19,7 @@ from .entry_choices import Asking, asks_through
 from .forms import Act, Answer, Asked, FormRequest, Question
 from .season_questions import learnable, subject_key, subjects_listed, which_subject
 from .sheet import Entry, SectionView
+from .study_path import StudyPathForm, why_no_path
 from .subject import Subject, subject
 
 _NO_SUBJECT: Final = Entry(key="none", cells=("(none)",))
@@ -167,19 +169,25 @@ def with_goal_acts(found: Subject, listed: SectionView) -> SectionView:
     them."""
     if found.standing == "anyone":
         return listed
-    id = found.character.id
+    id, plans = found.character.id, has_days(found.character)
 
     def acts(goal_id: str) -> tuple[Act, ...]:
         edit = GoalForm(character_id=id, goal_id=goal_id)
         remove = RemoveGoalForm(character_id=id, goal_id=goal_id)
-        return (
+        does = (
             Act(label="Edit", form=edit),
             Act(label="Remove", form=remove, intent="take_off"),
         )
+        goal = _held(found, goal_id)
+        if goal is None or not plans:
+            return does
+        path = StudyPathForm(character_id=id, goal_id=goal_id)
+        why_not = why_no_path(found.context, goal)
+        return (*does, Act(label="Plan", form=path, why_not=why_not))
 
     return replace(
         listed,
         entries=tuple(replace(e, acts=acts(e.key)) for e in listed.entries),
         acts=(Act(label="Add Goal", form=GoalForm(character_id=id)),),
-        entry_acts=("Edit", "Remove"),
+        entry_acts=("Edit", "Remove", *(["Plan"] if plans else [])),
     )
