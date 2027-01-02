@@ -113,10 +113,7 @@ class UntilList(GiltPanel):
             self.close()
             # The field or the list is still handling the key or click, and
             # asking may delete it.
-            later(self.page.window(), partial(self._ask_for, chosen.act))
-
-    def _ask_for(self, act: Act) -> None:
-        self.ask(act)
+            later(self.page.window(), partial(self.ask, chosen.act))
 
     def keyPressEvent(self, event: QKeyEvent) -> None:
         """The keys that go up and down the list do so from its field."""

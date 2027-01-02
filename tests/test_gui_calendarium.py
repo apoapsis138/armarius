@@ -10,6 +10,7 @@ from pathlib import Path
 from typing import cast
 
 import pytest
+import shiboken6
 from conftest import new_saga, saga_snapshot
 from gui_kit import (
     WAIT,
@@ -52,7 +53,7 @@ from seat_kit import (
 from test_port_calendarium import BELL, COUNCIL, GUNNAR, INFO, MARKET
 
 from armarius.commands import Applied, Create, Desk
-from armarius.gui import source
+from armarius.gui import changes, source
 from armarius.gui.cautions import ASK_NO_MORE, CautionsPart
 from armarius.gui.date_field import SmallMonthPanel
 from armarius.gui.form_window import FormWindow
@@ -325,6 +326,40 @@ def test_the_page_is_not_drawn_again_while_a_change_is_waited_for(
     assert still == [True]
     assert wait_until(lambda: window.page() is not page)
     assert date(path) == june(18)
+
+
+@pytest.mark.parametrize("on_page", [True, False])
+def test_the_keyboard_keeps_its_place_when_the_page_is_drawn_under_a_box(
+    window: MainWindow, path: Path, on_page: bool
+) -> None:
+    def held() -> QWidget:
+        return shown(window, MonthPage).until if on_page else window.settings
+
+    held().setFocus()
+    box = QDialog(window)
+    field = QLineEdit(box)
+    box.show()
+    box.activateWindow()
+    assert wait_until(lambda: QApplication.focusWidget() is field)
+    window.redraw_in_place()
+    QApplication.processEvents()
+    assert QApplication.focusWidget() is field
+    assert window.focusWidget() is held()
+    box.close()
+
+
+def test_a_window_gone_before_its_page_is_drawn_again_is_left_alone(
+    app: QApplication, sagas: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    kept: list[Callable[[], object]] = []
+    monkeypatch.setattr(changes, "when_free", kept.append)
+    window = MainWindow()
+    window.open_saga(new_saga(sagas, *KEPT, info=INFO))
+    window.changes.on_saga_changed()
+    window.close()
+    shiboken6.delete(window)
+    (draw,) = kept
+    draw()
 
 
 def test_advance_until_finds_a_day_by_typing(window: MainWindow, path: Path) -> None:

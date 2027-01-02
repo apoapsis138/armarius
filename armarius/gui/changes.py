@@ -12,6 +12,7 @@ from functools import partial
 from typing import TYPE_CHECKING
 
 from PySide6.QtWidgets import QApplication, QMenu, QWidget
+from shiboken6 import isValid
 
 from .. import port
 from ..commands import Applied, NeedsConfirmation, Refused
@@ -115,7 +116,11 @@ class Changes:
                 popup.aboutToHide.connect(self._after_menu_hide)
             return
         # What was clicked on the page may be what waits.
-        when_free(self.window.redraw_in_place)
+        when_free(self._draw_again)
+
+    def _draw_again(self) -> None:
+        if isValid(self.window):  # it may close while this is kept
+            self.window.redraw_in_place()
 
     def _look_again(self, box: FormWindow) -> None:
         # One with a box over it looks again once that closes.
