@@ -278,6 +278,13 @@ def _exposure_to(
     return asks
 
 
+def days_said(asking: Asking) -> int | None:
+    """The days away ruled on the form, which it asks last; None while that is no
+    number of them."""
+    days = asking.given.get("days_away")
+    return days if type(days) is int and days >= 0 else None
+
+
 def asked_exposure(
     asking: Asking,
     had: tuple[PlanSubject, ...],

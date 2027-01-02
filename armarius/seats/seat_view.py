@@ -325,8 +325,9 @@ def known_by_name(viewer: Viewer, saga: SagaReads, character_id: str | None) -> 
 def names_told(viewer: Viewer, saga: SagaReads) -> frozenset[tuple[str, str]]:
     """What pages show `viewer` of who knows whom by name, which their seat view
     says nothing of: for a player, the names of those who teach or tend somebody
-    they read or are students of somebody they play, and for a storyguide, each Player told of a hidden character they
-    run. For telling when it changes, never to send: it holds ids."""
+    they read or are students of somebody they play, and for a storyguide, each
+    Player told of a hidden character they run. For telling when it changes, never
+    to send: it holds ids."""
     with saga.snapshot():
         told = saga.disclosures()
         if viewer.role == "storyguide":

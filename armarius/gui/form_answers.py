@@ -155,16 +155,17 @@ class Outcome(QWidget):
         """Its rows to choose from: those on show already, if only the one chosen
         is another, which keeps the keyboard where it is."""
         (question,) = [x for x in asked.questions if x.key == listed.answers]
+        open_to = frozenset(x.key for x in listed.entries if x.key in question.values)
         for each in self._parts:
             if (
                 isinstance(each, PickRows)
-                and each.open_to == question.values
+                and each.open_to == open_to
                 and replace(each.listed, chosen="") == replace(listed, chosen="")
             ):
                 each.show_chosen(listed.chosen)
                 return each
         pick = partial(self._answer, question.key)
-        return PickRows(listed, question.values, self.p, pick)
+        return PickRows(listed, open_to, self.p, pick)
 
     def _table(self, listed: SectionView, asked: Asked) -> list[QWidget]:
         columns = listed.columns
@@ -192,13 +193,16 @@ def make_words(
     confirming: bool,
     settle: Callable[[Act], object],
     answer: Callable[[str, str], object],
-) -> tuple[QLabel, QLabel, Foot | Outcome, Rows | None]:
-    """Build and attach the form's rows container, summary label, and error
-    label to `column`."""
+) -> tuple[QLabel, QLabel, QLabel, Foot | Outcome, Rows | None]:
+    """Build and attach the form's rows container, summary label, warnings and
+    error label to `column`. Only the last two never scroll out of view."""
     if listing:
         face = serif(VALUE, symbols=True)
     says = text("", p["foreground"], face, wrap=True)
     says.setTextFormat(Qt.TextFormat.RichText)
+    warns = text("", p["text-warning"], face, wrap=True)
+    warns.setTextFormat(Qt.TextFormat.PlainText)
+    warns.hide()
     error = text("", p["text-error"], serif(VALUE, italic=True), wrap=True)
     error.setTextFormat(Qt.TextFormat.PlainText)
     outcome = Outcome(says, p, settle, answer)
@@ -213,6 +217,7 @@ def make_words(
     else:
         scrolls = Rows(grid, foot, gap=0 if confirming else M)
         column.addWidget(scrolls, 1)
+    column.addWidget(warns)
     column.addWidget(error)
     error.hide()
-    return says, error, foot, scrolls
+    return says, warns, error, foot, scrolls

@@ -31,14 +31,21 @@ class Exposed:
     now: tuple[Reveal, ...] = ()
     #: To nobody who is in it, but to whoever joins it.
     later: tuple[Character, ...] = ()
+    #: Whether anyone else may join it.
+    is_open: bool = False
 
 
 def told_by_lessons(lessons: Iterable[Exposed]) -> tuple[str, ...]:
     """The warnings of all those lessons, each once. One of somebody told of now
-    speaks of whoever joins too."""
+    speaks of whoever may join too."""
     every = tuple(lessons)
     now = {each.hidden.id for one in every for each in one.now}
-    said = [reveal_told(each, joining=True) for one in every for each in one.now]
+    more = {each.hidden.id for one in every if one.is_open for each in one.now}
+    said = [
+        reveal_told(each, joining=each.hidden.id in more)
+        for one in every
+        for each in one.now
+    ]
     said += [
         f"☞ The player of anyone who joins this lesson will know "
         f"{who.name or UNNAMED} by name. Nothing else of theirs is shown."

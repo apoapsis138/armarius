@@ -21,6 +21,15 @@ HIGH, _BUTTON = 40, 150
 _LEAST = 120
 
 
+def in_cell(button: QWidget) -> QWidget:
+    """That button in the middle of its row's height."""
+    cell = QWidget()
+    inside = QVBoxLayout(cell)
+    inside.setContentsMargins(0, 0, 0, 0)
+    inside.addWidget(button, 0, Qt.AlignmentFlag.AlignVCenter)
+    return cell
+
+
 def act_rows(
     listed: SectionView,
     p: Palette,
@@ -47,11 +56,7 @@ def act_rows(
         for act in entry.acts[:1]:
             does = partial(ask, act)
             button = act_button(act.label, p, does, listed.key, act.in_full)
-            cell = QWidget()
-            inside = QVBoxLayout(cell)
-            inside.setContentsMargins(0, 0, 0, 0)
-            inside.addWidget(button, 0, Qt.AlignmentFlag.AlignVCenter)
-            view.setIndexWidget(model.index(place, last), cell)
+            view.setIndexWidget(model.index(place, last), in_cell(button))
             wide = max(wide, button.sizeHint().width())
     view.setColumnWidth(last, wide)
     view.verticalHeader().setMinimumSectionSize(HIGH)

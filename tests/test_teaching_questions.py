@@ -15,6 +15,7 @@ from lesson_kit import (
     BEN,
     JULIA,
     MARCUS,
+    OCCITAN,
     OTTO,
     SG,
     STORYGUIDE,
@@ -41,6 +42,7 @@ from season_kit import SPRING, plans
 from armarius.commands import SingleWriter
 from armarius.port import Asked
 from armarius.port.plan_season import EditSeasonForm
+from armarius.records import Chosen, TakenEntry
 from armarius.store import SagaReader
 
 #: Whom Ana plays too, and who can teach.
@@ -132,7 +134,7 @@ def test_a_student_the_teacher_cant_read_is_a_name_and_no_more(
     asked = form.asked({})
     assert rows(asked, "students") == [
         ("Julia", "", "", "1 of 5"),
-        ("Tytalus", "", "", "2 of 5"),
+        ("Tytalus", "", "", ""),
     ]
     assert "veiled" not in repr(asked)
 
@@ -158,3 +160,28 @@ def test_giving_a_lesson_anew_warns_of_the_names_it_tells(
         path, EditSeasonForm(character_id="veiled", season=SPRING), STORYGUIDE
     )
     assert edited.asked({}).confirm == ""
+
+
+def test_one_kept_from_teaching_is_exposed_to_a_language_instead(
+    path: Path, writer: SingleWriter
+):
+    """As could teach you has it, and whoever they also run may come."""
+    barred = (
+        Chosen(blank="abilities", value="named"),
+        Chosen(blank="name of the group", value="Letters"),
+        Chosen(blank="abilities in it", value="ab_teaching"),
+    )
+    block = TakenEntry(id="vf_ability_block", choices=barred)
+    change(
+        writer,
+        path,
+        "ida",
+        abilities=scores(awareness=5),
+        virtues_and_flaws=(block,),
+    )
+    form = request(path, planning_for("ida"))
+    said = {"activity": "teaching", "subject": "ab_awareness", "student": "marcus"}
+    done(writer, agreed(form, **said))
+    (hers,) = plans(path, "ida")
+    assert hers.activity and hers.activity.exposure == (OCCITAN,)
+    assert [each.teacher_id for each in plans(path)] == ["ida"]

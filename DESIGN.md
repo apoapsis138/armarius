@@ -416,6 +416,8 @@ checked by screenshots until their checks are ported with the pages.
   core's fields drawn by one dialog, and Delete always confirms, except in a
   form not yet saved, where it only takes out a line and Cancel brings it
   back.
+- **A form's warnings stay in view.** What the core advises before saving is
+  drawn just above the form's buttons, outside the part that scrolls.
 - **Colour comes only from the theme's named roles** (problem, success,
   warning, muted), from `style/palettes.py`.
 - **Name it, don't place it.** Text the app shows names a control or a

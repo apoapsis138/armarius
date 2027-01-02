@@ -38,6 +38,7 @@ from .season_questions import (
     Partner,
     Planner,
     Reads,
+    days_said,
     subject_key,
 )
 from .sheet import Entry, SectionView
@@ -259,12 +260,11 @@ class _Rows:
                 )
             gives = replace(gives, in_their_subject=theirs)
 
-        def lesson(season: SeasonYear, place_id: str | None) -> Lesson | None:
+        def lesson(season: SeasonYear, place_id: str | None) -> Lesson:
             return self.lessons.to_plan(teacher_id, gives, season, place_id)
 
         def exposes(season: SeasonYear, place_id: str | None) -> Exposed:
-            there = lesson(season, place_id)
-            return self.lessons.exposes(there, anew=True) if there else Exposed()
+            return self.lessons.exposes(lesson(season, place_id), anew=True)
 
         return Doing(
             activity=as_taken(gives),
@@ -286,10 +286,15 @@ def _learning(name: ActivityName) -> Reads:
         me = planner.found.character
         lasting = frozenset(t for t in teachers if may_go_on_with(saga, me, t))
         rows = _Rows(planner, lessons, began, kept, name, lasting)
-        listed = cache(rows.listed)
+
+        @cache
+        def listed(
+            season: SeasonYear, days: int | None
+        ) -> tuple[tuple[_Row, ...], tuple[_Row, ...]]:
+            return replace(rows, lessons=lessons.if_away(season, days)).listed(season)
 
         def asks(asking: Asking, season: SeasonYear) -> Doing:
-            joins, could = listed(season)
+            joins, could = listed(season, days_said(asking))
             return _learnt(asking, joins, could, rows.starts(joins, could))
 
         return asks

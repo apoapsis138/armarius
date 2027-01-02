@@ -200,8 +200,10 @@ class PlanSeasonForm:
                 changes=changing if held and held.activity else (),
             )
             # A lesson was where its teacher was, which anything else isn't.
-            stays = None if held and _has_no_place(held) else held
-            starts = stays if starts is held else starts
+            stays, starts = (
+                None if each and _has_no_place(each) else each
+                for each in (held, starts)
+            )
             places, place = _places(saga, viewer, catalog, found, starts, stays)
             lessons = read_lessons(saga, viewer, self.character_id, catalog)
             plans_it = Planner(viewer=viewer, found=found, lessons=lessons)

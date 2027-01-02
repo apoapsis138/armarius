@@ -30,6 +30,7 @@ from lesson_kit import (
     rows,
     scores,
     table,
+    teaching,
     trained,
     training,
 )
@@ -39,12 +40,14 @@ from armarius.calendarium import SeasonYear
 from armarius.commands import SingleWriter
 from armarius.port import Asked
 from armarius.port.plan_season import EditSeasonForm
+from armarius.records import PlanSubject
 from armarius.store import SagaReader
 
 SUMMER = SeasonYear("Summer", 1220)
 #: Whom Ana plays too.
 IDA = person("ida", "Ida", owner="ana")
 JOIN_OTTO = "join taught otto ab_awareness"
+BRAWL = PlanSubject(ability_id="ab_brawl")
 PLAN_IDA = "plan taught ida ab_awareness"
 
 
@@ -162,8 +165,48 @@ def test_a_student_joins_a_lesson_from_the_table(path: Path, writer: SingleWrite
     assert plans(path) == [plan]
     give(writer, path, season=SUMMER, place_id="library")
     again = request(path, planning_for(season=SUMMER, repeats=True))
+    # Anything else in its place isn't where that teacher was.
+    instead = again.asked({"activity": "exposure"})
+    assert [e.now for e in instead.questions if e.key == "place"] == ["hall"]
     done(writer, agreed(again))
     assert plans(path)[1].teacher_id == "otto"
+
+
+def test_a_subject_narrows_both_tables(path: Path, writer: SingleWriter):
+    change(writer, path, "ida", abilities=scores(awareness=4, brawl=4))
+    change(writer, path, "julia", abilities=scores(brawl=5, teaching=1))
+    give(writer, path)
+    give(writer, path, "julia", activity=teaching(BRAWL))
+    form = request(path, planning_for())
+    everything = form.asked({"activity": "taught"})
+    narrowed = form.asked({"activity": "taught", "about": "ab_brawl"})
+    for key in ("lessons", "could_teach"):
+        listed = rows(everything, key)
+        assert {each[1] for each in listed} == {"Awareness", "Brawl"}
+        assert rows(narrowed, key) == [each for each in listed if each[1] == "Brawl"]
+
+
+def test_the_tables_go_by_the_days_away_ruled_on_the_form(
+    path: Path, writer: SingleWriter
+):
+    give(writer, path)
+    form = request(path, planning_for(), STORYGUIDE)
+    said = {"activity": "taught", "lesson": JOIN_OTTO, "days_away": 60}
+    (row,) = rows(form.asked(said), "lessons")
+    (gains,) = rows(form.asked(said), "would_give")
+    assert row[2] == gains[1] != "+10 xp"
+
+
+def test_a_teacher_isnt_offered_for_a_lesson_that_is_full_already(
+    path: Path, writer: SingleWriter
+):
+    """One whose teacher gave it up keeps its student, who takes the place."""
+    change(writer, path, "ida", abilities=scores(awareness=5))
+    give(writer, path, "ida", activity=training(AWARENESS))
+    join(writer, path, "julia", SG, activity=trained(AWARENESS), teacher_id="ida")
+    give(writer, path, "ida", activity=None)
+    asked = request(path, planning_for()).asked({"activity": "trained"})
+    assert "Ida" not in [each[0] for each in rows(asked, "could_teach")]
 
 
 def test_a_full_lesson_is_listed_and_cant_be_joined(path: Path, writer: SingleWriter):
@@ -231,7 +274,9 @@ def test_a_hidden_student_is_warned_of_though_nobody_learns_their_name_yet(
     give(writer, path, "ida", season=SUMMER, activity=training(AWARENESS))
     alone = request(path, planning_for("veiled", season=SUMMER), STORYGUIDE)
     picked = {"activity": "trained", "lesson": "join trained ida ab_awareness"}
-    assert "☞ Ida's player will know" in alone.asked(picked).advice
+    assert alone.asked(picked).advice == (
+        "☞ Ida's player will know Tytalus by name. Nothing else of theirs is shown."
+    )
     change(writer, path, "ida", owner="", known=True)
     alone = request(path, planning_for("veiled", season=SUMMER), STORYGUIDE)
     assert alone.asked(picked).advice == ""

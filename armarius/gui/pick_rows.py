@@ -1,9 +1,9 @@
-"""A table of a form's whose rows answer one of its questions: one is chosen by
-its row, its menu or the keyboard, and where the port names one, by a button."""
+"""A form's table whose rows answer one of its questions: one is chosen by its row,
+its menu or the keyboard, and where the port names one, by a button."""
 
 from __future__ import annotations
 
-from collections.abc import Callable, Collection
+from collections.abc import Callable
 from functools import partial
 
 from PySide6.QtCore import QEvent, QModelIndex, QObject, QPoint, Qt
@@ -11,7 +11,7 @@ from PySide6.QtGui import QColor, QKeyEvent
 from PySide6.QtWidgets import QVBoxLayout, QWidget
 
 from ..port import SectionView
-from .act_rows import HIGH
+from .act_rows import HIGH, in_cell
 from .acts import act_button, asks_for_menu, build_row_menu
 from .places import at
 from .sections import hint_line
@@ -34,12 +34,12 @@ class PickRows(QWidget):
     def __init__(
         self,
         listed: SectionView,
-        open_to: Collection[str],
+        open_to: frozenset[str],
         p: Palette,
         pick: Callable[[str], object],
     ) -> None:
         super().__init__()
-        self.listed, self.open_to = listed, frozenset(open_to)
+        self.listed, self.open_to = listed, open_to
         self._pick, self._chosen = pick, ""
         self._label = listed.chosen_by or _JOIN
         named = listed.chosen_by
@@ -64,6 +64,8 @@ class PickRows(QWidget):
             listed.key,
         )
         self.view.setAccessibleName(listed.title)
+        if not self.open_to:
+            self.view.setFocusPolicy(Qt.FocusPolicy.NoFocus)
         for column in range(1, last + 1):
             self.view.setColumnWidth(column, self.view.columnWidth(column) + M)
         if named:
@@ -98,11 +100,7 @@ class PickRows(QWidget):
             button = act_button(self._label, p, does, self.listed.key, full)
             # The row itself is chosen by the keyboard.
             button.setFocusPolicy(Qt.FocusPolicy.NoFocus)
-            cell = QWidget()
-            inside = QVBoxLayout(cell)
-            inside.setContentsMargins(0, 0, 0, 0)
-            inside.addWidget(button, 0, Qt.AlignmentFlag.AlignVCenter)
-            self.view.setIndexWidget(self._model.index(place, column), cell)
+            self.view.setIndexWidget(self._model.index(place, column), in_cell(button))
             wide = max(wide, button.sizeHint().width())
         self.view.setColumnWidth(column, wide + M)
 

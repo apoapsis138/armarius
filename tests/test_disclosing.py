@@ -598,7 +598,8 @@ def test_a_seat_is_told_to_draw_again_only_for_a_name_its_pages_show(
     assert shown(PLAYER) == frozenset()
     change(writer, path, "marcus", abilities=scores(awareness=5, teaching=1))
     change(writer, path, "isolde", abilities=scores())
-    done(writer, planning(path, SG, who="marcus", activity=teaching()))
+    gives = planning(path, SG, who="marcus", activity=teaching(), place_id="crypt")
+    done(writer, gives)
     joins = planning(path, SG, who="isolde", activity=taught(), teacher_id="marcus")
     done(writer, joins)
     assert shown(PLAYER) == {("isolde", "Isolde")}

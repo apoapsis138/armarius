@@ -40,9 +40,17 @@ from lesson_kit import (
 )
 from PySide6.QtCore import Qt
 from PySide6.QtTest import QTest
-from PySide6.QtWidgets import QApplication, QDialog, QMenu, QTableView, QWidget
+from PySide6.QtWidgets import (
+    QApplication,
+    QDialog,
+    QLabel,
+    QMenu,
+    QTableView,
+    QWidget,
+)
 from season_kit import SPRING, plans
 
+from armarius.gui.form_fields import Rows
 from armarius.gui.form_window import FormWindow
 from armarius.gui.widgets import codex_of
 from armarius.gui.window import MainWindow
@@ -116,7 +124,6 @@ def test_a_lesson_or_a_teacher_is_picked_from_its_row(window: MainWindow, path: 
         assert _chosen(lessons) == _chosen(could) == []
         click_row(box, "Otto")
         assert (_chosen(lessons), _chosen(could)) == (["Otto"], [])
-        # Only one of all the rows is picked, whichever table it is in.
         (plan,) = buttons_of(box, "could_teach")["Plan"]
         QTest.mouseClick(plan, Qt.MouseButton.LeftButton)
         assert (_chosen(lessons), _chosen(could)) == ([], ["Ida"])
@@ -156,8 +163,8 @@ def test_the_keyboard_picks_from_both_tables(window: MainWindow, path: Path):
         menu = QApplication.activePopupWidget()
         assert isinstance(menu, QMenu)
         assert [each.text() for each in menu.actions()] == ["Plan"]
-        menu.close()
-        QTest.keyClick(could, Qt.Key.Key_Down)
+        QTest.keyClick(menu, Qt.Key.Key_Down)
+        QTest.keyClick(menu, Qt.Key.Key_Return)
         assert (_chosen(lessons), _chosen(could)) == ([], ["Ida"])
         press(box, "Save and Reveal")
 
@@ -174,9 +181,8 @@ def test_a_full_lesson_cant_be_picked(window: MainWindow, sagas: Path):
         _plan("ida", trained(AWARENESS), "otto"),
     )
     student = replace(IDA, abilities=scores())
-    window.open_saga(
-        saga(sagas, records=(HALL, LIBRARY, HOME, MARCUS, OTTO, student, *full))
-    )
+    path = saga(sagas, records=(HALL, LIBRARY, HOME, MARCUS, OTTO, student, *full))
+    window.open_saga(path)
 
     def leaves(box: FormWindow) -> None:
         picks_in_a_list(window, box, "Activity", "Trained")
@@ -184,11 +190,13 @@ def test_a_full_lesson_cant_be_picked(window: MainWindow, sagas: Path):
         assert "0 ✘ full" in words(box)
         click_row(box, "Otto")
         assert _chosen(lessons) == [] and menu_of(box, "Otto") == []
+        assert lessons.focusPolicy() == Qt.FocusPolicy.NoFocus
         press(box, "Save")
         assert box.isVisible()
         press(box, "Cancel")
 
     _ask(window, "Plan", leaves, "marcus")
+    assert plans(path) == []
 
 
 def test_a_class_is_planned_with_a_student(window: MainWindow, path: Path):
@@ -204,3 +212,28 @@ def test_a_class_is_planned_with_a_student(window: MainWindow, path: Path):
 
     _ask(window, "Plan", teaches, "ida")
     assert [each.teacher_id for each in plans(path)] == ["ida"]
+
+
+def test_a_warning_stays_in_view_over_save_while_the_form_scrolls(
+    window: MainWindow, sagas: Path
+):
+    hidden = replace(MARCUS, name="Tytalus", owner="")
+    window.open_saga(
+        saga(sagas, records=(HALL, LIBRARY, HOME, hidden, OTTO, IDA, GIVEN))
+    )
+
+    def warned(box: FormWindow) -> None:
+        picks_in_a_list(window, box, "Activity", "Taught")
+        click_row(box, "Otto")
+        (warning,) = (
+            each
+            for each in box.findChildren(QLabel)
+            if each.isVisible() and "☞" in each.text()
+        )
+        assert "anyone who joins this lesson will know Tytalus" in warning.text()
+        (rows,) = [x for x in box.findChildren(Rows) if x.isVisible()]
+        assert rows.verticalScrollBar().maximum() > 0
+        assert warning.visibleRegion().boundingRect() == warning.rect()
+        press(box, "Cancel")
+
+    _ask(window, "Plan", warned, "marcus")
