@@ -82,12 +82,13 @@ class _Knew:
     def _player_knew(
         self, entry: DiaryEntry, ids: frozenset[str], earlier: bool
     ) -> bool:
-        """Whether the player of each character it is about who has one did."""
+        """Whether the player of each character it is about did. Nobody did for one
+        without a player, as whoever plays them later would read it too."""
         found = [self._before.look_up(each) for each in entry.about or ()]
         owners = {
             each.record.owner
             for each in found
-            if each and isinstance(each.record, Character) and each.record.owner
+            if each and isinstance(each.record, Character)
         }
         return (
             bool(owners)

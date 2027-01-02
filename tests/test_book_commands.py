@@ -321,21 +321,28 @@ def test_a_book_is_given_to_anyone_its_giver_knows_of(tmp_path: Path):
             assert _diary(path, viewer)[0] == line
 
 
-def test_a_gift_to_someone_nobody_plays_is_still_told_once_the_book_is_gone(
+def test_whoever_plays_the_receiver_later_never_learns_what_a_deleted_gift_was(
     tmp_path: Path,
 ):
     giver = replace(ANAS, storyguide_id="sg", covenant_id="home")
     scribe = Character(id="scribe", name="Scribe", known=True, storyguide_id="sg")
     path = new_saga(tmp_path, HOME, giver, scribe, replace(HELD, author_id=None))
-    enrol(path, sg="storyguide", ana="player")
+    enrol(path, sg="storyguide", ana="player", ben="player")
     with writer_on(path) as writer:
         writer.admit("ana", "player")
         writer.admit("sg", "storyguide")
         _apply(writer, _give(ANA_SEAT, to="scribe"))
         version = _version(path, "held")
         _apply(writer, _edit(SG_SEAT, HELD, version, holder_id="home"))
+        assert "Tytalus gave On Fire to Scribe." in _diary(path, ANA)
         _apply(writer, _delete(SG_SEAT, "held", _version(path, "held")))
-    assert "Tytalus gave On Fire to Scribe." in _diary(path, ANA)
+        played = replace(scribe, owner="ben")
+        read = RecordsRead({"scribe": 1})
+        _apply(writer, Put(actor=SG_SEAT, read=read, record=played, words="x"))
+    for viewer in (ANA, BEN):
+        told = _diary(path, viewer)
+        assert "Tytalus gave a book to Scribe." in told
+        assert not any("On Fire" in each for each in told)
 
 
 def test_a_gift_to_someone_hidden_is_refused_as_one_to_nobody(
