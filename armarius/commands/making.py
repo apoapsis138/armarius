@@ -14,7 +14,7 @@ from ..calendarium import SeasonYear, order_of
 from ..records import Book, BookWork, PlanSubject, SeasonPlan
 from ..rules import Making, RuleContext
 from ..store import SagaReads
-from .lessons import in_their_lesson
+from .lessons import in_their_lesson, in_their_year
 from .reading import books_had, with_their_book
 
 
@@ -124,7 +124,10 @@ def in_their_season(
     saga: SagaReads, context: RuleContext, plan: SeasonPlan
 ) -> RuleContext:
     """`context` with what others bring to what its character is to do by `plan`:
-    the lesson they give or are in, or the book they read or work on."""
+    the lesson they give or are in, or the book they read or work on. It has what
+    they study earlier in that year too."""
+    context = in_their_year(saga, context, _when(plan))
+    context = replace(context, limit_lifted=plan.limit_lifted)
     if plan.activity and plan.activity.is_reading:
         return with_their_book(saga, context, plan)
     if plan.activity and plan.activity.makes_book:

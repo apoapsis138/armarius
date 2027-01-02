@@ -124,6 +124,22 @@ def closer(
     )
 
 
+def untaught_closer(
+    context: RuleContext, ability: Ability, detail: str
+) -> SaidBy | None:
+    """The Virtue or Flaw they hold that leaves that kind of the Ability to a
+    teacher, in play (DE p. 143)."""
+    return next(
+        (
+            _said_by(context, entry, taken)
+            for entry, taken, fact in facts_in_force(context, Closes)
+            if fact.taught_in_play
+            and _closes(context, entry, taken, fact, ability, detail, in_play=True)
+        ),
+        None,
+    )
+
+
 def _closes(
     context: RuleContext,
     entry: VirtueOrFlaw,

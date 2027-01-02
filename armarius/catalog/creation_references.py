@@ -32,6 +32,8 @@ def creation_xp_references(entry: CatalogEntry) -> Iterable[EntryReference]:
                 where=f"blanks.{index}.leaves_out.{at}",
                 target_id=left_out,
                 expected_kind=House if blank.kind == "house" else Ability,
+                # A book may leave out what isn't written yet, as a pack may not.
+                may_await=":" not in entry.id,
             )
     if entry.creation_xp is None:
         return

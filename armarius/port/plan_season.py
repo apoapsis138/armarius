@@ -49,12 +49,14 @@ from ..rules import (
     season_hindrance,
     season_label,
     seasons_of_work,
+    stopped,
     subject_label,
     subject_score,
     subject_xp,
     time_lost,
     unattended,
     with_gains,
+    within_year,
 )
 from ..seats import Viewer
 from ..store import SagaReads
@@ -84,6 +86,7 @@ from .season_questions import (
     Doing,
     Offered,
     Planner,
+    as_planned,
 )
 from .sheet import SEASON_KINDS, Entry, Fact, Group, SectionView, Summary
 from .subject import Subject, subject
@@ -365,7 +368,8 @@ class _Planning:
             making_id=doing.making_id,
             source_ids=doing.source_ids,
         )
-        command, judged = self._ruled(asking, command, doing, days)
+        command, judged = self._ruled(asking, command, doing, days, at_place)
+        self._say_how_far(asking, doing, command, at_place)
         refusal = judged if isinstance(judged, Refusal) else None
         exposed = list[Exposed]()
         if isinstance(judged, Refusal):
@@ -376,9 +380,7 @@ class _Planning:
         problem = ""
         if 0 <= days <= days_in(season):
             taken = isinstance(refusal, BookTaken)
-            context = doing.around(
-                self.found.context, season, at_place, shared=not taken
-            )
+            context = self._around(command, doing, at_place, shared=not taken)
             lost = time_lost(context.character, season, days)
             problem = season_problem(
                 context, activity, season, lost, knows_source=doing.knows_source
@@ -407,20 +409,68 @@ class _Planning:
         away = days if 0 <= days <= days_in(season) else 0
         return the_work(context, time_lost(context.character, season, away))
 
+    def _around(
+        self,
+        command: PlanSeason,
+        doing: Doing,
+        place_id: str | None,
+        *,
+        shared: bool = True,
+    ) -> RuleContext:
+        """All that bears on that season as it would be planned."""
+        there = within_year(self.found.context, command.season, self.plans)
+        there = replace(there, limit_lifted=command.may_pass(self.held))
+        return doing.around(there, command.season, place_id, shared=shared)
+
+    def _lifts(
+        self,
+        asking: Asking,
+        command: PlanSeason,
+        doing: Doing,
+        days: int,
+        place_id: str | None,
+    ) -> bool | None:
+        """Whether their storyguide lets them pass a score the season would stop
+        them at, asked only if it would. None leaves it as it was ruled, which for
+        the rest of a run is for each of its seasons."""
+        season, activity = command.season, command.activity
+        if activity is None or not 0 <= days <= days_in(season):
+            return None
+        context = self._around(command, doing, place_id)
+        lost = time_lost(context.character, season, days)
+        if season_hindrance(context, activity, lost):
+            return None
+        stop = next(iter(stopped(context, activity, lost)), None)
+        if stop is None:
+            return None
+        name, most = subject_label(context, stop.subject), stop.line.amount
+        before = context.limit_lifted
+        allowed = asking.yes("lifted", f"Allow {name} above {most}", "", before)
+        cite = context.catalog.cite(stop.line.citation)
+        note = (
+            f"{'☞' if allowed else '✘'} {name} stops at {most} ({stop.by}, {cite}). "
+            f"Allow more {stop.unless}."
+        )
+        asking.questions[-1] = replace(asking.questions[-1], note=note)
+        # Left as it was, it would be for none of the seasons a new run adds.
+        return None if allowed and before and command.later else allowed
+
     def _ruled(
         self,
         asking: Asking,
         command: PlanSeason,
         doing: Doing,
         days: int,
+        place_id: str | None,
     ) -> tuple[PlanSeason, list[SeasonPlan] | Refusal]:
         """It with what their storyguide rules, who is asked only what would
         otherwise stop it, and every plan it comes to, or why it can't stand. What
         was ruled before stands, though it takes no ruling any more."""
 
         def around(plan: SeasonPlan) -> RuleContext:
-            at, shared = plan.place_id, plan.book_shared
-            return doing.around(self.found.context, when(plan), at, shared=shared)
+            there = as_planned(self.found.context, plan, self.plans)
+            shared = plan.book_shared
+            return doing.around(there, when(plan), plan.place_id, shared=shared)
 
         def judged(
             ruling: SeasonRuling | None,
@@ -442,7 +492,8 @@ class _Planning:
         if not self._rules:
             return judged(None)
         held = self.held
-        ruling = SeasonRuling(days_away=days, shares_book=False)
+        lifts = self._lifts(asking, command, doing, days, place_id)
+        ruling = SeasonRuling(days_away=days, shares_book=False, lifts_limit=lifts)
         made, refusal = judged(ruling)
         shares = excused = None
         if isinstance(refusal, BookTaken):
@@ -538,21 +589,33 @@ class _Planning:
         context = doing.around(self.found.context, season, shared=True)
         activity = doing.activity
         scores = (
-            [subject_score(context, s) for s in activity.exposure or activity.subjects]
+            [subject_score(context, each) for each in activity.learnt]
             if activity
             else []
         )
         until = asking.number(
             "until", "Up to a score of", goal or min(scores, default=0) + 1
         )
-        known = doing.knows_source and activity
-        if known and season_hindrance(context, known) is None:
-            last = asking.questions[-1]
-            said = how_far(context, known, until)[1]
-            if self.run:
-                said += f" {len(self.run)} are planned."
-            asking.questions[-1] = replace(last, note=said)
         return doing, 1, until
+
+    def _say_how_far(
+        self, asking: Asking, doing: Doing, command: PlanSeason, place_id: str | None
+    ) -> None:
+        """Say beside the score a run is to reach how many seasons it takes, with
+        what their storyguide allows."""
+        activity, until = command.activity, command.until
+        if activity is None or until is None or not doing.knows_source:
+            return
+        context = self._around(command, doing, place_id)
+        if season_hindrance(context, activity):
+            return
+        said = how_far(context, activity, until)[1]
+        if self.run:
+            said += f" {len(self.run)} are planned."
+        asking.questions[:] = [
+            replace(each, note=said) if each.key == "until" else each
+            for each in asking.questions
+        ]
 
     def _days_away(self, asking: Asking, season: SeasonYear | None) -> int:
         """How many days of it they are away, which only their storyguide says."""
@@ -672,11 +735,16 @@ def would_give(
     gains = season_gains(context, activity, lost)
     after = replace(context, character=with_gains(context.character, gains))
     given = {each.subject.key: each.xp for each in gains}
-    learnt = activity.exposure or activity.subjects
+    stops = () if context.limit_lifted else stopped(context, activity, lost)
+    learnt = activity.learnt
     if context.making:
         learnt = context.making.work.exposure
+    beside = {each.subject.key: each.subject for each in (*gains, *stops)}
+    for each in learnt:
+        beside.pop(each.key, None)
     is_work = activity.is_given or activity.makes_book
     exposed = " (your Exposure)" if is_work else ""
+    rows = (*((each, exposed) for each in learnt), *((e, "") for e in beside.values()))
     columns = ("Art or Ability", "Experience", "Score now", "Score after")
     return (
         SectionView(
@@ -688,7 +756,7 @@ def would_give(
                 Entry(
                     key=str(place),
                     cells=(
-                        f"{subject_label(context, each)}{exposed}",
+                        f"{subject_label(context, each)}{about}",
                         f"+{given.get(each.key, 0)} xp",
                         *(
                             f"{subject_score(then, each)} ({subject_xp(then, each)} xp)"
@@ -696,9 +764,12 @@ def would_give(
                         ),
                     ),
                 )
-                for place, each in enumerate(learnt)
+                for place, (each, about) in enumerate(rows)
             ),
-            notes=(lost.words,) if lost.words else (),
+            notes=(
+                *([lost.words] if lost.words else []),
+                *(f"{each.line.label}." for each in stops),
+            ),
         ),
     )
 

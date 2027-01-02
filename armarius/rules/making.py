@@ -33,7 +33,7 @@ from .lessons import (
     asks_whose_subject,
     concentration,
 )
-from .reading import is_lettered, language_score
+from .reading import is_lettered, language_score, latin_hindrance
 from .study import Study, source_quality
 from .subjects import subject_label, subject_score
 from .time_lost import MONTHS_IN_SEASON, NO_TIME_LOST, TimeLost
@@ -265,7 +265,11 @@ def _copies(context: RuleContext, making: Making, lost: TimeLost) -> tuple[Book,
     worse = int(making.work.quickly)
     made: list[Book] = []
     for source in making.sources[: _copies_in(making, lost)]:
-        spoiled = source.corrupted or bool(copyist_lacks(context, source))
+        spoiled = (
+            source.corrupted
+            or latin_hindrance(context, source.language) is not None
+            or bool(copyist_lacks(context, source))
+        )
         quality = max(source.quality - worse, 0)
         if making.begun is not None:
             begun = making.begun
@@ -357,6 +361,8 @@ def _cant_begin(context: RuleContext, making: Making, new: NewBook) -> Hindrance
 
 
 def _cant_write_in(context: RuleContext, language: str) -> Hindrance | None:
+    if stops := latin_hindrance(context, language):
+        return replace(stops, words=f"{stops.words}.")
     if language_score(context, language) < LEAST_LANGUAGE:
         words = f"They need a score of {LEAST_LANGUAGE} in {language} to write in it."
         return _stops(words, WRITING_CITATION)

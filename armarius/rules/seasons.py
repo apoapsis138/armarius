@@ -37,7 +37,8 @@ from .making import (
 )
 from .modifiers import facts_in_force
 from .reading import reader_gains, reader_hindrance
-from .study import add_experience
+from .season_study import improved_already
+from .study import StudyStop, add_experience, stopped_at
 from .subjects import is_language, subject_label, subject_score
 from .time_lost import NO_TIME_LOST, Effort, TimeLost, kept_from
 from .traditions import Hindrance
@@ -177,8 +178,10 @@ def season_hindrance(
 ) -> Hindrance | None:
     """What stops them spending a season so; None if nothing does."""
     doing = ACTIVITIES[activity.name]
-    return doing.hindrance(context, activity) or kept_from(
-        doing.effort(context, activity), lost
+    return (
+        improved_already(context, activity)
+        or doing.hindrance(context, activity)
+        or kept_from(doing.effort(context, activity), lost)
     )
 
 
@@ -187,6 +190,29 @@ def season_gains(
 ) -> tuple[PlanGain, ...]:
     """A subject that gets nothing of it is left out."""
     return ACTIVITIES[activity.name].gains(context, activity, lost)
+
+
+def stopped(
+    context: RuleContext, activity: Activity, lost: TimeLost = NO_TIME_LOST
+) -> tuple[StudyStop, ...]:
+    """What stops short something that a season of it would give, unless their
+    storyguide allows more."""
+    bound, free = (
+        {
+            each.subject.key: each
+            for each in season_gains(
+                replace(context, limit_lifted=lifted), activity, lost
+            )
+        }
+        for lifted in (False, True)
+    )
+    limited = replace(context, limit_lifted=False)
+    return tuple(
+        stops
+        for key, each in free.items()
+        if (key not in bound or bound[key].xp < each.xp)
+        and (stops := stopped_at(limited, each.subject))
+    )
 
 
 def with_gains(character: Character, gains: tuple[PlanGain, ...]) -> Character:
@@ -227,15 +253,17 @@ def chosen_default(context: RuleContext) -> Activity | None:
 def default_activity(context: RuleContext) -> Activity | None:
     """What they do with a season nobody planned: what a storyguide set, or
     Exposure to Magic Theory for a magus and to their best Ability that is no
-    language for anyone else, the first by name of several as good. None if
-    they have nothing they could learn so."""
+    language for anyone else, or for a magus whom that could teach no more this
+    year, the first by name of several as good. None if they have nothing they
+    could learn so."""
     character = context.character
     if chosen := chosen_default(context):
         return chosen
-    if character.type == "magus":
-        theory = context.catalog.magus_default()
-        likely = [PlanSubject(ability_id=theory.id)] if theory else []
-    else:
+    theory = context.catalog.magus_default() if character.type == "magus" else None
+    likely = [PlanSubject(ability_id=theory.id)] if theory else []
+    if character.type != "magus" or any(
+        each.key in context.improved_this_year for each in likely
+    ):
         likely = [
             PlanSubject(ability_id=held.id, detail=held.detail)
             for held in sorted(
@@ -253,8 +281,7 @@ def default_activity(context: RuleContext) -> Activity | None:
 
 def has_reached(context: RuleContext, activity: Activity, goal: int) -> bool:
     """Whether each subject they gain experience in has that score."""
-    learned = activity.exposure or activity.subjects
-    return all(subject_score(context, each) >= goal for each in learned)
+    return all(subject_score(context, each) >= goal for each in activity.learnt)
 
 
 def seasons_until(

@@ -43,6 +43,11 @@ FactName = Literal[
     "teaches_for_work",
     "ponders_unread_books",
     "bound_to_aura",
+    "studies_together",
+    "gives_insight",
+    "improves_once_a_year",
+    "stops_at",
+    "decided_roll_teaches",
 ]
 
 

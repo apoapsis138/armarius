@@ -21,7 +21,9 @@ from .conditions import (
     CantDieUntilMet,
     Closes,
     CreatedAsAnotherHouse,
+    DecidedRollTeaches,
     FeltAs,
+    GivesInsight,
     HalvedOutsideSpecialty,
     HasCharacteristic,
     HasFact,
@@ -34,6 +36,7 @@ from .conditions import (
     HungersForVis,
     IgnoresSpecialties,
     IgnoresTheGift,
+    ImprovesOnceAYear,
     IsAged,
     IsOfHouse,
     IsOfType,
@@ -48,6 +51,8 @@ from .conditions import (
     ReservesOfStrength,
     SickUnlessOnFoot,
     SleepsPoorly,
+    StopsAt,
+    StudiesTogether,
     TeachesForWork,
     TerrorsAtNight,
     TrainedIn,
@@ -195,7 +200,9 @@ FIELD_ROLES: Final[Mapping[type[Kept | Authored], Mapping[str, FieldRole]]] = (
             ),
             records.PlanSubject: _f("ability_id", plain="art detail"),
             records.Activity: _f(
-                nested="subjects exposure", plain="name with_specialty in_their_subject"
+                nested="subjects exposure",
+                plain="name with_specialty in_their_subject secondary_insight_arts "
+                "in_presence_of_art",
             ),
             records.DefaultPlans: _f(nested="magi companions grogs"),
             records.PlanGain: _f(nested="subject", plain="xp"),
@@ -216,7 +223,7 @@ FIELD_ROLES: Final[Mapping[type[Kept | Authored], Mapping[str, FieldRole]]] = (
                 plain="id character_id year season place_id teacher_id book_id "
                 "making_id source_ids "
                 "run_id goal applied missed days_away days_away_settled work_excused "
-                "parma_covers_students book_shared known storyguide_id",
+                "parma_covers_students book_shared limit_lifted known storyguide_id",
             ),
             records.Grant: _f(
                 "by",
@@ -285,7 +292,7 @@ FIELD_ROLES: Final[Mapping[type[Kept | Authored], Mapping[str, FieldRole]]] = (
             InCircumstance: _f(plain="circumstance"),
             OtherPersonIs: _f("of_house", plain="is_a or_trained_in parma_protects"),
             UsesGear: _f(plain="gear cost_other_than"),
-            Studying: _f(plain="sources role"),
+            Studying: _f(plain="sources role in_presence_of_art"),
             Answer: _f("value", plain="blank"),
             Modifier: _f(
                 "target",
@@ -351,6 +358,7 @@ FIELD_ROLES: Final[Mapping[type[Kept | Authored], Mapping[str, FieldRole]]] = (
                     TerrorsAtNight,
                     SleepsPoorly,
                     TeachesForWork,
+                    ImprovesOnceAYear,
                 ),
                 _f(nested=_FACT),
             ),
@@ -363,6 +371,8 @@ FIELD_ROLES: Final[Mapping[type[Kept | Authored], Mapping[str, FieldRole]]] = (
                 (MayStartWith, CannotOwnVis), _f(nested=_FACT, plain="words")
             ),
             HungersForVis: _f(nested=_FACT, plain="chosen"),
+            StudiesTogether: _f(nested=_FACT, plain="arts abilities"),
+            GivesInsight: _f(nested=_FACT, plain="forms techniques"),
             HeldByTurns: _f("entries", _FACT),
             PondersUnreadBooks: _f(nested=f"{_FACT} subjects"),
             BarsPositiveReputation: _f("of_type in_house", _FACT),
@@ -370,9 +380,13 @@ FIELD_ROLES: Final[Mapping[type[Kept | Authored], Mapping[str, FieldRole]]] = (
             BoundToAura: _f(nested=_FACT, plain="chosen"),
             FeltAs: _f(nested=_FACT, plain="manner amount to"),
             CreatedAsAnotherHouse: _f("house", _FACT, "chosen"),
+            DecidedRollTeaches: _f("target", _FACT, "detail chosen amount"),
+            StopsAt: _f("target", _FACT, "detail most unless"),
             Opens: _f("target stage", _FACT, "detail most_score share detail_chosen"),
             Closes: _f(
-                "target apart_from", _FACT, "detail chosen creation_only all_but_chosen"
+                "target apart_from",
+                _FACT,
+                "detail chosen creation_only all_but_chosen taught_in_play",
             ),
             **dict.fromkeys(
                 (ZeroAlwaysBotches, HalvedOutsideSpecialty),
