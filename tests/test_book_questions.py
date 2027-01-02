@@ -57,6 +57,7 @@ from armarius.records import (
     PlanSubject,
     TakenEntry,
 )
+from armarius.seats import TABLE, Viewer, readable, seat_view
 from armarius.store import SagaReader
 
 CATALOG = load_definitive_edition()
@@ -242,6 +243,7 @@ def test_a_tractatus_cut_short_is_gone_on_with(
     turn(writer, path)
     (begun,) = _held(path)
     assert (begun.title, begun.points, begun.level) == (title, 2, None)
+    _assert_only_its_makers(path, begun)
     if name == "writing":
         edits = EditSeasonForm(character_id="leandro", season=SUMMER)
         asked = request(path, edits).asked({})
@@ -336,6 +338,14 @@ def test_a_copy_is_gone_on_with(path: Path, writer: SingleWriter):
 def _held(path: Path) -> list[Book]:
     with SagaReader.open(path) as saga:
         return [each.record for each in saga.books(character_id="leandro")]
+
+
+def _assert_only_its_makers(path: Path, book: Book) -> None:
+    with SagaReader.open(path) as saga:
+        for other in (Viewer("ben", "player"), TABLE):
+            assert book.id not in str(seat_view(saga, other))
+            assert book not in readable(saga, Book, other)
+        assert book in readable(saga, Book, Viewer("ana", "player"))
 
 
 def _read(path: Path, id: str) -> RecordsRead:
