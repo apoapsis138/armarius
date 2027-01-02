@@ -825,6 +825,7 @@ class Transaction:
         source: DiarySource | None = None,
         activity: Activity | None = None,
         brief: Brief | None = None,
+        longer_text: str = "",
     ) -> None:
         """A Diary entry for what this write has changed since its last one,
         dated by the saga as it stands, about the records whose ids are in
@@ -844,9 +845,9 @@ class Transaction:
             "(change_counter, year, month, day, night, "
             "actor, words, about, as_player, read_by_all, records, saga_changed, "
             f"kind, for_players, named, activity, brief, {_SOURCE_COLUMNS}, "
-            "typed_id, version) "
+            "longer_text, typed_id, version) "
             "SELECT change_counter, year, month, day, night, "
-            f"{', '.join('?' * 18)} FROM saga",
+            f"{', '.join('?' * 19)} FROM saga",
             (
                 actor,
                 words,
@@ -861,6 +862,7 @@ class Transaction:
                 activity,
                 _brief_column(brief),
                 *_source_columns(source),
+                longer_text,
                 *_new_typed_columns(kind),
             ),
         )

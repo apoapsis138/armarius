@@ -13,6 +13,7 @@ from dataclasses import dataclass, replace
 from typing import ClassVar, Final, final
 
 from ..catalog import Catalog
+from ..diary_lines import DiaryLine
 from ..records import Character, one_line
 from ..rules import NO_AURA, Check, RuleContext, without_ended_hungers
 from ..seats import Viewer, as_seen, seen
@@ -110,9 +111,9 @@ class CharacterCommand(Command):
         to preview. ValueError, in plain words, if it can't be done."""
 
     @abstractmethod
-    def said(self, before: RuleContext, after: RuleContext) -> str:
-        """The Diary's words for it, from the character as whoever plays them
-        may read them."""
+    def said(self, before: RuleContext, after: RuleContext) -> str | DiaryLine:
+        """The Diary's words for it, or its line where they won't do, from the
+        character as whoever plays them may read them."""
 
     def for_storyguide(self, before: RuleContext) -> tuple[str, ...]:
         """More for the Diary that only the character's own storyguide may
@@ -120,7 +121,7 @@ class CharacterCommand(Command):
         return ()
 
     @final
-    def apply(self, change: Change) -> str:
+    def apply(self, change: Change) -> str | DiaryLine:
         context = self.subject(change.saga, change.catalog)
         refuse_others_read(self.character_id, self.read, self.called)
         try:

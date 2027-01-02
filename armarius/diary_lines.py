@@ -154,9 +154,36 @@ class Brief:
             raise ValueError("A line in short needs words.")
 
 
+#: The most letters in a typed entry's words, which a list shows on one line, and in
+#: the longer text of any.
+MOST_TYPED_WORDS: Final = 200
+MOST_LONGER_TEXT: Final = 2_000
+
+
+def tidied_longer_text(said: str) -> str:
+    return said.replace("\r\n", "\n").strip()
+
+
+def check_longer_text(text: str) -> None:
+    """ValueError unless `text` is tidied, and one the Diary can keep."""
+    if text != text.strip():
+        raise ValueError("A longer text starts and ends with words.")
+    if len(text) > MOST_LONGER_TEXT:
+        raise ValueError(f"A longer text has at most {MOST_LONGER_TEXT:,} letters.")
+    refuse_half_letters(text)
+
+
+def refuse_half_letters(text: str) -> None:
+    try:
+        text.encode()
+    except UnicodeEncodeError:
+        raise ValueError("An entry holds half a letter.") from None
+
+
 @dataclass(frozen=True, slots=True)
 class DiaryLine:
-    """One line for the Diary to keep."""
+    """One line for the Diary to keep. ValueError if its longer text is none that
+    it can."""
 
     words: str
     kind: DiaryKind
@@ -167,12 +194,13 @@ class DiaryLine:
     activity: Activity | None = None
     #: None for a line that a list says whole.
     brief: Brief | None = None
+    #: What more is told of it, read by whoever reads its words.
+    longer_text: str = ""
+
+    def __post_init__(self) -> None:
+        check_longer_text(self.longer_text)
 
 
-#: The most letters in a typed entry's words, which a list shows on one line, and in
-#: its longer text.
-MOST_TYPED_WORDS: Final = 200
-MOST_LONGER_TEXT: Final = 2_000
 #: The most typed entries one character's Diary has in use, and the most it keeps of
 #: those Removed.
 MOST_TYPED_IN_USE: Final = 1_000
@@ -195,18 +223,12 @@ class TypedText:
             raise ValueError("An entry is one line of words.")
         if len(self.words) > MOST_TYPED_WORDS:
             raise ValueError(f"An entry has at most {MOST_TYPED_WORDS} letters.")
-        if self.longer_text != self.longer_text.strip():
-            raise ValueError("A longer text starts and ends with words.")
-        if len(self.longer_text) > MOST_LONGER_TEXT:
-            raise ValueError(f"A longer text has at most {MOST_LONGER_TEXT:,} letters.")
+        refuse_half_letters(self.words)
+        check_longer_text(self.longer_text)
         if self.date.night:
             raise ValueError("An entry is dated by day.")
         if self.activity not in (None, *get_args(Activity)):
             raise ValueError("An entry has one of the Diary's activities.")
-        try:
-            (self.words + self.longer_text).encode()
-        except UnicodeEncodeError:
-            raise ValueError("An entry holds half a letter.") from None
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)

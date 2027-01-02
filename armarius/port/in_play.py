@@ -6,12 +6,13 @@ from __future__ import annotations
 
 from collections.abc import Callable, Iterator, Mapping
 from dataclasses import dataclass, field, replace
-from typing import Final
+from typing import Final, cast
 
 from ..catalog import Catalog, Held, VirtueKind, VirtueOrFlaw
 from ..commands import ChangeVirtuesAndFlaws, Take
 from ..records import TakenEntry
 from ..rules import (
+    InPlayChange,
     RuleContext,
     drop_entry,
     exchange_refusal,
@@ -97,8 +98,10 @@ class _InPlay:
     def __post_init__(self) -> None:
         self.asking = Asking(self._context, self.given)
         self.change = changing(self.found)
-        named = {key: label for key, (label, _) in CHANGES.items()}
-        CHANGES[self.asking.pick("change", "What changes", named, "gain_flaw")][1](self)
+        named = {str(key): label for key, (label, _) in CHANGES.items()}
+        first = "gain_flaw"
+        picked = self.asking.pick("change", "What changes", named, first) or first
+        CHANGES[cast("InPlayChange", picked)][1](self)
 
     @property
     def _context(self) -> RuleContext:
@@ -279,7 +282,7 @@ class _InPlay:
 
 #: Each kind of change by its key, in the order they are offered: what it is
 #: called, and what asks the rest of it.
-CHANGES: Final[Mapping[str, tuple[str, Callable[[_InPlay], None]]]] = {
+CHANGES: Final[Mapping[InPlayChange, tuple[str, Callable[[_InPlay], None]]]] = {
     "gain_flaw": ("Gain a Flaw", lambda told: told.gain("flaw")),
     "gain_virtue": ("Gain a Virtue", lambda told: told.gain("virtue")),
     "lose_flaw": ("Lose a Flaw", _InPlay.lose_flaw),

@@ -17,6 +17,7 @@ from ..diary_lines import (
     MOST_TYPED_IN_USE,
     Activity,
     TypedText,
+    tidied_longer_text,
 )
 from ..records import UNNAMED, Character, SagaDate, one_line
 from ..store import DiaryEntry
@@ -76,7 +77,7 @@ def as_typed(
         date=date,
         words=one_line(words),
         activity=activity,
-        longer_text=longer_text.replace("\r\n", "\n").strip(),
+        longer_text=tidied_longer_text(longer_text),
     )
     if typed.date > today and typed.date != was:
         raise ValueError(

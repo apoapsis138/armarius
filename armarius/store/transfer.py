@@ -33,6 +33,7 @@ from ..diary_lines import (
     Removal,
     TypedMarks,
     TypedText,
+    check_longer_text,
     refuse_sentinel,
 )
 from ..records import TROUPE, Character, Disclosure, Record, Role, SagaDate
@@ -124,6 +125,9 @@ class DiaryLine(Strict):
     brief: SeasonBrief | None = None
     undone: bool = False
     typed: TypedLine | None = None
+    #: What more one of Armarius's own says; absent from an export made before any
+    #: did. What somebody typed keeps its longer text in `typed`.
+    longer_text: str = ""
 
     @model_validator(mode="after")
     def _names_its_titles(self) -> DiaryLine:
@@ -136,6 +140,7 @@ class DiaryLine(Strict):
         if (self.kind == "typed") is (self.typed is None):
             raise ValueError("only a typed entry has the marks of one")
         if self.typed is None:
+            check_longer_text(self.longer_text)
             return self
         if (
             (self.about is not None and (len(self.about) != 1 or not self.about[0]))
@@ -145,6 +150,7 @@ class DiaryLine(Strict):
             or self.brief is not None
             or self.read_by_all
             or self.undone
+            or self.longer_text
         ):
             raise ValueError("a typed entry is about one character alone")
         refuse_sentinel(self.actor, as_player=self.as_player)
@@ -240,6 +246,7 @@ def _document_of(saga: SagaReads) -> SagaDocument:
                     titles=list(e.brief.titles),
                 ),
                 undone=e.undone,
+                longer_text="" if e.typed else e.longer_text,
                 typed=e.typed
                 and TypedLine(
                     longer_text=e.longer_text,
@@ -357,7 +364,7 @@ def _entry_of(line: DiaryLine, removed: Removal | None) -> DiaryEntry:
             titles=tuple(line.brief.titles),
         ),
         undone=line.undone,
-        longer_text=line.typed.longer_text if line.typed else "",
+        longer_text=line.typed.longer_text if line.typed else line.longer_text,
         typed=line.typed
         and TypedMarks(id="", edited=line.typed.edited, removed=removed),
     )
