@@ -48,6 +48,11 @@ def pawns_to_study(context: RuleContext, art: Art) -> Breakdown:
     )
 
 
+def _is_enough(context: RuleContext, activity: Activity, art: Art) -> bool:
+    least = pawns_to_study(context, art).total
+    return least <= activity.pawns_of_vis <= max(least, context.most_pawns or 0)
+
+
 def vis_hindrance(context: RuleContext, activity: Activity) -> Hindrance | None:
     """What stops them studying from the vis chosen. It says no score and no
     number, as not everyone who reads it may know them."""
@@ -64,7 +69,7 @@ def vis_hindrance(context: RuleContext, activity: Activity) -> Hindrance | None:
         words = "They don't have the raw vis chosen for this study."
     elif any(lot and lot.art != subject.art for lot, _ in chosen):
         words = "The raw vis chosen is of another Art."
-    elif activity.pawns_of_vis != pawns_to_study(context, subject.art).total:
+    elif not _is_enough(context, activity, subject.art):
         words = "The raw vis chosen isn't the number of pawns this study takes."
     if words:
         return Hindrance(words=words, citation=VIS_STUDY_CITATION)

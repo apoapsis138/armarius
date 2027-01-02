@@ -367,7 +367,14 @@ class SectionView:
     answers: str = ""
     #: What the button is called that each entry to choose has of its own, in the
     #: last column with those for its acts; empty where the entry itself is chosen.
+    #: With this and no `answers`, each entry's button asks, in a box of its own,
+    #: the question whose key is that entry's.
     chosen_by: str = ""
+
+    @property
+    def is_each_asked(self) -> bool:
+        """Whether each of its entries answers a question of its own."""
+        return bool(self.chosen_by) and not self.answers
 
     def __post_init__(self) -> None:
         keys = [entry.key for entry in self.entries]

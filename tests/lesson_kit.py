@@ -13,8 +13,7 @@ from armarius.catalog import load_definitive_edition
 from armarius.commands import (
     Actor,
     Applied,
-    Delete,
-    PlanSeason,
+    Command,
     Put,
     RecordsRead,
     Seat,
@@ -129,7 +128,7 @@ def admit(writer: SingleWriter) -> None:
     writer.admit("sg", "storyguide")
 
 
-def done(writer: SingleWriter, asked: PlanSeason | Put | Delete) -> None:
+def done(writer: SingleWriter, asked: Command) -> None:
     result = writer.submit(asked).result(10)
     assert isinstance(result, Applied), result
 

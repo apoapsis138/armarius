@@ -19,7 +19,8 @@ from armarius.commands import (
 from armarius.records import Activity, Character, PlanSubject, SeasonPlan
 from armarius.store import SagaReader
 
-SPRING = SeasonYear("Spring", 1220)
+SPRING, SUMMER = SeasonYear("Spring", 1220), SeasonYear("Summer", 1220)
+AUTUMN, WINTER = SeasonYear("Autumn", 1220), SeasonYear("Winter", 1220)
 THEORY = PlanSubject(ability_id="ab_magic_theory")
 STUDY = Activity(name="exposure", subjects=(THEORY,))
 #: Of an Ability no book has, so nobody can.

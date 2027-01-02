@@ -379,11 +379,15 @@ class FormRequest[Built = Command]:
     left: ActForm | None = None
     #: Whether the change may take many seconds to make.
     takes_long: bool = False
+    #: Whether a pick that an earlier answer took the choice from goes back to what
+    #: the form would pick, for one that shows what each pick is as it stands.
+    repicks: bool = False
 
     def asked(self, given: Mapping[str, Answer] | None = None) -> Asked:
         """What the form asks of someone who has answered `given`, each
         question holding its answer there if that still fits it; a pick whose
-        answer is no longer among its choices is made again. What is ticked is
+        answer is no longer among its choices is made again, by the form itself
+        if it `repicks`. What is ticked is
         what the form let stand of what was. A pick not yet made is a problem
         even if the form names none."""
         given = given or {}
@@ -396,7 +400,10 @@ class FormRequest[Built = Command]:
             raise ValueError(f"{self.title} asks only some of it in a table.")
         if self.tick is None and any(q.kind == "several" for q in asked.questions):
             raise ValueError(f"{self.title} has nothing to tick.")
-        questions = tuple(_answered(question, given) for question in asked.questions)
+        questions = tuple(
+            _answered(question, given, repicks=self.repicks)
+            for question in asked.questions
+        )
         unmade = next(
             (
                 f"{each.label}: choose one."
@@ -437,7 +444,9 @@ class FormRequest[Built = Command]:
         return self.build({question.key: question.now for question in asked.questions})
 
 
-def _answered(question: Question, given: Mapping[str, Answer]) -> Question:
+def _answered(
+    question: Question, given: Mapping[str, Answer], *, repicks: bool
+) -> Question:
     # Only the form knows which ticks and blocks still do, so it says which.
     if (
         question.key not in given
@@ -448,7 +457,9 @@ def _answered(question: Question, given: Mapping[str, Answer]) -> Question:
     answer = given[question.key]
     if question.fits(answer):
         return replace(question, now=answer)
-    return replace(question, now="") if question.kind == "pick" else question
+    if question.kind != "pick" or repicks:
+        return question
+    return replace(question, now="")
 
 
 type ActRequest = (

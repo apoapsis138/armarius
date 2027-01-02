@@ -213,6 +213,8 @@ class Doing:
     #: The aura of each Place as far as the asker may know it, if it bears on what
     #: they gain; None if it doesn't.
     auras: Mapping[str, ActingAura] | None = None
+    #: As `RuleContext.most_pawns`.
+    most_pawns: int | None = None
     #: Whether it is planned for no more than one season, unless until done.
     once: bool = False
     #: Whose names it would tell, if they were to spend that season so at that
@@ -249,7 +251,7 @@ class Doing:
             context = replace(context, season_quality=quality)
         if self.auras is not None:
             aura = self.auras.get(place_id or "", NO_AURA)
-            context = replace(context, aura=aura)
+            context = replace(context, aura=aura, most_pawns=self.most_pawns)
         return replace(context, reading=reading, lesson=lesson, making=making)
 
 

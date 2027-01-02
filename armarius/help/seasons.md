@@ -50,6 +50,24 @@ A plan can also go on **until done**, which means until every Ability or Art it 
 
 Changing or dropping one of several seasons changes that one alone, or that one and all the later ones together.
 
+### Study Path
+<!-- help: study-path -->
+
+Study Path plans the seasons that would take a character to one of their [Goals](help:section-char-goals), from now until the score is reached or the Goal's year ends.
+
+1. On the **Description** chapter, choose a Goal with an Art or Ability and a score, and press **Plan**.
+2. Read **Seasons to Plan**. Each row has the season's source, what it gives and the score after it.
+3. To do something else with a season, choose its row and press **Change** (or **Enter**), then pick another source. The seasons after it are worked out again.
+4. Press **Save Plans**. Closing the window without saving plans nothing.
+
+- **What it picks.** Each season has the source that gives the most experience: a [lesson](help:lessons), a [book](help:ways-reading), [Practice](help:ways-practice) or [vis](help:ways-vis-study). A summa stops at its Level, and a tractatus teaches once. Vis counts 6 for the die, and only the aura you know of. Vis known to have a Taint is left out.
+- **Seasons already planned** stay as they are, and what they teach is counted. A season with nothing to learn from is left free.
+- **☞** marks a teacher somebody else plays. Saving sends them a [request](help:lessons-requests) for that season and plans nothing for the teacher. One who has planned something else for that season isn't offered.
+- **✘ Not reachable** says how far the seasons get when that is short of the Goal. A path goes up to 25 years ahead and has up to 40 seasons.
+- **What they can't do yet.** A season is only planned for what they could do as they are today. Once they have learned more, open Study Path again to plan with it.
+
+The plans are saved together. If one of them can't be, none is, and the window says why. Afterwards each is a plan like any other, to change on [Plan Season](help:plan-season). Removing the Goal leaves them.
+
 ### Seasons of work
 <!-- help: planning-seasons-of-work -->
 
@@ -332,7 +350,9 @@ A magus studies one Art from [raw vis](help:raw-vis) of that Art (DE p. 378). Th
 
 The die is thrown as the season ends, by [whoever throws the saga's dice](help:entered-dice-moves). Until then, what the season would give is marked **about**. It counts 6 for the die, which is near the average, and only the aura you know of.
 
-A plan doesn't set the vis aside. If some of it is gone when the season ends, the season waits until you change the plan. A plan to study vis is for one season at a time, and can't be a default plan.
+A season to come may take more pawns than they need today, up to what they will need once the seasons planned before it have raised their score.
+
+A plan doesn't set the vis aside. If some of it is gone when the season ends, or the pawns no longer fit their score, the season waits until you change the plan, and no vis is used. A plan to study vis is for one season at a time, and can't be a default plan.
 
 ### Practice
 <!-- help: ways-practice -->

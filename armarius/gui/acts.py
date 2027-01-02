@@ -31,7 +31,7 @@ from .widgets.switches import StateSwitch
 
 type Ask = Callable[[Act], object]
 
-#: The icon of a button, by its label or the first word of it.
+#: The icon of a button, by its section and label, its label or its first word.
 _ICONS: Mapping[str, Concept] = {
     "Accept": "add",
     "Add": "add",
@@ -63,6 +63,7 @@ _ICONS: Mapping[str, Concept] = {
     "Undo Advance": "hourglass",
     "Hide": "secrets",
     "Withdraw": "refuse",
+    "goals Plan": "hourglass",
 }
 
 
@@ -77,10 +78,11 @@ def act_button(
 ) -> QPushButton:
     """`in_full` is what a screen reader says in place of `label`. With a
     `why_not` the button is greyed out, and says it."""
-    icon = icon or _ICONS.get(label) or _ICONS.get(label.split()[0], "edit")
-    button = at(edit_button(label, p, on_click, icon), section, in_full or label)
-    if in_full:
-        button.setAccessibleName(in_full)
+    named = (f"{section} {label}", label, label.split()[0])
+    icons: list[Concept] = [*(_ICONS[x] for x in named if x in _ICONS), "edit"]
+    does, place = icon or icons[0], in_full or label
+    button = at(edit_button(label, p, on_click, does), section, place)
+    button.setAccessibleName(in_full)
     if why_not:
         button.setEnabled(False)
         set_plain_tooltip(button, why_not)
@@ -189,9 +191,6 @@ def _starting(
     """A button for `first`, or for what the chosen entry has in its place."""
     acts, now = acts_called(first.label, listed.entries), first
 
-    def press() -> None:
-        ask(now)
-
     def choose(key: str) -> None:
         nonlocal now
         now = acts.get(key, first)
@@ -199,7 +198,8 @@ def _starting(
         set_plain_tooltip(button, now.why_not)
         button.setAccessibleName(now.in_full or now.label)
 
-    button = act_button(first.label, p, press, listed.key, first.in_full)
+    said = (listed.key, first.in_full)
+    button = act_button(first.label, p, lambda: ask(now), *said)
     choose("")
     picks.listed(listed.key, choose)
     return button
