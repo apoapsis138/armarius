@@ -280,6 +280,9 @@ def test_a_parens_seasons_start_at_any_age_after_his_apprenticeship(
     for age in (-1, 24):
         refused = start(age)
         assert_refused_unchanged(writer, path, refused, match="begins at that age")
+    do(writer, start(25))
+    step = step_of(path, "severinus", BEA, "stage_after_apprenticeship")
+    assert step.seasons and step.seasons.is_on and not step.empty_note
     form = SeasonBySeasonForm(character_id="severinus", start_age=61, asks_age=True)
     assert "begins at" in asked_of(path, form, BEA).asked({"start_age": -1}).problem
     assert_refused_unchanged(writer, path, start(12, "petra"), match="begins at")

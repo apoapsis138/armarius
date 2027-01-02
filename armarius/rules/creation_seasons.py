@@ -284,7 +284,7 @@ def seasons_before(
     if any(each.applied for each in plans):
         yield from _lived(context, plans)
         return
-    season, now = seasons_begin(context), season_of(context.saga.date)
+    season = seasons_begin(context)
     if season is None or uncountable_before(context):
         return
     planned = {SeasonYear(each.season, each.year): each for each in plans}
@@ -292,12 +292,11 @@ def seasons_before(
     if (weak := weak_years(context)) is None:
         yield from usual
         return
-    gave = (e for e in usual if e.is_from_master and any(gain.xp for gain in e.gains))
-    weak = replace(weak, lessons=frozenset(each.season for each in gave))
-    done = [*_spend(context, planned, placing, season, weak)]
-    if (short := weak.short(now)) > 0:
-        done = [*_spend(context, planned, placing, season, weak.again(short))]
-    yield from done
+    done = [*usual]
+    gave = {each.season: sum(gain.xp for gain in each.gains) for each in done}
+    lessons = {each.season for each in done if each.is_from_master}
+    weak = replace(weak, taken=weak.shared_out(gave, lessons))
+    yield from _spend(context, planned, placing, season, weak)
 
 
 def _spend(

@@ -364,15 +364,14 @@ def _experience(
                     )
                 )
         seasons = step_seasons(found, spent, step.stage, [s.stage.id for s in steps])
-        if step.stage.follows:
+        planned = is_by_seasons(context, step.stage)
+        if step.stage.follows and not planned:
             yield replace(
                 _follows_step(found, step, mine, touched or ages_set, chosen_years),
                 seasons=seasons,
             )
             continue
-        by_seasons = is_by_seasons(context, step.stage) or bool(
-            seasons and seasons.is_on
-        )
+        by_seasons = planned or bool(seasons and seasons.is_on)
         # A Virtue may still give points to spend beside the seasons.
         spends = not by_seasons or any(
             each.total or each.spent for each in budget.meters

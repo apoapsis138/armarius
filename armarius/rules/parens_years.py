@@ -8,7 +8,7 @@ from __future__ import annotations
 
 from bisect import bisect_right
 from collections import Counter
-from collections.abc import Iterable, Mapping
+from collections.abc import Collection, Iterable, Mapping
 from dataclasses import dataclass, field, replace
 
 from ..calendarium import SeasonYear, order_of
@@ -121,15 +121,9 @@ class WeakYears:
     levels: int
     begins: int
     years: int
-    #: The seasons whose lessons give experience, which is taken from theirs first.
-    lessons: frozenset[SeasonYear] = frozenset()
-    #: Experience that the last years can't give, which the first then do.
-    ahead: int = 0
-    #: How much of that the seasons of each year that wait for no lesson can give.
-    room: Mapping[int, int] = field(default_factory=dict[int, int])
-    _left: Counter[int] = field(default_factory=Counter[int])
-    _xp_taken: int = 0
-    _levels_taken: int = 0
+    #: How much experience each season gives up.
+    taken: Mapping[SeasonYear, int] = field(default_factory=dict[SeasonYear, int])
+    _levels_taken: int = field(default=0, init=False)
 
     def _by(self, year: int, of: int) -> int:
         """How much of it is owed by the time `year` begins."""
@@ -153,49 +147,45 @@ class WeakYears:
         else:
             self._levels_taken += context.fewer_levels.levels
 
-    def _waits(self, season: SeasonYear) -> bool:
-        """Whether a lesson comes later in its year, and it is none itself."""
-        return season not in self.lessons and any(
-            each.year == season.year and order_of(each) > order_of(season)
-            for each in self.lessons
-        )
+    def shared_out(
+        self, gave: Mapping[SeasonYear, int], lessons: Collection[SeasonYear]
+    ) -> dict[SeasonYear, int]:
+        """What each season gives up of the experience it `gave`, a master's lessons
+        before the rest. What a year is short of comes from those after it, and then
+        from any."""
+        left = {each: xp for each, xp in gave.items() if self._has(each)}
+        taken: Counter[SeasonYear] = Counter()
+
+        def take(owed: int, seasons: Iterable[SeasonYear]) -> int:
+            """What they couldn't give of it."""
+            for each in sorted(
+                seasons, key=lambda at: (at not in lessons, order_of(at))
+            ):
+                xp = min(left[each], owed)
+                left[each] -= xp
+                taken[each] += xp
+                owed -= xp
+            return owed
+
+        short = 0
+        for year in sorted({each.year for each in left}):
+            owed = self._by(year + 1, self.xp) - self._by(year, self.xp)
+            short = take(short + owed, [each for each in left if each.year == year])
+        take(short, left)
+        return dict(taken)
 
     def less(
         self, season: SeasonYear, gains: tuple[PlanGain, ...]
     ) -> tuple[PlanGain, ...]:
-        """What is left of a season's `gains`. One that waits for a lesson gives only
-        what that and other years couldn't."""
-        if not self._has(season):
-            return gains
-        waits = self._waits(season)
-        ahead = max(self.ahead - waits * self.room.get(season.year, 0), 0)
-        owed = self._by(season.year + (not waits), self.xp) + ahead
+        """What is left of a season's `gains`."""
+        owed = self.taken.get(season, 0)
         left: list[PlanGain] = []
         for each in gains:
-            takes = min(each.xp, max(min(owed, self.xp) - self._xp_taken, 0))
-            self._xp_taken += takes
+            takes = min(each.xp, owed)
+            owed -= takes
             if each.xp > takes or not each.xp:
                 left.append(replace(each, xp=each.xp - takes))
-        if not waits:
-            self._left[season.year] += sum(each.xp for each in left)
         return tuple(left)
-
-    def short(self, now: SeasonYear) -> int:
-        """How much experience the years begun before `now` were too few to give."""
-        ended = now.year + (now.season != "Spring")
-        return self._by(ended, self.xp) - self._xp_taken
-
-    def again(self, ahead: int) -> WeakYears:
-        """The same years from the first, where they are to give `ahead` before it is
-        owed."""
-        return replace(
-            self,
-            ahead=ahead,
-            room=self._left,
-            _left=Counter[int](),
-            _xp_taken=0,
-            _levels_taken=0,
-        )
 
 
 def weak_years(context: RuleContext) -> WeakYears | None:

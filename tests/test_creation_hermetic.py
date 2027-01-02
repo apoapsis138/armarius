@@ -477,6 +477,67 @@ def test_a_lesson_that_fails_leaves_a_weak_parens_to_take_from_the_rest_of_its_y
     assert (sum(less[:3]), less[3]) == (4, 4)
 
 
+@pytest.mark.parametrize(
+    ("now", "quiet", "lessons", "took"),
+    [
+        # The first year is 2 short, and the lesson of the second has room for it.
+        (1217, ("Winter 1215", "Spring 1216"), ("Summer 1216",), (2, 0, 6)),
+        # The last two give nothing, and the lessons of two years have room for it.
+        (
+            1220,
+            ("Spring 1215", "Summer 1215", "Spring 1216"),
+            ("Summer 1216", "Summer 1217"),
+            (2, 2, 0, 10, 6),
+        ),
+    ],
+)
+def test_lessons_give_what_any_year_is_short_of_before_exposure_does(
+    now: int, quiet: tuple[str, ...], lessons: tuple[str, ...], took: tuple[int, ...]
+) -> None:
+    """Every other season teaches a spell, which gives no experience."""
+    who = replace(
+        PETRA,
+        apprenticed_at=10,
+        virtues_and_flaws=also_with("vf_weak_parens"),
+        arts=arts_of(creo=1),
+    )
+    context = RuleContext(
+        saga=replace(INFO, date=first_morning(SeasonYear("Spring", now))),
+        character=who,
+        aura=NO_AURA,
+        catalog=CATALOG,
+    )
+    hugh = TypedTeacher(name="Hugh", score=5, communication=3, teaching=1)
+    of_spells = TypedTeacher(
+        name="Hugh",
+        lab_totals=(TypedLabTotal(technique="creo", form="ignem", total=9),),
+    )
+    plans = [
+        SeasonPlan(
+            id=f"{season} {year}",
+            character_id="petra",
+            year=year,
+            season=season,
+            activity=taught(THEORY)
+            if f"{season} {year}" in lessons
+            else learning(PALM),
+            typed_teacher=hugh if f"{season} {year}" in lessons else of_spells,
+        )
+        for year in range(1215, now)
+        for season in SEASONS
+        if f"{season} {year}" not in quiet
+    ]
+    usual = replace(who, virtues_and_flaws=MAY_CAST)
+    had, gave = (
+        {
+            str(each.season): sum(gain.xp for gain in each.gains)
+            for each in seasons_before(each, plans, lambda then, _: then)
+        }
+        for each in (replace(context, character=usual), context)
+    )
+    assert tuple(had[each] - gave[each] for each in (*quiet, *lessons)) == took
+
+
 @pytest.mark.usefixtures("magi")
 def test_an_apprenticeship_says_what_its_master_left_undone(
     writer: SingleWriter, path: Path
