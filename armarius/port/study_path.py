@@ -178,7 +178,8 @@ class _Path:
         these = "this season reaches"
         if len(steps) > 1:
             these = f"these {len(steps)} seasons reach"
-        return aim, (f"✘ Not reachable by then: {these} {self._score(then)}.",)
+        by_then = " by then" if self.by_year else ""
+        return aim, (f"✘ Not reachable{by_then}: {these} {self._score(then)}.",)
 
     def _nothing(self) -> str:
         about = subject_label(self.learner.found.context, self.subject)

@@ -13,7 +13,7 @@ from dataclasses import dataclass, replace
 from functools import partial
 
 from PySide6.QtCore import Qt
-from PySide6.QtWidgets import QPushButton, QTableView, QWidget
+from PySide6.QtWidgets import QLabel, QPushButton, QTableView, QWidget
 
 from ..markup import escape, markdown_text
 from ..port import Act, Entry, Fact, SectionView, SheetView
@@ -27,7 +27,7 @@ from .acts import (
 from .picks import Picks, mark_among
 from .places import at
 from .score_bars import Band, trait_list
-from .sections import dim_line, fact_grid, prose, section
+from .sections import dim_line, fact_grid, plain_line, prose, section
 from .sheet_parts import TextBlock, subheading
 from .style.tokens import XL, S
 from .themes import Palette
@@ -138,10 +138,25 @@ def _goals(listed: SectionView, on: On) -> QWidget:
         shown = _rows(listed, on, listed.columns.index("Goal"))
     else:
         shown = dim_line(listed.empty, p)
-    title = _counted(listed)
-    return _spaced(
-        table_section(listed, p, on.picks, on.ask, at(shown, listed.key), title=title)
-    )
+    title, parts = _counted(listed), [at(shown, listed.key), _why_not(listed, on)]
+    return _spaced(table_section(listed, p, on.picks, on.ask, *parts, title=title))
+
+
+def _why_not(listed: SectionView, on: On) -> QLabel:
+    """Says why what is greyed out for the one chosen is so, while anything is."""
+    line = plain_line("", on.p["label"])
+    whys = {
+        entry.key: "\n".join(act.why_not for act in entry.acts if act.why_not)
+        for entry in listed.entries
+    }
+
+    def choose(key: str) -> None:
+        line.setText(whys.get(key, ""))
+        line.setVisible(bool(line.text()))
+
+    line.hide()
+    on.picks.listed(listed.key, choose)
+    return line
 
 
 def _notes(listed: SectionView, on: On) -> QWidget:

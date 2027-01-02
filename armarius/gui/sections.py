@@ -95,6 +95,11 @@ def hint_line(words: str, p: Palette) -> QLabel:
     return text(words, p["label"], serif(HINT, italic=True), wrap=True)
 
 
+def plain_line(words: str, ink: str) -> QLabel:
+    """A line said as plainly as what it is of."""
+    return text(words, ink, serif(VALUE, symbols=True), wrap=True)
+
+
 def dim_line(words: str, p: Palette) -> QLabel:
     """What is said where there is nothing to show."""
     return text(words, p["dim"], serif(VALUE, italic=True))

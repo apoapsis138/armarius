@@ -23,6 +23,7 @@ def width_of(asked: Asked) -> int:
     if not questions:
         return WIDE if asked.to_settle else NARROW
     wide = any(each.kind == "blocks" and not each.opens for each in questions)
+    wide = wide or any(each.is_each_asked for each in asked.tables)
     return BROAD if wide else WIDE
 
 

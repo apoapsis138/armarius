@@ -12,7 +12,7 @@ from typing import Any
 import pytest
 from conftest import new_saga, writer_on
 from lesson_kit import PLAYER, STORYGUIDE, admit
-from season_kit import SPRING, plans
+from season_kit import SPRING, SUMMER, plans
 from test_vis_study import (
     BONUS,
     CATALOG,
@@ -27,7 +27,7 @@ from armarius.commands import Applied
 from armarius.port import Asked, planned_seasons
 from armarius.port.forms import Answer
 from armarius.port.plan_season import BY_DIE, PlanSeasonForm
-from armarius.records import Aura, Character, Place, VisLot
+from armarius.records import ArtXp, Aura, Character, Place, VisLot
 from armarius.seats import Viewer
 from armarius.store import SagaReader
 
@@ -117,6 +117,30 @@ def test_each_lot_of_the_art_has_its_pawns_chosen(tmp_path: Path):
     again = asked(path, PLAYER, {})
     assert [now for _, now in pawns(again)] == [2, 0, 1]
     assert _lengths(again) == ["This season only"]
+
+
+def test_a_later_season_takes_the_pawns_it_will_need_by_then(tmp_path: Path):
+    """Ignem 10 takes 2 pawns, and Ignem 11, which Spring's study gives them, 3."""
+    who = replace(holding(replace(ACORNS, pawns=9)), arts=(ArtXp(art="ignem", xp=65),))
+    path = new_saga(tmp_path, who, GROVE, info=INFO)
+
+    def summer(pawns: int) -> Asked:
+        form = PlanSeasonForm(character_id="marcus", season=SUMMER)
+        with SagaReader.open(path) as saga:
+            request: Any = form.request(saga, PLAYER, CATALOG)
+        return request.asked({**STUDY, "vis:acorns": pawns})
+
+    assert summer(3).problem == "Choose 1 fewer pawn: Ignem 10 takes 2."
+    save(path, PLAYER, STUDY)
+    for pawns in (2, 3):
+        assert not summer(pawns).problem
+    assert notes(summer(3)) == ["3 of 3 pawns chosen (one for every 5 levels or part)."]
+    takes = "Ignem 10 takes 2, and may take 3 by then."
+    assert summer(1).problem == f"Choose 1 more pawn: {takes}"
+    assert summer(4).problem == f"Choose 1 fewer pawn: {takes}"
+    # What Spring itself takes is never more than they need now.
+    spring = asked(path, PLAYER, {**STUDY, "vis:acorns": 3})
+    assert spring.problem == "Choose 1 fewer pawn: Ignem 10 takes 2."
 
 
 @pytest.mark.parametrize("viewer", [PLAYER, STORYGUIDE])

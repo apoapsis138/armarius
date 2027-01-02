@@ -1,6 +1,7 @@
 """A form's table whose rows answer one of its questions: one is chosen by its row,
 its menu or the keyboard, and where the port names one, by a button. A row may have
-buttons for acts of its own there too."""
+buttons for acts of its own there too. Where each row has a question of its own, the
+same asks it, but for coming to the row, which only marks it."""
 
 from __future__ import annotations
 
@@ -15,7 +16,7 @@ from ..port import Act, SectionView
 from .act_rows import HIGH, in_cell
 from .acts import act_button, asks_for_menu, build_row_menu
 from .places import at
-from .sections import hint_line
+from .sections import hint_line, plain_line
 from .style.titles import chapter_title
 from .style.tokens import M, S
 from .themes import Palette
@@ -42,7 +43,7 @@ class PickRows(QWidget):
     ) -> None:
         super().__init__()
         self.listed, self.open_to = listed, open_to
-        self._pick, self._ask, self._chosen = pick, ask, ""
+        self._pick, self._ask, self.chosen = pick, ask, ""
         #: The buttons that Tab comes to after the rows.
         self.asks: list[QPushButton] = []
         self._label = listed.chosen_by or _JOIN
@@ -78,10 +79,15 @@ class PickRows(QWidget):
         column = QVBoxLayout(self)
         column.setContentsMargins(0, 0, 0, 0)
         column.setSpacing(S)
+        for words in listed.advice:
+            column.addWidget(plain_line(words, p["foreground"]))
+        column.addSpacing(S * bool(listed.advice))
         column.addWidget(chapter_title(listed.title, p))
         column.addWidget(self.view)
         for words in listed.notes:
-            column.addWidget(hint_line(words, p))
+            plain = listed.is_each_asked
+            line = plain_line(words, p["label"]) if plain else hint_line(words, p)
+            column.addWidget(line)
         self.view.installEventFilter(self)
         self.view.setContextMenuPolicy(Qt.ContextMenuPolicy.CustomContextMenu)
         self.view.customContextMenuRequested.connect(self._menu_at)
@@ -119,18 +125,21 @@ class PickRows(QWidget):
 
     def show_chosen(self, key: str) -> None:
         """Mark that row as the one chosen; none for an empty key."""
-        self._chosen = key
+        self.chosen = key
         mark_key(self.view, key)
 
     def _choose(self, key: str) -> None:
         mark_key(self.view, key)
+        if self.listed.is_each_asked:
+            self._pick(key)
 
     def _came_to(self, *_: object) -> None:
         chosen = self.view.selectionModel().selectedRows()
         key = str(chosen[0].data(KEY)) if chosen else ""
-        if key and key != self._chosen:
-            self._chosen = key
-            self._pick(key)
+        if key and key != self.chosen:
+            self.chosen = key
+            if not self.listed.is_each_asked:
+                self._pick(key)
 
     def _menu_at(self, pos: QPoint) -> None:
         self._open_menu(self.view.indexAt(pos), pos)
@@ -159,6 +168,12 @@ class PickRows(QWidget):
             return True
         key = str(now.siblingAtColumn(0).data(KEY) or "")
         starts = not self.view.selectionModel().hasSelection()
+        if self.listed.is_each_asked:
+            if event.key() in _PICKS:
+                self._choose(key)
+            elif starts and event.key() in _STEPS:
+                mark_key(self.view, key)
+            return event.key() in _PICKS or (starts and event.key() in _STEPS)
         if key in self.open_to and starts and event.key() in (*_STEPS, *_PICKS):
             self._choose(key)
             return True

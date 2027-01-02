@@ -22,7 +22,7 @@ from ..port import Act, Asked, Fact, Question, SectionView
 from .act_rows import act_rows
 from .form_fields import Rows
 from .pick_rows import PickRows
-from .sections import fact_rows, hint_line
+from .sections import fact_rows, hint_line, plain_line
 from .style.pieces import serif, text
 from .style.titles import chapter_title
 from .style.tokens import VALUE, M, S
@@ -42,6 +42,7 @@ TALLEST = 820
 def fields_of(asked: Asked) -> tuple[Question, ...]:
     """What is asked in fields: all but what a table's rows answer."""
     by_rows = {each.answers for each in asked.tables}
+    by_rows |= {row.key for x in asked.tables if x.is_each_asked for row in x.entries}
     return tuple(each for each in asked.questions if each.key not in by_rows)
 
 
@@ -98,6 +99,12 @@ class Foot(QScrollArea):
         return found
 
 
+def _changed(parts: list[QWidget]) -> list[PickRows]:
+    """The tables whose rows are each changed in a box."""
+    rows = [each for each in parts if isinstance(each, PickRows)]
+    return [each for each in rows if each.listed.is_each_asked]
+
+
 class Outcome(QWidget):
     """What a form has to be settled first, its tables and its facts, drawn
     again only as they change, over what it says."""
@@ -108,9 +115,12 @@ class Outcome(QWidget):
         p: Palette,
         settle: Callable[[Act], object],
         answer: Callable[[str, str], object],
+        change: Callable[[str], object],
     ) -> None:
+        """`change` asks, in a box of its own, the question of that key."""
         super().__init__()
         self.says, self.p, self._settle, self._answer = says, p, settle, answer
+        self._change = change
         self._shown: tuple[
             SectionView | None, tuple[SectionView, ...], tuple[Fact, ...]
         ] = (None, (), ())
@@ -125,6 +135,8 @@ class Outcome(QWidget):
         self.says.setVisible(bool(self.says.text()))
         if (now := (asked.to_settle, asked.tables, asked.facts)) != self._shown:
             self._shown, before = now, self._parts
+            at = self.window().focusWidget()
+            was_in = {x.listed.key for x in _changed(before) if x.view is at}
             self._parts = [
                 part for each in asked.tables for part in self._table(each, asked)
             ]
@@ -141,6 +153,9 @@ class Outcome(QWidget):
             for place, part in enumerate(self._parts):
                 self._column.insertWidget(place, part)
                 part.show()
+            for rows in _changed(self._parts):
+                if rows.listed.key in was_in:
+                    rows.view.setFocus()
         return bool(self._parts or self.says.text())
 
     def stops(self) -> list[QWidget]:
@@ -156,6 +171,8 @@ class Outcome(QWidget):
     def _rows(self, listed: SectionView, asked: Asked) -> PickRows:
         """Its rows to choose from: those on show already, if only the one chosen
         is another, which keeps the keyboard where it is."""
+        if listed.is_each_asked:
+            return self._rows_to_change(listed)
         (question,) = [x for x in asked.questions if x.key == listed.answers]
         open_to = frozenset(x.key for x in listed.entries if x.key in question.values)
         for each in self._parts:
@@ -169,12 +186,22 @@ class Outcome(QWidget):
         pick = partial(self._answer, question.key)
         return PickRows(listed, open_to, self.p, pick, self._settle)
 
+    def _rows_to_change(self, listed: SectionView) -> PickRows:
+        """Its rows, at the one that was come to if it is still there."""
+        open_to = frozenset(each.key for each in listed.entries)
+        rows = PickRows(listed, open_to, self.p, self._change, self._settle)
+        for each in self._parts:
+            if isinstance(each, PickRows) and each.listed.key == listed.key:
+                rows.show_chosen(each.chosen)
+        return rows
+
     def _table(self, listed: SectionView, asked: Asked) -> list[QWidget]:
         columns = listed.columns
         if not listed.entries:
+            advice = [plain_line(x, self.p["foreground"]) for x in listed.advice]
             empty = hint_line(listed.empty, self.p)
-            return [chapter_title(listed.title, self.p), empty]
-        if listed.answers:
+            return [*advice, chapter_title(listed.title, self.p), empty]
+        if listed.answers or listed.is_each_asked:
             return [self._rows(listed, asked)]
         numeric = {columns.index(each) for each in listed.numeric_columns}
         rows = [(entry.key, entry.cells) for entry in listed.entries]
@@ -195,6 +222,7 @@ def make_words(
     confirming: bool,
     settle: Callable[[Act], object],
     answer: Callable[[str, str], object],
+    change: Callable[[str], object],
 ) -> tuple[QLabel, QLabel, QLabel, Foot | Outcome, Rows | None]:
     """Build and attach the form's rows container, summary label, warnings and
     error label to `column`. Only the last two never scroll out of view."""
@@ -207,7 +235,7 @@ def make_words(
     warns.hide()
     error = text("", p["text-error"], serif(VALUE, italic=True), wrap=True)
     error.setTextFormat(Qt.TextFormat.PlainText)
-    outcome = Outcome(says, p, settle, answer)
+    outcome = Outcome(says, p, settle, answer, change)
     foot: Foot | Outcome = outcome
     if listing:
         scrolls: Rows | None = None

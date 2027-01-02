@@ -31,7 +31,7 @@ from lesson_kit import (
     scores,
     table,
 )
-from season_kit import SPRING, advance, planning, plans
+from season_kit import SPRING, SUMMER, advance, planning, plans
 
 from armarius.calendarium import SeasonYear
 from armarius.commands import PlanSeason, SingleWriter
@@ -80,7 +80,6 @@ ABLE: dict[str, Any] = {**MAGUS, "arts": (ArtXp(art="creo", xp=210),)}
 TEACHER = replace(JULIA, **ABLE)
 FORM = StudyPathForm(character_id="marcus", goal_id="aim")
 READING = Activity(name="reading", subjects=(CREO,))
-SUMMER = SeasonYear("Summer", 1220)
 ON_CREO = ("Reading: On Creo", "Summa, Level 14", "+11 xp")
 SEEDS = ("Reading: Seeds of Making", "Tractatus", "+9 xp")
 VIS = ("Vis study: 3 pawns of Creo", "Die 6", "+6 xp")
