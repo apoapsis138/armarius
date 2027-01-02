@@ -27,6 +27,14 @@ from .command import Refused
 
 
 @dataclass(frozen=True, slots=True)
+class SeasonFaces:
+    """What the host's own dice fell for one character's season."""
+
+    character_id: str
+    faces: tuple[int, ...]
+
+
+@dataclass(frozen=True, slots=True)
 class VisThrow:
     """Somebody whose study of raw vis is to have its die, and all that it is
     thrown with. It reads nothing more of the saga, so that a front-end can throw

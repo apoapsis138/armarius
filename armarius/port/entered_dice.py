@@ -9,7 +9,7 @@ writer, never touching the saga while the window is open.
 
 from __future__ import annotations
 
-from collections.abc import Callable, Mapping
+from collections.abc import Callable, Iterable, Mapping, Sequence
 from dataclasses import dataclass, replace
 from itertools import count
 from typing import Final, Literal, Protocol
@@ -23,7 +23,7 @@ from ..commands import (
     entered_roll_probe,
 )
 from ..commands.rolling import RollCommand
-from ..rules import MOST_ENTERED_FACES, DieNeed, EnteredFaces, Roll
+from ..rules import MOST_ENTERED_FACES, DieMode, DieNeed, EnteredFaces, Roll
 from ..seats import DESKTOP, Viewer
 from ..store import SagaReads
 from .creation import signed
@@ -38,6 +38,7 @@ DICE_CHOICES: Final[Mapping[str, str]] = {
     DICE_ROLL: "Roll for me",
     DICE_ENTER: "I'll roll it",
 }
+FACE_SHOWN: Final = "the face your d10 shows, 0 to 9."
 
 
 def ask_dice_choice(asking: Asking, viewer: Viewer) -> DiceChoice:
@@ -53,6 +54,17 @@ def ask_dice_choice(asking: Asking, viewer: Viewer) -> DiceChoice:
         return DICE_ENTER
     picked = asking.pick("dice", "Dice", DICE_CHOICES, DICE_ROLL)
     return DICE_ENTER if picked == DICE_ENTER else DICE_ROLL
+
+
+class Throwing(Protocol):
+    """A throw that can be made again at each face typed, outside the writer."""
+
+    @property
+    def thrown_mode(self) -> DieMode: ...
+
+    def step(self, faces: Sequence[int]) -> DieNeed | Roll | Refused:
+        """How it falls by `faces`, or which die it needs next."""
+        ...
 
 
 class Telling(Protocol):
@@ -145,8 +157,7 @@ def _evaluate(
     faces: list[int] = []
     several, throw = probe.following is not None, probe
     for at in count(1):
-        note = "the face your d10 shows, 0 to 9."
-        note = f"Roll {at}: {note}" if several else note.capitalize()
+        note = f"Roll {at}: {FACE_SHOWN}" if several else FACE_SHOWN.capitalize()
         prefix = throw.thrown_mode if at == 1 else f"{throw.thrown_mode}_{at}"
         asked, made, problem = _throw(throw, prefix, note, given)
         questions += asked
@@ -160,8 +171,25 @@ def _evaluate(
     return tuple(questions), tuple(faces), ""
 
 
+def faces_of_each(
+    throws: Iterable[tuple[Throwing, str]], given: Mapping[str, Answer]
+) -> tuple[tuple[Question, ...], tuple[tuple[int, ...], ...] | None, str]:
+    """What `_throw` finds of several throws that hang on no other, in one window,
+    each with the note beside its first box. The faces of each, or None until
+    every die is typed."""
+    questions: list[Question] = []
+    faces: list[tuple[int, ...]] = []
+    for at, (throw, note) in enumerate(throws, start=1):
+        asked, made, problem = _throw(throw, f"{throw.thrown_mode}_{at}", note, given)
+        questions += asked
+        if made is None:
+            return tuple(questions), None, problem
+        faces.append(made[1])
+    return tuple(questions), tuple(faces), ""
+
+
 def _throw(
-    probe: EnteredRollProbe, mode: str, note: str, given: Mapping[str, Answer]
+    probe: Throwing, mode: str, note: str, given: Mapping[str, Answer]
 ) -> tuple[tuple[Question, ...], tuple[Roll, tuple[int, ...]] | None, str]:
     """Replay `probe` against faces typed in `given` under keys that start with
     `mode`, adding boxes as the die explodes or calls for botch dice. `note` goes

@@ -351,6 +351,8 @@ class Aftermath:
     alive: tuple[str, ...]
     #: Whether the host's dice are being entered, one roll after another.
     by_hand: bool = False
+    #: What to ask where no roll waits for those dice.
+    last: ActForm | None = None
 
     def request(
         self, saga: SagaReads, viewer: Viewer, catalog: Catalog
@@ -364,7 +366,10 @@ class Aftermath:
                     return window.request(saga, viewer, catalog)
             if not self.by_hand:
                 return None
-            return WaitingRoll().request(saga, viewer, catalog)
+            waiting = WaitingRoll().request(saga, viewer, catalog)
+            if waiting is None and self.last:
+                return self.last.request(saga, viewer, catalog)
+            return waiting
 
 
 def settling(

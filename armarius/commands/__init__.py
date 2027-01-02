@@ -64,6 +64,7 @@ from .dates import (
     SetDate,
     UndoAdvance,
     enters_dice_for,
+    season_dice_due,
     seasons_between,
     why_no_run,
 )
@@ -173,7 +174,7 @@ from .recovery import OverdidIt, RecoveryRoll, SetMagicalAid, SetMedics
 from .reserves import StopDrawingOnReserves
 from .rolling import LatestRoll, WithCharacter
 from .season_plans import DaysAway, PlanSeason, SeasonRuling, SetDefaultPlan, Went
-from .season_work import LacksPlan, lacking_plans, vis_throws
+from .season_work import LacksPlan, lacking_plans, season_throws
 from .seats import DeviceRevocation, SeatWriter
 from .sleep import RollTonightsSleep
 from .sources import (
@@ -236,6 +237,7 @@ from .virtue_drafts import (
     unexposed_virtue_parts,
 )
 from .vis_hunger import ConsumeVisPawn
+from .vis_study import SeasonFaces, VisThrow
 from .wounds import (
     AggravateLingeringInjury,
     RecordWound,
@@ -396,6 +398,7 @@ __all__ = [
     "SagaSettingsState",
     "SaveHouseRule",
     "SaveTraditionAndJoin",
+    "SeasonFaces",
     "SeasonRuling",
     "Seat",
     "SeatWriter",
@@ -436,6 +439,7 @@ __all__ = [
     "UndoAdvance",
     "UsedSource",
     "VirtueFlawDraft",
+    "VisThrow",
     "WeaponDraft",
     "Went",
     "WholeSaga",
@@ -473,6 +477,8 @@ __all__ = [
     "revealed_by_lesson",
     "revealed_by_medic",
     "saga_details_problem",
+    "season_dice_due",
+    "season_throws",
     "seasons_between",
     "sigils_held",
     "store_error_refusal",
@@ -482,6 +488,5 @@ __all__ = [
     "unexposed_tradition_parts",
     "unexposed_virtue_parts",
     "untaken",
-    "vis_throws",
     "why_no_run",
 ]

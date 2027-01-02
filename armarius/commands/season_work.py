@@ -49,7 +49,7 @@ from ..rules import (
     unattended,
     with_gains,
 )
-from ..seats import TABLE, can_read
+from ..seats import TABLE, Viewer, can_read
 from ..store import SagaReads
 from .due import SeasonWorking
 from .lessons import in_their_year, lesson_given
@@ -210,9 +210,17 @@ def unready(saga: SagaReads, catalog: Catalog) -> str:
     return " ".join((f"{ending} can't end yet.", *(each.words for each in lacking)))
 
 
-def vis_throws(saga: SagaReads, catalog: Catalog) -> tuple[VisThrow, ...]:
-    """Each die that the season now ending throws, in the order it throws them."""
-    return _vis_throws(_spending(saga, catalog))
+def season_throws(
+    saga: SagaReads, viewer: Viewer, catalog: Catalog
+) -> tuple[VisThrow, ...]:
+    """Each die that the season now ending throws for those `viewer` runs, in the
+    order it throws them. None says anything of the aura it is thrown in, which
+    may be another storyguide's secret and changes no die."""
+    return tuple(
+        replace(each, context=replace(each.context, aura=NO_AURA))
+        for each in _vis_throws(_spending(saga, catalog))
+        if viewer.runs(each.who)
+    )
 
 
 def _vis_throws(spending: list[_Spending]) -> tuple[VisThrow, ...]:

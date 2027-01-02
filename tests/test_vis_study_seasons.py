@@ -11,8 +11,10 @@ from typing import Any
 import pytest
 from conftest import Falls, assert_refused_unchanged, diary_read, new_saga, writer_on
 from season_kit import SPRING, planning, plans
+from test_vis_hunger import hunger_for
 from test_vis_study import INFO, NOT_THEIRS, magus, studies
 
+from armarius.catalog import load_definitive_edition
 from armarius.commands import (
     Actor,
     AdvanceSeason,
@@ -22,11 +24,16 @@ from armarius.commands import (
     PlanSeason,
     RecordsRead,
     Result,
+    SeasonFaces,
     Seat,
     SingleWriter,
     UndoAdvance,
     WholeSaga,
+    season_dice_due,
 )
+from armarius.port.downtime import DowntimeCheck, DowntimeForm, downtime_stopped
+from armarius.port.forms import ActForm, Answer
+from armarius.port.move_forms import AdvanceSeasonForm
 from armarius.records import (
     Aura,
     Character,
@@ -43,10 +50,12 @@ from armarius.remote.protocol import (
     build_command,
     decode_client_message,
 )
+from armarius.rules import NO_AURA
 from armarius.seats import DESKTOP, Viewer
 from armarius.store import SagaReader
 
 INFERNAL = "taint_infernal"
+BEGUN = SagaDate(year=1220, month=4, day=1)
 LAST_NIGHT = SagaDate(year=1220, month=5, day=31, night=True)
 #: Hidden from Ana, as is what taints the feather.
 GROVE = Place(id="grove", name="Grove", auras=(Aura(realm="magic", rating=4),))
@@ -57,9 +66,13 @@ BRUNA = replace(MARCUS, id="bruna", name="Bruna", owner="ben")
 CHOSEN = studies(acorns=2, feather=1)
 
 
-def saga(folder: Path, *people: Character, who_rolls: Any = "app") -> Path:
+def saga(
+    folder: Path,
+    *people: Character,
+    who_rolls: Any = "app",
+    day: SagaDate = BEGUN,
+) -> Path:
     begun = [replace(each, play_state="In Play") for each in people or (MARCUS,)]
-    day = SagaDate(year=1220, month=4, day=1)
     info = replace(INFO, date=day, who_rolls=who_rolls)
     studying = [
         SeasonPlan(
@@ -73,6 +86,10 @@ def saga(folder: Path, *people: Character, who_rolls: Any = "app") -> Path:
         for each in begun
     ]
     return new_saga(folder, GROVE, *begun, *studying, info=info)
+
+
+def faces(**fell: tuple[int, ...]) -> tuple[SeasonFaces, ...]:
+    return tuple(SeasonFaces(who, each) for who, each in fell.items())
 
 
 def whole(path: Path) -> WholeSaga:
@@ -177,19 +194,44 @@ def test_a_host_who_throws_their_own_dice_enters_each_on_the_last_night(
         assert rested.move.stopped == "dice due"
         assert now(path)[0] == LAST_NIGHT
         assert now(path)[1].raw_vis == MARCUS.raw_vis
-        for faces, words in (
+        for entered, words in (
             ((), "already waits for its dice"),
-            ((2,), "needed more dice"),
-            ((2, 9, 9), "More dice were entered"),
-            ((2, 10), "0 to 9"),
+            (faces(marcus=(2,)), "each whose roll"),
+            (faces(bruna=(2,), marcus=()), "needed more dice"),
+            # Nobody's are taken for another's, whatever they add up to.
+            (faces(bruna=(2, 9), marcus=(9,)), "More dice were entered"),
+            (faces(bruna=(2,), marcus=(10,)), "0 to 9"),
         ):
             asked = AdvanceSeason(
-                actor=Desk(), read=whole(path), own_dice=True, entered=faces
+                actor=Desk(), read=whole(path), own_dice=True, entered=entered
             )
             assert_refused_unchanged(writer, path, asked, match=words)
-        assert isinstance(ends(writer, path, entered=(2, 1, 3)), Applied)
+        assert isinstance(
+            ends(writer, path, entered=faces(bruna=(2,), marcus=(1, 3))), Applied
+        )
     gained = [ignem(now(path, each)[1]) - ignem(MARCUS) for each in ("bruna", "marcus")]
     assert gained == [6, 10]
+
+
+def test_what_else_is_due_that_night_is_settled_before_the_dice_are_entered(
+    tmp_path: Path,
+):
+    """DE p. 133. A hunger takes a pawn, and so may change how many dice fall."""
+    hungry = replace(
+        MARCUS, virtues_and_flaws=(*MARCUS.virtues_and_flaws, hunger_for("ignem"))
+    )
+    path = saga(tmp_path, hungry, who_rolls="every", day=LAST_NIGHT)
+    fell = faces(marcus=(7,))
+    with writer_on(path, dice=Falls()) as writer:
+        early = AdvanceSeason(actor=Desk(), read=whole(path), entered=fell)
+        assert_refused_unchanged(writer, path, early, match="doesn't wait")
+        rested = made(writer, asked_of(path, ENDS), {})
+        assert rested.move and rested.move.stopped == "dice due"
+        assert sum(each.pawns for each in now(path)[1].raw_vis) == (
+            sum(each.pawns for each in MARCUS.raw_vis) - 1
+        )
+        assert isinstance(ends(writer, path, entered=fell), Applied)
+    assert ignem(now(path)[1]) - ignem(MARCUS) == 11
 
 
 def test_faces_are_taken_only_from_the_host_where_the_work_waits_for_them(
@@ -198,10 +240,131 @@ def test_faces_are_taken_only_from_the_host_where_the_work_waits_for_them(
     path = saga(tmp_path, who_rolls="allowed")
     with writer_on(path) as writer:
         writer.admit("sg", "storyguide")
-        early = AdvanceSeason(actor=Desk(), read=whole(path), entered=(7,))
-        assert_refused_unchanged(writer, path, early, match="last night")
-        theirs = AdvanceSeason(actor=Seat("sg"), read=whole(path), entered=(7,))
-        assert_refused_unchanged(writer, path, theirs, match="Only the host")
+        fell = faces(marcus=(7,))
+        early = AdvanceSeason(actor=Desk(), read=whole(path), entered=fell)
+        assert_refused_unchanged(writer, path, early, match="doesn't wait")
+        # Refused before it is found stale.
+        theirs = AdvanceSeason(actor=Seat("sg"), read=WholeSaga(0), entered=fell)
+        assert_refused_unchanged(writer, path, theirs, reason="not permitted")
+
+
+CATALOG = load_definitive_edition()
+ENDS = AdvanceSeasonForm(ends=SPRING)
+
+
+def asked_of(path: Path, form: ActForm | None, viewer: Viewer = DESKTOP) -> Any:
+    assert form is not None
+    with SagaReader.open(path) as read:
+        return form.request(read, viewer, CATALOG)
+
+
+def labels(request: Any, given: dict[str, Answer] | None = None) -> list[str]:
+    return [each.label for each in request.asked(given or {}).questions]
+
+
+def made(writer: SingleWriter, request: Any, given: dict[str, Answer]) -> Applied:
+    result = writer.submit(request.command(given)).result(10)
+    assert isinstance(result, Applied), result
+    return result
+
+
+#: Bruna's 0 calls for a botch die for each pawn, and then Marcus throws a 9.
+FACES: dict[str, Answer] = {
+    "stress_1_face_0": "0",
+    "stress_1_botch_1": "4",
+    "stress_1_botch_2": "7",
+    "stress_1_botch_3": "2",
+    "stress_2_face_0": "9",
+}
+
+
+@pytest.mark.parametrize("setting", ["allowed", "every"])
+def test_the_window_asks_for_each_die_of_the_season_once_the_date_rests(
+    tmp_path: Path, setting: str
+):
+    path = saga(tmp_path, MARCUS, BRUNA, who_rolls=setting)
+    picks: dict[str, Answer] = {"dice": "enter"} if setting == "allowed" else {}
+    with writer_on(path, dice=Falls()) as writer:
+        begins = asked_of(path, ENDS)
+        assert labels(begins) == (["Dice"] if picks else [])
+        after = begins.then(made(writer, begins, picks))
+        assert now(path)[0] == LAST_NIGHT
+        # Left and asked for again, the same window is come to another way.
+        again = asked_of(path, ENDS)
+        if picks:
+            assert labels(again) == ["Dice"]
+            again = asked_of(path, again.command(picks))
+        window = asked_of(path, after)
+        for each in (window, again):
+            assert labels(each) == ["Stress die"]
+        shown = window.asked(FACES)
+        assert shown.about == (
+            "Bruna studies Ignem from 3 pawns of raw vis.\n"
+            "Marcus studies Ignem from 3 pawns of raw vis."
+        )
+        assert [each.label for each in shown.questions] == [
+            "Stress die",
+            *(f"A 0: botch die {at} of 3" for at in (1, 2, 3)),
+            "Stress die",
+        ]
+        assert [each.note for each in shown.questions if each.note] == [
+            f"{name}: the face your d10 shows, 0 to 9." for name in ("Bruna", "Marcus")
+        ]
+        assert (window.title, window.confirm) == ("Advance Season",) * 2
+        made(writer, window, FACES)
+    gained = [ignem(now(path, each)[1]) - ignem(MARCUS) for each in ("bruna", "marcus")]
+    assert gained == [4, 13]
+    assert now(path)[0] == SagaDate(year=1220, month=6, day=1)
+
+
+def test_only_the_host_is_asked_to_throw_and_for_those_they_run(tmp_path: Path):
+    theirs = replace(BRUNA, storyguide_id="sg", owner="", known=False)
+    path = saga(tmp_path, theirs, who_rolls="allowed")
+    assert labels(asked_of(path, ENDS)) == []
+    (tmp_path / "both").mkdir()
+    both = saga(tmp_path / "both", theirs, MARCUS, who_rolls="every", day=LAST_NIGHT)
+    with SagaReader.open(both) as read:
+        (throw,) = season_dice_due(read, DESKTOP, CATALOG)
+    # Nor is the host told of an aura that another storyguide may hide.
+    assert (throw.who.id, throw.context.aura) == ("marcus", NO_AURA)
+    with writer_on(both, dice=Falls(7)) as writer:
+        made(writer, asked_of(both, ENDS), {"stress_1_face_0": "2"})
+    gained = [ignem(now(both, each)[1]) - ignem(MARCUS) for each in ("bruna", "marcus")]
+    assert gained == [11, 6]
+    (tmp_path / "ours").mkdir()
+    ours = saga(tmp_path / "ours", who_rolls="allowed")
+    seat = Viewer("sg", "storyguide")
+    assert labels(asked_of(ours, ENDS, seat)) == []
+    with writer_on(ours) as writer:
+        made(writer, asked_of(ours, ENDS), {"dice": "enter"})
+    by_hand = replace(ENDS, by_hand=True)
+    assert asked_of(ours, by_hand, seat) is None
+    assert asked_of(ours, by_hand) is not None
+
+
+def test_downtime_rests_at_the_die_and_offers_to_advance_the_season(tmp_path: Path):
+    path = saga(tmp_path, who_rolls="allowed")
+    run = asked_of(path, DowntimeForm(season=SPRING))
+    given: dict[str, Answer] = {"season": "Summer", "year": 1220, "dice": "enter"}
+    assert "Dice" in labels(run, given)
+    with writer_on(path) as writer:
+        check = asked_of(path, run.command(given))
+        rested = made(writer, check, {})
+        told_it = check.done({}, rested)
+        # Asked for again, it is refused for the same die.
+        until = replace(SPRING, season="Summer")
+        again = DowntimeCheck(began=LAST_NIGHT, until=until, own_dice=True)
+        check = asked_of(path, again)
+        refused = assert_refused_unchanged(
+            writer, path, check.command({}), match="already waits"
+        )
+        for run_it in (told_it.downtime, check.refused(refused).downtime):
+            assert run_it.stopped == "dice due"
+            with SagaReader.open(path) as read:
+                stopped = downtime_stopped(read, DESKTOP, CATALOG, run_it)
+            assert stopped is not None and stopped.act is not None
+            assert stopped.facts[-1].value.endswith("Marcus's roll waits for its dice")
+            assert (stopped.act.label, stopped.act.form) == ("Advance Season", ENDS)
 
 
 def test_vis_gone_before_the_season_ends_holds_it_up(tmp_path: Path):

@@ -20,10 +20,12 @@ from ..commands import (
     Advance,
     AdvanceSeason,
     Applied,
+    Command,
     SetDate,
     Stopped,
     UndoAdvance,
     WholeSaga,
+    season_throws,
 )
 from ..records import LAST_YEAR, UNNAMED, Character, SagaDate, WhoRolls
 from ..rules import has_days
@@ -59,6 +61,7 @@ from .forms import (
 from .needs_you import still_to_plan
 from .recovered_roll import RecoveredRoll
 from .recovery_forms import Aftermath
+from .season_dice import asks_faces, dice_awaited, faces_given
 from .sheet import DatePanel, Fact, Passage, Summary
 
 ADVANCE_SEASON, UNDO_ADVANCE = "Advance Season", "Undo Advance"
@@ -118,21 +121,29 @@ class AdvanceForm:
 @dataclass(frozen=True, slots=True, kw_only=True)
 class AdvanceSeasonForm:
     """The move to the next season, made at once but for the choice of dice where
-    a roll falls due. While anyone the season waits for has no plan they can
-    carry out, it lists them instead. None once the season its page showed is
-    over, so that a second press ends no second season."""
+    a roll falls due, and the faces of the host's own once the date rests at the
+    season's. While anyone the season waits for has no plan they can carry out, it
+    lists them instead. None once the season its page showed is over, so that a
+    second press ends no second season."""
 
     ends: SeasonYear
+    #: Whether the host chose to throw the season's dice. None then if no die of
+    #: theirs waits.
+    by_hand: bool = False
 
     def request(
         self, saga: SagaReads, viewer: Viewer, catalog: Catalog
-    ) -> FormRequest | None:
+    ) -> FormRequest[Command | ActForm] | None:
         if viewer.role != "storyguide":
             return None
         with saga.snapshot():
             days, setting = almanac(saga, viewer, catalog), saga.info().who_rolls
-            names, settled = names_told(saga, viewer), settling(saga, viewer)
+            names = names_told(saga, viewer)
+            entering = replace(self, by_hand=True)
+            settled = settling(saga, viewer, last=entering)
             waits = still_to_plan(saga, viewer, catalog)
+            throws = season_throws(saga, viewer, catalog)
+            resting = dice_awaited(saga, viewer, catalog)
         now, next_ = days.now, next_season(self.ends)
         if season_of(now) != self.ends or next_.year > LAST_YEAR:
             return None
@@ -140,8 +151,22 @@ class AdvanceSeasonForm:
             actor=actor_for(viewer), read=WholeSaga(days.change_counter)
         )
         begun = f"{next_} has begun."
+        told = told_of_move(now, names, begun)
+        if self.by_hand and not resting:
+            return None
+        if resting and not waits.rows and (self.by_hand or setting == "every"):
+            return FormRequest(
+                title=ADVANCE_SEASON,
+                asks=lambda given: asks_faces(resting, given),
+                build=lambda given: replace(
+                    command, own_dice=True, entered=faces_given(resting, given)
+                ),
+                confirm=ADVANCE_SEASON,
+                done=told,
+                then=settled,
+            )
         due = [each for each in days.due if each.date <= first_morning(next_)]
-        dice = dice_asked(viewer, setting, due)
+        dice = dice_asked(viewer, setting, due, later=bool(throws))
         listed = Asked(
             questions=(),
             intro=_needed(len(waits.rows), self.ends),
@@ -156,9 +181,13 @@ class AdvanceSeasonForm:
                 if waits.rows or not (asked := dice(given))
                 else Asked(questions=asked)
             ),
-            build=lambda given: replace(command, own_dice=enters_dice(given)),
+            build=lambda given: (
+                entering
+                if resting and enters_dice(given)
+                else replace(command, own_dice=enters_dice(given))
+            ),
             confirm=ADVANCE_SEASON,
-            done=told_of_move(now, names, begun),
+            done=told,
             then=settled,
         )
 
@@ -309,9 +338,12 @@ def enters_dice(given: Given) -> bool:
     return given.get(_DICE) == DICE_ENTER
 
 
-def settling(saga: SagaReads, viewer: Viewer) -> Callable[[Applied], ActForm | None]:
+def settling(
+    saga: SagaReads, viewer: Viewer, *, last: ActForm | None = None
+) -> Callable[[Applied], ActForm | None]:
     """What to ask once a move is made: whether to spend Confidence on the roll
-    it rests at, then what came of it for those alive as it began."""
+    it rests at, then what came of it for those alive as it began, and `last` if
+    it rests for dice that no roll of theirs waits for."""
     alive = tuple(
         each.id
         for each in readable(saga, Character, viewer)
@@ -321,7 +353,7 @@ def settling(saga: SagaReads, viewer: Viewer) -> Callable[[Applied], ActForm | N
     def then(applied: Applied) -> ActForm | None:
         move = applied.move
         by_hand = move is not None and move.stopped == "dice due"
-        after = Aftermath(alive=alive, by_hand=by_hand)
+        after = Aftermath(alive=alive, by_hand=by_hand, last=last)
         if move is None or move.rolled_for is None:
             return after
         return RecoveredRoll(

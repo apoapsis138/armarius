@@ -46,11 +46,13 @@ Personality Trait, Reputation, Fatigue and Recovery rolls from a character's she
 ### As the date moves
 <!-- help: entered-dice-moves -->
 
-Some rolls fall due [as the date moves](help:moving-the-date): Recovery rolls, and the Stamina roll of someone Bound to (Realm).
+Some rolls fall due [as the date moves](help:moving-the-date): Recovery rolls, the Stamina roll of someone Bound to (Realm), and the die for a season spent studying raw vis.
 
 - **The app rolls**: the move makes them.
 - **Entered dice allowed**: where one falls due on the way, the move asks once whether the app rolls them all or you do.
 - **Every die entered**, or if you chose to roll: the date stops at each, and the Entered dice window opens for it. If you leave the window, the roll waits, and the date can't move past it. Make it from the character's sheet.
+
+The dice for raw vis are entered together, in one window for everyone who studied it, on the season's last night. If you leave that window, no vis is spent and the season hasn't ended. **Advance Season** opens it again.
 
 ### Entering dice
 <!-- help: entered-dice-entering -->
