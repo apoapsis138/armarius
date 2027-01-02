@@ -110,6 +110,7 @@ from ..commands import (
     RollPersonality,
     RollReputation,
     RollTonightsSleep,
+    RunDowntime,
     SeasonRuling,
     Seat,
     SetAuraChanges,
@@ -255,7 +256,7 @@ ErrorCode = Literal[
 
 #: The host and an app have to be built for the same one: raised by any change
 #: that would leave either misunderstanding the other.
-PROTOCOL_VERSION = 7
+PROTOCOL_VERSION = 8
 
 #: The bytes of a picture one message carries, in base64, all but the last.
 PIECE: Final = 11 * 1024
@@ -469,6 +470,18 @@ class AdvanceSeasonMsg(_WireModel):
     type: Literal["advance_season"]
     request_id: PlainId
     change_counter: int = Field(ge=0)
+    own_dice: bool = False
+    as_role: Role
+
+
+class RunDowntimeMsg(_WireModel):
+    """How long a run may be is the Command's to say, by the saga's own date."""
+
+    type: Literal["run_downtime"]
+    request_id: PlainId
+    change_counter: int = Field(ge=0)
+    season: Season
+    year: int = Field(ge=FIRST_YEAR, le=LAST_YEAR)
     own_dice: bool = False
     as_role: Role
 
@@ -1624,6 +1637,7 @@ CommandMessage = (
     | AdvanceMsg
     | SetDateMsg
     | AdvanceSeasonMsg
+    | RunDowntimeMsg
     | UndoAdvanceMsg
     | SwitchRuleMsg
     | SetAuraChangesMsg
@@ -2533,8 +2547,13 @@ def _deed_command(message: NoteDeedMsg, actor: Seat) -> Request:
     )
 
 
+type _DateMsg = (
+    AdvanceMsg | SetDateMsg | AdvanceSeasonMsg | RunDowntimeMsg | UndoAdvanceMsg
+)
+
+
 def _date_command(
-    message: AdvanceMsg | SetDateMsg | AdvanceSeasonMsg | UndoAdvanceMsg,
+    message: _DateMsg,
     actor: Seat,
 ) -> Request:
     if isinstance(message, UndoAdvanceMsg):
@@ -2550,6 +2569,14 @@ def _date_command(
         )
     if isinstance(message, SetDateMsg):
         return SetDate(actor=actor, read=read, target=message.target)
+    if isinstance(message, RunDowntimeMsg):
+        return RunDowntime(
+            actor=actor,
+            read=read,
+            until=SeasonYear(message.season, message.year),
+            own_dice=message.own_dice,
+            request_id=message.request_id,
+        )
     return AdvanceSeason(
         actor=actor,
         read=read,
@@ -2653,7 +2680,13 @@ def build_command(message: CommandMessage, seat_id: str) -> Request:
             return _record_command(message, actor)
         case CreateFromTemplateMsg() | CreateAndTakeMsg():
             return _new_character_command(message, actor)
-        case AdvanceMsg() | SetDateMsg() | AdvanceSeasonMsg() | UndoAdvanceMsg():
+        case (
+            AdvanceMsg()
+            | SetDateMsg()
+            | AdvanceSeasonMsg()
+            | RunDowntimeMsg()
+            | UndoAdvanceMsg()
+        ):
             return _date_command(message, actor)
         case SwitchRuleMsg() | SetAuraChangesMsg() | SetSagaDefaultMsg():
             return _house_rules_command(message, actor)
