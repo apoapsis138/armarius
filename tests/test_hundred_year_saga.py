@@ -18,7 +18,7 @@ from pathlib import Path
 from time import perf_counter
 
 import pytest
-from conftest import MAY_CAST, new_saga, writer_on
+from conftest import MAY_CAST, keep_line, new_saga, writer_on
 from season_kit import advance, planning
 
 from armarius.calendarium import next_season
@@ -118,7 +118,8 @@ def _repeat(path: Path, years: int) -> None:
                     again = f"{plan.id}-{more}"
                     tx.put(replace(plan, id=again, year=plan.year + more))
                 for line in lines:
-                    tx.keep_diary(
+                    keep_line(
+                        tx,
                         _later(line.date, more),
                         line.actor,
                         line.words,
@@ -235,7 +236,7 @@ def test_a_flooded_diary_still_opens_and_no_seats_view_grows(played: Path):
     with SagaStore.open(played) as saga, saga.write() as tx:
         today = saga.info().date
         for _ in range(FLOOD):
-            tx.keep_diary(today, FLOODER, "é" * 500, {FLOODED}, as_player=True)
+            keep_line(tx, today, FLOODER, "é" * 500, {FLOODED}, as_player=True)
     assert sent() == before
     size, took = _measured(played, "And an evening's flood")
     assert size < 60

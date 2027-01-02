@@ -42,8 +42,13 @@ books it names in `source_ids`, apart from `about`, so that it outlives them.
 names none. Once one is gone, `player_knew` says whether the character's player
 knew it as it went, and `source_known_to` which storyguides did, as
 `named_known_to` does. `undone` marks an entry whose change Undo Advance took
-back. `longer_text`, `version`, `edited` and the `removed_` columns are for an
-entry somebody typed.
+back.
+
+An entry somebody typed has a random `typed_id`, NULL for every other, and is
+about one character. `version`, `edited`, `longer_text` and the `removed_` columns
+are for these alone: `removed_at` is NULL while it is in use, and is otherwise its
+place in the order that its character's were Removed. Its `change_counter` is that
+of the last change to it.
 
 `diary_about` and `diary_record_id` hold the ids in those lists again, for a
 write to look one up by. Triggers fill them from `diary`, so nothing else
@@ -979,6 +984,15 @@ _V42 = (
 #: stop at. One saved before this says none of them, and is read so, as with `_V29`.
 _V43: tuple[str, ...] = ()
 
+#: An entry somebody typed has an id of its own, which says nothing of the others.
+_V44 = (
+    "ALTER TABLE diary ADD COLUMN typed_id TEXT",
+    "UPDATE diary SET typed_id = lower(hex(randomblob(16))), version = 1 "
+    "WHERE kind = 'typed'",
+    "CREATE UNIQUE INDEX diary_typed_id ON diary (typed_id) WHERE typed_id IS NOT NULL",
+    "CREATE INDEX diary_typed ON diary (about, removed_at) WHERE typed_id IS NOT NULL",
+)
+
 
 MIGRATIONS: tuple[Migration, ...] = (
     _statements(_V1),
@@ -1024,4 +1038,5 @@ MIGRATIONS: tuple[Migration, ...] = (
     _statements(_V41),
     _statements(_V42),
     _statements(_V43),
+    _statements(_V44),
 )

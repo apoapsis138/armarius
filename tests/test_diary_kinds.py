@@ -7,7 +7,7 @@ from pathlib import Path
 from typing import Any, get_args
 
 import pytest
-from conftest import damage_saga, enrol, writer_on
+from conftest import damage_saga, enrol, keep_line, writer_on
 from older_saga_kit import set_user_version
 from test_diary_pages import MARCH, WHO
 from test_seat_view import (
@@ -52,7 +52,7 @@ LAMP = Book(
 
 def _keep(path: Path, *about: str, words: str = "Said.", **kept: Any) -> None:
     with SagaStore.open(path) as saga, saga.write() as tx:
-        tx.keep_diary(MARCH, kept.pop("actor", "sg"), words, about, **kept)
+        keep_line(tx, MARCH, kept.pop("actor", "sg"), words, about, **kept)
 
 
 def _put(path: Path, *put: Character | Book) -> None:

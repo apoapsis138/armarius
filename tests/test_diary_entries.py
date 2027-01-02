@@ -1,0 +1,447 @@
+"""The entries people type in a character's Diary, at the Command seam: who may add,
+edit, Remove and Put Back which, what is refused, and how many are kept."""
+
+from __future__ import annotations
+
+import json
+from collections.abc import Callable, Iterator
+from dataclasses import replace
+from pathlib import Path
+from typing import Any
+
+import pytest
+from conftest import assert_refused_unchanged, damage_saga, keep_line, new_saga
+from seat_permissions_kit import (
+    ANA,
+    ANAS,
+    BEN,
+    BENS,
+    HIDDEN,
+    KNOWN,
+    OPEN,
+    OTHER_SG,
+    POOLED,
+    SG,
+)
+from test_character_conditions import seated
+
+from armarius.commands import (
+    Actor,
+    AddDiaryEntry,
+    AdvanceSeason,
+    Applied,
+    Desk,
+    EditDiaryEntry,
+    PutBackDiaryEntry,
+    RefusedFor,
+    RemoveDiaryEntry,
+    Seat,
+    SingleWriter,
+    UndoAdvance,
+    WholeSaga,
+)
+from armarius.commands.command import actor_name
+from armarius.diary_lines import (
+    MOST_LONGER_TEXT,
+    MOST_REMOVED,
+    MOST_TYPED_IN_USE,
+    MOST_TYPED_WORDS,
+    Removal,
+    TypedText,
+)
+from armarius.records import Character, SagaDate
+from armarius.store import DiaryEntry, InvalidRecord, SagaReader, SagaStore
+from armarius.store.transfer import export_saga, import_saga
+
+TODAY = SagaDate(year=1220, month=3, day=1)
+TOMORROW = replace(TODAY, day=2)
+NOT_YOURS = {
+    "A player may not make that change.",
+    "A storyguide may not make that change.",
+}
+
+
+@pytest.fixture(name="path")
+def path_fixture(tmp_path: Path) -> Path:
+    return new_saga(tmp_path, KNOWN, HIDDEN, ANAS, BENS, OPEN, POOLED)
+
+
+@pytest.fixture(name="writer")
+def writer_fixture(path: Path) -> Iterator[SingleWriter]:
+    with seated(path) as writer:
+        yield writer
+
+
+def add(actor: Actor, who: str = "anas", **said: Any) -> AddDiaryEntry:
+    saying: dict[str, Any] = {"date": TODAY, "words": "Said.", **said}
+    return AddDiaryEntry(actor=actor, character_id=who, **saying)
+
+
+def edit(actor: Actor, entry: DiaryEntry, **said: Any) -> EditDiaryEntry:
+    saying: dict[str, Any] = {"date": TODAY, "words": "Said again.", **said}
+    return EditDiaryEntry(actor=actor, **_of(entry), **saying)
+
+
+def remove(actor: Actor, entry: DiaryEntry) -> RemoveDiaryEntry:
+    return RemoveDiaryEntry(actor=actor, **_of(entry))
+
+
+def put_back(actor: Actor, entry: DiaryEntry) -> PutBackDiaryEntry:
+    return PutBackDiaryEntry(actor=actor, **_of(entry))
+
+
+def _of(entry: DiaryEntry) -> dict[str, Any]:
+    assert entry.typed is not None and entry.about is not None
+    (who,) = entry.about
+    return {
+        "character_id": who,
+        "entry_id": entry.typed.id,
+        "version": entry.typed.version,
+    }
+
+
+def held(path: Path) -> list[DiaryEntry]:
+    """Every entry somebody typed, in the order they were added."""
+    with SagaReader.open(path) as saga:
+        return [each for each in saga.diary() if each.typed]
+
+
+def applied(writer: SingleWriter, path: Path, command: Any) -> DiaryEntry:
+    """The last entry typed, once `command` is applied."""
+    result = writer.submit(command).result(10)
+    assert isinstance(result, Applied), result
+    assert result.event is not None
+    assert (result.event.records, result.event.saga) == (frozenset(), False)
+    return held(path)[-1]
+
+
+def fill(path: Path, count: int, *, removed: bool = False, who: str = "anas") -> None:
+    """Have Ana type so many entries, straight into the saga."""
+    with SagaStore.open(path) as saga:
+        with saga.write() as tx:
+            for number in range(count):
+                typed = TypedText(date=TODAY, words=f"Number {number}.")
+                tx.type_entry("ana", who, typed, as_player=True)
+        ids = [each.typed.id for each in saga.diary() if each.typed][-count:]
+        if removed:
+            with saga.write() as tx:
+                for typed_id in ids:
+                    tx.remove_entry(who, typed_id, "ana", as_player=True)
+
+
+@pytest.mark.parametrize(
+    ("actor", "who", "expected"),
+    [
+        (ANA, "anas", "applied"),
+        (ANA, "pooled", "applied"),
+        (BEN, "pooled", "applied"),
+        (SG, "bens", "applied"),
+        (Desk(), "anas", "applied"),
+        (BEN, "anas", "not permitted"),
+        (ANA, "open", "not permitted"),
+        (OTHER_SG, "bens", "not permitted"),
+        (ANA, "hidden", "not permitted"),
+        (ANA, "nobody", "not permitted"),
+        (Seat("stranger"), "anas", "revoked"),
+    ],
+)
+def test_who_may_add_to_whose_diary(
+    path: Path, writer: SingleWriter, actor: Actor, who: str, expected: str
+):
+    if expected != "applied":
+        assert_refused_unchanged(writer, path, add(actor, who), reason=_why(expected))
+        return
+    said = {"words": " Met\nGunnar. ", "longer_text": "At the ford.\r\n\r\nHe lied.\n"}
+    entry = applied(writer, path, add(actor, who, activity="Adventure", **said))
+    assert (entry.actor, entry.as_player) == (actor_name(actor), actor in (ANA, BEN))
+    assert (entry.about, entry.kind) == (frozenset({who}), "typed")
+    assert (entry.date, entry.activity) == (TODAY, "Adventure")
+    assert entry.words == "Met Gunnar."
+    assert entry.longer_text == "At the ford.\n\nHe lied."
+    with SagaReader.open(path) as saga:
+        assert len(saga.diary()) == 1
+
+
+def _why(expected: str) -> RefusedFor:
+    return "revoked" if expected == "revoked" else "not permitted"
+
+
+@pytest.fixture(name="of_armarius")
+def of_armarius_fixture(path: Path) -> str:
+    """The row id of a line of Armarius's own about Hugo."""
+    with SagaStore.open(path) as saga:
+        with saga.write() as tx:
+            keep_line(tx, TODAY, "ben", "Armarius's.", {"pooled"}, kind="vis")
+        return str(len(saga.diary()))
+
+
+def test_anothers_entry_armariuss_own_and_none_are_refused_alike(
+    path: Path, of_armarius: str, writer: SingleWriter
+):
+    """And so is a typed entry asked for as if it were in another Diary."""
+    by_ana = applied(writer, path, add(ANA, "pooled"))
+    by_sg = applied(writer, path, add(SG, "pooled"))
+    assert by_ana.typed and by_sg.typed
+    nobodys = {"character_id": "pooled", "version": 1}
+    elsewhere = _of(by_ana) | {"character_id": "anas"}
+    asked = [
+        *(edit(BEN, by_ana), remove(BEN, by_ana), put_back(BEN, by_ana)),
+        *(edit(BEN, by_sg), remove(BEN, by_sg), put_back(BEN, by_sg)),
+        *(edit(SG, by_ana), edit(ANA, by_sg)),
+        *(
+            command(actor=actor, entry_id=entry_id, **nobodys)
+            for command in (RemoveDiaryEntry, PutBackDiaryEntry)
+            for actor in (BEN, SG)
+            for entry_id in ("gone", of_armarius)
+        ),
+        RemoveDiaryEntry(actor=ANA, **elsewhere),
+        # As a storyguide, somebody hasn't what they typed as a player.
+        remove(OTHER_SG, by_ana),
+    ]
+    refused = {
+        assert_refused_unchanged(writer, path, each, reason="not permitted").words
+        for each in asked
+    }
+    assert refused == NOT_YOURS
+
+
+def test_an_entry_goes_with_the_role_it_was_typed_in(path: Path, writer: SingleWriter):
+    typed = applied(writer, path, add(ANA))
+    writer.admit("ana", "storyguide")
+    assert_refused_unchanged(writer, path, edit(ANA, typed), reason="not permitted")
+    as_storyguide = applied(writer, path, add(ANA))
+    writer.admit("ana", "player")
+    for asked in (edit(ANA, as_storyguide), remove(ANA, as_storyguide)):
+        assert_refused_unchanged(writer, path, asked, reason="not permitted")
+    assert applied(writer, path, edit(ANA, typed)).typed
+    assert [each.words for each in held(path)] == ["Said again.", "Said."]
+
+
+@pytest.mark.parametrize(
+    ("said", "words"),
+    [
+        ({"words": " \n "}, "one line of words"),
+        ({"words": "é" * (MOST_TYPED_WORDS + 1)}, "at most 200"),
+        ({"longer_text": "é" * (MOST_LONGER_TEXT + 1)}, "at most 2,000"),
+        ({"words": "\ud800"}, "half a letter"),
+        ({"date": TOMORROW}, "The saga is at 1 March 1220"),
+        ({"date": replace(TODAY, night=True)}, "by day"),
+    ],
+)
+def test_an_entry_that_cant_be_kept_is_refused(
+    path: Path, writer: SingleWriter, said: dict[str, Any], words: str
+):
+    most = {"words": "é" * MOST_TYPED_WORDS, "longer_text": "𝔄" * MOST_LONGER_TEXT}
+    entry = applied(writer, path, add(ANA, **most))
+    for asked in (add(ANA, **said), edit(ANA, entry, **said)):
+        assert_refused_unchanged(writer, path, asked, reason="invalid", match=words)
+
+
+def test_an_entry_changed_since_it_was_read_is_refused(
+    path: Path, writer: SingleWriter
+):
+    first = applied(writer, path, add(ANA))
+    second = applied(writer, path, edit(ANA, first, words="Second."))
+    assert second.words == "Second." and second.typed
+    assert second.typed.edited and second.typed.version == 2
+    for asked in (edit(ANA, first), remove(SG, first), put_back(ANA, second)):
+        assert_refused_unchanged(writer, path, asked, reason="stale")
+    gone = applied(writer, path, remove(SG, second))
+    for asked in (edit(ANA, second), edit(ANA, gone), remove(ANA, gone)):
+        assert_refused_unchanged(writer, path, asked, reason="stale")
+
+
+def test_who_removed_an_entry_says_who_puts_it_back(path: Path, writer: SingleWriter):
+    entry = applied(writer, path, add(ANA))
+    removed = applied(writer, path, remove(ANA, entry))
+    assert removed.typed
+    assert removed.typed.removed == Removal(by="ana", as_player=True, at=1)
+    back = applied(writer, path, put_back(ANA, removed))
+    assert back.typed and back.typed.removed is None and not back.typed.edited
+    by_host = applied(writer, path, remove(Desk(), back))
+    assert_refused_unchanged(writer, path, put_back(ANA, by_host), match="A player may")
+    # Any storyguide who runs the character, whichever one took it out.
+    assert applied(writer, path, put_back(OTHER_SG, by_host)).words == entry.words
+
+
+def test_a_full_diary_takes_no_more_until_one_is_removed(path: Path):
+    fill(path, 1, removed=True)
+    fill(path, MOST_TYPED_IN_USE)
+    gone, first, *_ = held(path)
+    with seated(path) as writer:
+        for asked in (add(SG), put_back(ANA, gone)):
+            words = "Tytalus's Diary has 1,000 entries in use, the most it holds."
+            assert_refused_unchanged(writer, path, asked, reason="invalid", match=words)
+        applied(writer, path, edit(ANA, first))
+        applied(writer, path, add(ANA, "pooled"))
+        applied(writer, path, remove(ANA, held(path)[1]))
+        applied(writer, path, put_back(ANA, gone))
+    with SagaReader.open(path) as saga:
+        assert saga.typed_in_use("anas") == MOST_TYPED_IN_USE
+
+
+def test_the_entry_removed_longest_ago_is_erased_past_the_most_kept(path: Path):
+    fill(path, MOST_REMOVED, removed=True)
+    fill(path, 1, removed=True, who="pooled")
+    with seated(path) as writer:
+        first, second, *_ = held(path)
+        # Put back and Removed again, it is the newest.
+        applied(writer, path, put_back(ANA, first))
+        applied(writer, path, remove(ANA, held(path)[0]))
+        applied(writer, path, add(ANA))
+        newest = applied(writer, path, remove(ANA, held(path)[-1]))
+        words = [each.words for each in held(path)]
+        assert len(words) == MOST_REMOVED + 1
+        assert first.words in words and second.words not in words
+        assert newest.typed and newest.typed.removed
+        assert_refused_unchanged(
+            writer, path, put_back(ANA, second), reason="not permitted"
+        )
+
+
+def test_undo_leaves_what_was_typed_and_asks_nothing_about_it(tmp_path: Path):
+    path = new_saga(tmp_path, KNOWN, replace(POOLED, storyguide_id=""))
+    with seated(path) as writer:
+        _typed_around_an_undo(path, writer)
+
+
+def _typed_around_an_undo(path: Path, writer: SingleWriter) -> None:
+    def sent(command: Any) -> None:
+        assert isinstance(writer.submit(command).result(10), Applied)
+
+    with SagaReader.open(path) as saga:
+        read = WholeSaga(saga.change_counter)
+        before = saga.versions(["pooled"])
+    sent(AdvanceSeason(actor=SG, read=read))
+    with SagaReader.open(path) as saga:
+        moved_to = saga.info().date
+    ahead = applied(writer, path, add(ANA, "pooled", date=moved_to, words="Later."))
+    applied(writer, path, add(Desk(), "pooled", words="By another storyguide."))
+    with SagaReader.open(path) as saga:
+        assert saga.versions(["pooled"]) == before
+    sent(UndoAdvance(actor=SG))
+    assert [(each.words, each.undone) for each in held(path)] == [
+        ("Later.", False),
+        ("By another storyguide.", False),
+    ]
+    # Its words can be put right though its day is now ahead of the saga's.
+    applied(writer, path, edit(ANA, ahead, date=moved_to))
+    later = replace(moved_to, year=moved_to.year + 1)
+    newest = held(path)[0]
+    assert_refused_unchanged(writer, path, edit(ANA, newest, date=later))
+
+
+def test_an_entry_about_a_deleted_character_isnt_the_next_ones_with_their_id(
+    path: Path,
+):
+    fill(path, 1)
+    (old,) = held(path)
+    with SagaStore.open(path) as saga:
+        with saga.write() as tx:
+            tx.delete(Character, "anas")
+        with saga.write() as tx:
+            tx.put(ANAS)
+    with seated(path) as writer:
+        assert_refused_unchanged(writer, path, remove(ANA, old), reason="not permitted")
+    with SagaReader.open(path) as saga:
+        assert saga.typed_in_use("anas") == 0
+
+
+def test_who_removed_an_entry_keeps_their_id_from_anyone_new(
+    path: Path, monkeypatch: pytest.MonkeyPatch
+):
+    fill(path, 1)
+    (typed,) = held(path)
+    assert typed.typed
+    with SagaStore.open(path) as saga:
+        with saga.write() as tx:
+            tx.remove_entry("anas", typed.typed.id, "player-aa", as_player=False)
+        ids = iter(("aa", "bb"))
+        monkeypatch.setattr("secrets.token_hex", lambda _: next(ids))
+        assert saga.seats().create_player("Cara", "player").id == "player-bb"
+
+
+def _exported(path: Path) -> dict[str, Any]:
+    with SagaReader.open(path) as saga:
+        return json.loads(export_saga(saga))
+
+
+def _imported(tmp_path: Path, document: dict[str, Any]) -> list[DiaryEntry]:
+    copy = tmp_path / "copy.armarius"
+    with import_saga(json.dumps(document), copy) as saga:
+        return saga.diary()
+
+
+def test_an_export_carries_what_was_typed_and_every_mark(
+    path: Path, writer: SingleWriter, tmp_path: Path
+):
+    applied(writer, path, add(ANA, longer_text="At the ford.", activity="Other"))
+    applied(writer, path, edit(ANA, held(path)[0], longer_text="At the bridge."))
+    applied(writer, path, add(ANA))
+    applied(writer, path, add(SG, "bens"))
+    applied(writer, path, remove(ANA, held(path)[1]))
+    applied(writer, path, remove(SG, held(path)[0]))
+    had = held(path)
+    kept = _imported(tmp_path, _exported(path))
+    marks = [(each.typed, old.typed) for each, old in zip(kept, had, strict=True)]
+    for new, old in marks:
+        assert new and old
+        assert (new.edited, new.removed, new.version) == (old.edited, old.removed, 1)
+        assert new.id != old.id
+    same = {"change_counter": 0, "typed": None}
+    assert [replace(e, **same) for e in kept] == [replace(e, **same) for e in had]
+
+
+def _line(document: dict[str, Any], **changed: Any) -> None:
+    document["diary"][0] |= changed
+
+
+def _marked(document: dict[str, Any], **changed: Any) -> None:
+    document["diary"][0]["typed"] |= changed
+
+
+def _many(removed: bool) -> Callable[[dict[str, Any]], None]:
+    most = MOST_REMOVED if removed else MOST_TYPED_IN_USE
+
+    def change(document: dict[str, Any]) -> None:
+        mark = {"by": "ana", "as_player": True, "at": 1} if removed else None
+        _marked(document, removed=mark)
+        document["diary"] = document["diary"][:1] * (most + 1)
+
+    return change
+
+
+@pytest.mark.parametrize(
+    "change",
+    [
+        lambda d: _line(d, words="x" * (MOST_TYPED_WORDS + 1)),
+        lambda d: _marked(d, longer_text="x" * (MOST_LONGER_TEXT + 1)),
+        lambda d: _line(d, kind="vis"),
+        lambda d: _line(d, typed=None),
+        lambda d: _line(d, undone=True),
+        lambda d: _line(d, read_by_all=True),
+        lambda d: _line(d, about=["anas", "pooled"]),
+        lambda d: _line(d, named=["pooled"]),
+        lambda d: _marked(d, removed={"by": "ana", "as_player": True, "at": 0}),
+        lambda d: _marked(d, removed={"by": "ana", "as_player": True}),
+        lambda d: _marked(d, id="mine"),
+        _many(removed=False),
+        _many(removed=True),
+    ],
+)
+def test_an_import_with_an_entry_nobody_could_type_is_refused_whole(
+    path: Path, tmp_path: Path, change: Callable[[dict[str, Any]], None]
+):
+    fill(path, 1)
+    document = _exported(path)
+    change(document)
+    with pytest.raises(InvalidRecord):
+        _imported(tmp_path, document)
+    assert not (tmp_path / "copy.armarius").exists()
+
+
+def test_an_entry_with_half_its_marks_is_damage(path: Path):
+    fill(path, 1)
+    damage_saga(path, "UPDATE diary SET removed_at = 1")
+    with pytest.raises(Exception, match="damaged"):
+        held(path)

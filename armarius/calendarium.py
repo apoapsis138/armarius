@@ -68,7 +68,12 @@ _BEGINS: Final[dict[Season, int]] = {
 def in_words(date: SagaDate) -> str:
     """Such as "the morning of 10 June 1220"."""
     time = "night" if date.night else "morning"
-    return f"the {time} of {date.day} {MONTHS[date.month - 1]} {date.year}"
+    return f"the {time} of {day_in_words(date)}"
+
+
+def day_in_words(date: SagaDate) -> str:
+    """Such as "10 June 1220"."""
+    return f"{date.day} {MONTHS[date.month - 1]} {date.year}"
 
 
 WHICH: Final[dict[Which, str]] = {

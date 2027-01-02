@@ -4,8 +4,9 @@ them by, and the role they hold now."""
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import Literal
+from typing import Literal, NamedTuple
 
+from ..diary_lines import Removal
 from ..records import (
     HOST,
     TROUPE,
@@ -86,6 +87,35 @@ class Viewer:
         if self.runs(record):
             return "storyguide"
         return "player" if self.plays(record) else "anyone"
+
+
+class TypedActs(NamedTuple):
+    """What a viewer who plays or runs a character may do with an entry typed in
+    their Diary, whether or not it is Removed."""
+
+    edit: bool = False
+    remove: bool = False
+    put_back: bool = False
+
+
+def typed_acts(
+    viewer: Viewer, writer: str, removal: Removal | None, *, by_player: bool
+) -> TypedActs:
+    """Its writer, in the role they wrote it in, edits it. They Remove it, and a
+    storyguide a player's. Whoever Removed it puts it back, and any storyguide, so
+    that no player brings back what a storyguide took out."""
+
+    def is_theirs(actor: str, *, as_player: bool) -> bool:
+        return viewer.id == actor and as_player == (viewer.role == "player")
+
+    runs = viewer.role == "storyguide"
+    own = is_theirs(writer, as_player=by_player)
+    return TypedActs(
+        edit=own,
+        remove=own or (runs and by_player),
+        put_back=runs
+        or (is_theirs(removal.by, as_player=removal.as_player) if removal else own),
+    )
 
 
 def may_take(standing: Standing, play_state: PlayState) -> bool:

@@ -24,7 +24,16 @@ from pathlib import Path
 from sqlite3 import Connection
 from typing import Any, Final, Self, cast, get_args
 
-from ..diary_lines import Activity, DiaryKind, DiarySource, row_of
+from ..diary_lines import (
+    MOST_REMOVED,
+    Activity,
+    DiaryKind,
+    DiarySource,
+    Removal,
+    TypedMarks,
+    TypedText,
+    row_of,
+)
 from ..records import (
     SEASONS,
     TROUPE,
@@ -78,7 +87,7 @@ class Overflow:
 class DiaryEntry:
     """What one change did, in plain words, and when in the saga."""
 
-    #: The change counter the change was written at.
+    #: The change counter the change was written at, or a typed entry last changed.
     change_counter: int
     date: SagaDate
     #: The Remote seat that asked for the change; empty for the host.
@@ -105,6 +114,9 @@ class DiaryEntry:
     activity: Activity | None = None
     #: Whether Undo Advance took back the change it tells of.
     undone: bool = False
+    longer_text: str = ""
+    #: None unless somebody typed it.
+    typed: TypedMarks | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -158,6 +170,11 @@ def _parse_source(
     )
 
 
+def _new_typed_columns(kind: str | None) -> tuple[str | None, int]:
+    """A new entry's `typed_id` and `version`."""
+    return (secrets.token_hex(16), 1) if kind == "typed" else (None, 0)
+
+
 def _source_columns(source: DiarySource | None) -> tuple[object, ...]:
     """Of `_SOURCE_COLUMNS`, in their order."""
     if source is None:
@@ -172,6 +189,30 @@ def _source_columns(source: DiarySource | None) -> tuple[object, ...]:
     )
 
 
+def _parse_typed(
+    columns: tuple[str | None, int, int, int | None, str | None, int],
+    kind: str | None,
+    path: Path,
+) -> TypedMarks | None:
+    """What `_TYPED_COLUMNS` hold. Only an entry of that kind has any."""
+    typed_id, version, edited, removed_at, removed_by, as_player = columns
+    removed = None
+    if removed_at is not None and removed_by is not None:
+        removed = Removal(by=removed_by, as_player=bool(as_player), at=removed_at)
+    if (typed_id is None) is (kind == "typed") or (
+        removed is None and (removed_at, removed_by) != (None, None)
+    ):
+        raise UnreadableSaga(f"Diary entry in {path.name} is damaged.")
+    if typed_id is None:
+        return None
+    return TypedMarks(
+        id=typed_id, version=version, edited=bool(edited), removed=removed
+    )
+
+
+_TYPED_COLUMNS: Final = (
+    "typed_id, version, edited, removed_at, removed_by, removed_as_player"
+)
 _SOURCE_COLUMNS: Final = "source_ids, unnamed_words, player_knew, source_known_to"
 #: The lists of names a player may have to know to read of that record, each
 #: found by one look at the index however many entries share it.
@@ -444,6 +485,25 @@ class SagaReads:
             player,
         )
 
+    def typed_entry(self, character_id: str, typed_id: str) -> DiaryEntry | None:
+        """That entry, if somebody typed it in that character's Diary. Once another
+        character has their id, it is in nobody's."""
+        found = self._entries(
+            "FROM diary WHERE typed_id = ? AND about = ?",
+            typed_id,
+            _ids({character_id}),
+        )
+        return found[0] if found else None
+
+    def typed_in_use(self, character_id: str) -> int:
+        """How many entries typed in that character's Diary aren't Removed."""
+        ((count,),) = self._rows(
+            "SELECT count(*) FROM diary WHERE typed_id IS NOT NULL AND about = ? "
+            "AND removed_at IS NULL",
+            (_ids({character_id}),),
+        )
+        return count
+
     def diary_naming(self, record_ids: Collection[str]) -> dict[int, DiaryEntry]:
         """The Diary entries that name one of those records beside whom they are
         about, or have one for a source, by their own ids."""
@@ -463,7 +523,7 @@ class SagaReads:
         rows = self._rows(
             "SELECT year, month, day, night, change_counter, actor, words, about, "
             "as_player, read_by_all, kind, named, activity, undone, named_known_to, "
-            f"id, {_SOURCE_COLUMNS} {found}",
+            f"id, longer_text, {_SOURCE_COLUMNS}, {_TYPED_COLUMNS} {found}",
             values,
         )
         # Most share a date and what they are about with others.
@@ -483,7 +543,9 @@ class SagaReads:
                 activity=_parse_activity(row[12], self.path),
                 undone=bool(row[13]),
                 named_known_to=ids_of(row[14]),
-                source=_parse_source(row[16:], self.path),
+                longer_text=row[16],
+                source=_parse_source(row[17:21], self.path),
+                typed=_parse_typed(row[21:], row[10], self.path),
             )
             for row in rows
         }
@@ -739,9 +801,10 @@ class Transaction:
             "INSERT INTO diary "
             "(change_counter, year, month, day, night, "
             "actor, words, about, as_player, read_by_all, records, saga_changed, "
-            f"kind, for_players, named, activity, {_SOURCE_COLUMNS}) "
+            f"kind, for_players, named, activity, {_SOURCE_COLUMNS}, "
+            "typed_id, version) "
             "SELECT change_counter, year, month, day, night, "
-            f"{', '.join('?' * 15)} FROM saga",
+            f"{', '.join('?' * 17)} FROM saga",
             (
                 actor,
                 words,
@@ -755,10 +818,78 @@ class Transaction:
                 _ids(named),
                 activity,
                 *_source_columns(source),
+                *_new_typed_columns(kind),
             ),
         )
         self._told |= self.fresh
         self.fresh = set()
+
+    def type_entry(
+        self, actor: str, character_id: str, typed: TypedText, *, as_player: bool
+    ) -> None:
+        """Keep an entry that `actor` typed in that character's Diary. Undo Advance
+        has nothing to take back of it."""
+        date = boundary.date_columns(typed.date).values()
+        self._connection.execute(
+            "INSERT INTO diary (change_counter, year, month, day, night, actor, "
+            "as_player, about, kind, for_players, words, activity, longer_text, "
+            f"typed_id, version) VALUES ({', '.join('?' * 15)})",
+            (
+                *(self._change(), *date, actor, as_player, _ids({character_id})),
+                *("typed", row_of("typed").for_players),
+                *(typed.words, typed.activity, typed.longer_text),
+                *_new_typed_columns("typed"),
+            ),
+        )
+
+    def edit_entry(self, typed_id: str, typed: TypedText) -> None:
+        self._set_typed(
+            typed_id,
+            "(year, month, day, night, words, activity, longer_text, edited) = "
+            "(?, ?, ?, ?, ?, ?, ?, 1)",
+            *boundary.date_columns(typed.date).values(),
+            typed.words,
+            typed.activity,
+            typed.longer_text,
+        )
+
+    def remove_entry(
+        self, character_id: str, typed_id: str, by: str, *, as_player: bool
+    ) -> None:
+        """Mark that typed entry Removed, and erase the longest Removed of the
+        character's past the most that are kept."""
+        about = _ids({character_id})
+        self._set_typed(
+            typed_id,
+            "(removed_at, removed_by, removed_as_player) = ((SELECT "
+            "ifnull(max(removed_at), 0) + 1 FROM diary "
+            "WHERE typed_id IS NOT NULL AND about = ?), ?, ?)",
+            about,
+            by,
+            as_player,
+        )
+        self._connection.execute(
+            "DELETE FROM diary WHERE typed_id IN (SELECT typed_id FROM diary "
+            "WHERE typed_id IS NOT NULL AND about = ? AND removed_at IS NOT NULL "
+            "ORDER BY removed_at DESC LIMIT -1 OFFSET ?)",
+            (about, MOST_REMOVED),
+        )
+
+    def put_back_entry(self, typed_id: str) -> None:
+        self._set_typed(
+            typed_id,
+            "(removed_at, removed_by, removed_as_player) = (NULL, NULL, 0)",
+        )
+
+    def _set_typed(self, typed_id: str, columns: str, *values: object) -> None:
+        stamp = self._change()
+        done = self._connection.execute(
+            f"UPDATE diary SET {columns}, version = version + 1, change_counter = ? "
+            "WHERE typed_id = ?",
+            (*values, stamp, typed_id),
+        )
+        if done.rowcount != 1:
+            raise MissingRecord(f"There is no typed entry {typed_id!r}.")
 
     def mark_undoable(self, undoable: bool) -> None:
         """Say whether this write is the move of the date that can be undone,
@@ -809,29 +940,17 @@ class Transaction:
                 ),
             )
 
-    def keep_diary(
-        self,
-        date: SagaDate,
-        actor: str,
-        words: str,
-        about: Iterable[str] | None = None,
-        *,
-        as_player: bool = False,
-        read_by_all: bool = False,
-        kind: str | None = None,
-        named: Iterable[str] = (),
-        named_known_to: Iterable[str] | None = None,
-        source: DiarySource | None = None,
-        activity: Activity | None = None,
-        undone: bool = False,
-    ) -> None:
+    def keep_entry(self, entry: DiaryEntry) -> None:
         """Keep a Diary entry as an export held it, after those already
         kept, at this write's change counter. Its change was made elsewhere,
         so it gives Undo Advance nothing: `records` and `saga_changed` stay at
         their defaults. Only this Armarius's own table says whether its `kind` is
-        for players. InvalidRecord, keeping nothing, if it has no words."""
-        if not words.strip():
+        for players, and one somebody typed gets an id of its own here.
+        InvalidRecord, keeping nothing, if it has no words."""
+        if not entry.words.strip():
             raise InvalidRecord("A Diary entry needs words.")
+        typed = entry.typed
+        removed = typed and typed.removed
         with self._all_or_nothing():
             stamp = self._change()
             try:
@@ -840,27 +959,35 @@ class Transaction:
                     "(year, month, day, night, "
                     "change_counter, actor, words, about, as_player, read_by_all, "
                     "kind, for_players, named, named_known_to, activity, undone, "
-                    f"{_SOURCE_COLUMNS}) VALUES ({', '.join('?' * 20)})",
+                    f"{_SOURCE_COLUMNS}, typed_id, version, "
+                    "longer_text, edited, removed_at, removed_by, removed_as_player) "
+                    f"VALUES ({', '.join('?' * 27)})",
                     (
-                        *boundary.date_columns(date).values(),
+                        *boundary.date_columns(entry.date).values(),
                         stamp,
-                        actor,
-                        words,
-                        _ids(about),
-                        as_player,
-                        read_by_all,
-                        kind,
-                        row_of(kind).for_players,
-                        _ids(named),
-                        _ids(named_known_to),
-                        activity,
-                        undone,
-                        *_source_columns(source),
+                        entry.actor,
+                        entry.words,
+                        _ids(entry.about),
+                        entry.as_player,
+                        entry.read_by_all,
+                        entry.kind,
+                        row_of(entry.kind).for_players,
+                        _ids(entry.named),
+                        _ids(entry.named_known_to),
+                        entry.activity,
+                        entry.undone,
+                        *_source_columns(entry.source),
+                        *_new_typed_columns(entry.kind),
+                        entry.longer_text,
+                        typed is not None and typed.edited,
+                        removed and removed.at,
+                        removed and removed.by,
+                        removed is not None and removed.as_player,
                     ),
                 )
             except sqlite3.IntegrityError:
                 raise InvalidRecord(
-                    f"Diary entry {words!r} isn't one a saga can keep."
+                    f"Diary entry {entry.words!r} isn't one a saga can keep."
                 ) from None
 
     @contextmanager

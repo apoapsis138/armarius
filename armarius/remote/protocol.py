@@ -39,6 +39,7 @@ from ..commands import (
     AddBook,
     AddCalendarEntry,
     AddCondition,
+    AddDiaryEntry,
     AddGoal,
     AddPlace,
     AddRawVis,
@@ -71,6 +72,7 @@ from ..commands import (
     EditBook,
     EditCalendarEntry,
     EditCondition,
+    EditDiaryEntry,
     EditGoal,
     EditHermeticBackground,
     EditPlace,
@@ -93,12 +95,14 @@ from ..commands import (
     Parens,
     PlanSeason,
     Put,
+    PutBackDiaryEntry,
     RaiseConfidenceScore,
     RecordsRead,
     RecordWound,
     RecoveryRoll,
     RefundCreationXp,
     RefusedFor,
+    RemoveDiaryEntry,
     RemoveGoal,
     RemoveWound,
     RenameAbility,
@@ -144,6 +148,8 @@ from ..commands.character_command import MOST_NOTE
 from ..commands.rolling import RollCommand, With, WithCharacter
 from ..commands.taking import MOST_CHANGES
 from ..commands.writer import Request
+from ..diary_lines import MOST_LONGER_TEXT, MOST_TYPED_WORDS
+from ..diary_lines import Activity as DiaryActivity
 from ..records import (
     DAY_KINDS,
     FIRST_YEAR,
@@ -258,7 +264,7 @@ ErrorCode = Literal[
 
 #: The host and an app have to be built for the same one: raised by any change
 #: that would leave either misunderstanding the other.
-PROTOCOL_VERSION = 11
+PROTOCOL_VERSION = 12
 
 #: The bytes of a picture one message carries, in base64, all but the last.
 PIECE: Final = 11 * 1024
@@ -1233,6 +1239,53 @@ class RemoveGoalMsg(_CharacterMsg):
 AnyGoalMsg = AddGoalMsg | EditGoalMsg | RemoveGoalMsg
 
 
+class _DiaryEntryMsg(_WireModel):
+    """Nothing in one says who typed or Removed an entry: that is whose connection
+    it came by."""
+
+    request_id: PlainId
+    character_id: PlainId
+    as_role: Role
+
+
+class _SaidDiaryEntryMsg(_DiaryEntryMsg):
+    """The whole of what somebody types of an entry, so that leaving a part out
+    can't clear it."""
+
+    date: SagaDate
+    words: str = Field(min_length=1, max_length=MOST_TYPED_WORDS)
+    activity: DiaryActivity | None
+    longer_text: str = Field(max_length=MOST_LONGER_TEXT)
+
+
+class _HeldDiaryEntryMsg(_DiaryEntryMsg):
+    """A change to an entry as the seat read it."""
+
+    entry_id: PlainId
+    version: int = Field(ge=1)
+
+
+class AddDiaryEntryMsg(_SaidDiaryEntryMsg):
+    type: Literal["add_diary_entry"]
+
+
+class EditDiaryEntryMsg(_SaidDiaryEntryMsg, _HeldDiaryEntryMsg):
+    type: Literal["edit_diary_entry"]
+
+
+class RemoveDiaryEntryMsg(_HeldDiaryEntryMsg):
+    type: Literal["remove_diary_entry"]
+
+
+class PutBackDiaryEntryMsg(_HeldDiaryEntryMsg):
+    type: Literal["put_back_diary_entry"]
+
+
+AnyDiaryEntryMsg = (
+    AddDiaryEntryMsg | EditDiaryEntryMsg | RemoveDiaryEntryMsg | PutBackDiaryEntryMsg
+)
+
+
 class _SaidRawVisMsg(_CharacterMsg):
     """What anyone may say of a lot of vis. None of it says anything of a Taint,
     so that a player's message can't."""
@@ -1690,6 +1743,7 @@ CommandMessage = (
     | EditHermeticBackgroundMsg
     | GiveGearMsg
     | AnyGoalMsg
+    | AnyDiaryEntryMsg
     | AnyRawVisMsg
     | RecordWoundMsg
     | RemoveWoundMsg
@@ -2241,6 +2295,38 @@ def _goal_command(message: AnyGoalMsg, actor: Seat) -> Request:
     )
 
 
+def _diary_entry_command(message: AnyDiaryEntryMsg, actor: Seat) -> Request:
+    who = message.character_id
+    if isinstance(message, AddDiaryEntryMsg):
+        return AddDiaryEntry(
+            actor=actor,
+            character_id=who,
+            date=message.date,
+            words=message.words,
+            activity=message.activity,
+            longer_text=message.longer_text,
+        )
+    entry_id, version = message.entry_id, message.version
+    if isinstance(message, EditDiaryEntryMsg):
+        return EditDiaryEntry(
+            actor=actor,
+            character_id=who,
+            entry_id=entry_id,
+            version=version,
+            date=message.date,
+            words=message.words,
+            activity=message.activity,
+            longer_text=message.longer_text,
+        )
+    if isinstance(message, RemoveDiaryEntryMsg):
+        return RemoveDiaryEntry(
+            actor=actor, character_id=who, entry_id=entry_id, version=version
+        )
+    return PutBackDiaryEntry(
+        actor=actor, character_id=who, entry_id=entry_id, version=version
+    )
+
+
 def _raw_vis_command(message: AnyRawVisMsg, actor: Seat) -> Request:
     read, who = RecordsRead(message.read), message.character_id
     if isinstance(message, DeleteRawVisMsg):
@@ -2766,6 +2852,8 @@ def build_command(message: CommandMessage, seat_id: str) -> Request:
             return _gear_command(message, actor)
         case AddGoalMsg() | EditGoalMsg() | RemoveGoalMsg():
             return _goal_command(message, actor)
+        case _DiaryEntryMsg():
+            return _diary_entry_command(message, actor)
         case AddConditionMsg() | EditConditionMsg() | DeleteConditionMsg():
             return _condition_command(message, actor)
         case SetConditionsMsg():

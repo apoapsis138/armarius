@@ -88,6 +88,7 @@ from .command import (
 )
 from .creation import FinishCreation
 from .dates import UndoAdvance
+from .diary_entries import DiaryEntryCommand
 from .edits import Create, Put
 from .hermetic_background import EditHermeticBackground
 from .permissions import PERMISSIONS, Rule, permits
@@ -615,7 +616,7 @@ class SingleWriter:
         rule: Rule | None,
     ) -> Result:
         """Restore the game state from before the last move of the date in one transaction.
-        Returns `NeedsConfirmation` if changes landed after the move and
+        Returns `NeedsConfirmation` if changes it would discard landed after the move and
         `confirm_at` does not match the current counter, or `LEFT_TO_HOST`
         for a Remote seat when another storyguide made changes after it, one of
         the changed records is one the seat can't read or the snapshot can't be
@@ -666,7 +667,7 @@ class SingleWriter:
                     LEFT_TO_HOST,
                     "Changes made after the date was moved leave this undo to the host.",
                 )
-            if command.confirm_at != current_counter:
+            if (changed or saga_changed) and command.confirm_at != current_counter:
                 return NeedsConfirmation(
                     change_counter=current_counter,
                     changed_records=changed,
@@ -948,7 +949,7 @@ def _keep_account(
         about = _enter(tx, command, viewer, told, read_by_all=command.read_by_all)
         for aside in change.for_storyguide:
             tx.write_diary(actor_name(command.actor), aside, about, kind="aside")
-    elif viewer.role == "storyguide":
+    elif viewer.role == "storyguide" and not isinstance(command, DiaryEntryCommand):
         tx.record_storyguide_change(actor_name(command.actor))
     keep_who_knew(change.saga, tx, tx.removed)
 

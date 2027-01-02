@@ -15,6 +15,7 @@ from conftest import (
     KeepAsIs,
     assert_refused_unchanged,
     diary_read,
+    keep_line,
     new_saga,
     writer_on,
 )
@@ -623,7 +624,8 @@ def test_an_id_only_a_disclosure_still_names_is_never_used_again(
             known_to=frozenset({"player-dddd"}),
         )
         with saga.write() as tx:
-            tx.keep_diary(
+            keep_line(
+                tx,
                 saga.info().date,
                 "",
                 "Sparks.",

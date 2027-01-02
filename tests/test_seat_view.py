@@ -10,7 +10,7 @@ from pathlib import Path
 from typing import cast
 
 import pytest
-from conftest import diary_read
+from conftest import diary_read, keep_line
 
 from armarius import records
 from armarius.records import (
@@ -427,11 +427,12 @@ def test_a_diary_entry_reaches_only_who_may_read_what_it_is_about(path: Path):
     with SagaStore.open(path) as saga, saga.write() as tx:
         for actor, words, about in entries:
             as_player = actor == "ana" and words != asked_as_storyguide
-            tx.keep_diary(NIGHT, actor, words, about, as_player=as_player)
+            keep_line(tx, NIGHT, actor, words, about, as_player=as_player)
         for actor, about in (("", {"unknown-id"}), ("other", None)):
             # An import may say a player asked and name none.
             nameless = actor == ""
-            tx.keep_diary(
+            keep_line(
+                tx,
                 NIGHT,
                 actor,
                 "for everyone",

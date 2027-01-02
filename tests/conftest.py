@@ -52,11 +52,13 @@ from armarius.rules.taking import with_copy_ids, with_realms
 from armarius.seats import Role, SeenEntry, Viewer, seen_entries
 from armarius.store import (
     KINDS,
+    DiaryEntry,
     SagaReader,
     SagaReads,
     SagaStore,
     SavedPlayer,
     SeatAuthReader,
+    Transaction,
 )
 from armarius.store.schema import MIGRATIONS
 from armarius.store.snapshot import snapshot_path
@@ -126,8 +128,30 @@ _KEPT_OF_A_LINE = (
 )
 
 
+def keep_line(
+    tx: Transaction,
+    date: SagaDate,
+    actor: str,
+    words: str,
+    about: Iterable[str] | None = None,
+    **marks: Any,
+) -> None:
+    """Keep a Diary entry of these words as an import does."""
+    about = None if about is None else frozenset(about)
+    tx.keep_entry(DiaryEntry(0, date, actor, words, about, **marks))
+
+
+def without_typed_ids(raw: sqlite3.Connection) -> None:
+    """Leave the Diary as versions 42 and 43 kept it."""
+    raw.executescript(
+        "DROP INDEX IF EXISTS diary_typed_id; DROP INDEX IF EXISTS diary_typed; "
+        "ALTER TABLE diary DROP COLUMN typed_id;"
+    )
+
+
 def without_diary_kinds(raw: sqlite3.Connection) -> None:
     """Leave the Diary as versions 14 to 39 kept it."""
+    without_typed_ids(raw)
     raw.executescript(
         "DROP TRIGGER IF EXISTS diary_entry_kept; "
         "DROP TRIGGER IF EXISTS diary_about_changed; "

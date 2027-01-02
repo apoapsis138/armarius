@@ -42,6 +42,7 @@ from ..catalog import SHIPPED_CODES, BookCodes, Catalog
 from ..commands import (
     AddBook,
     AddCalendarEntry,
+    AddDiaryEntry,
     AddPlace,
     Applied,
     BotchDice,
@@ -77,6 +78,7 @@ from .picture_up import FreshCopy, Upload, opened_kind
 from .protocol import (
     AddBookMsg,
     AddCalendarEntryMsg,
+    AddDiaryEntryMsg,
     AddPlaceMsg,
     BaseBotchDiceMsg,
     BotchDiceMsg,
@@ -170,6 +172,7 @@ _CREATES = (
     CreateAndTake,
     AddBook,
     AddCalendarEntry,
+    AddDiaryEntry,
     AddPlace,
     PlanSeason,
     DaysAway,
@@ -1118,6 +1121,7 @@ class RemoteHost:
                     | AddCalendarEntryMsg
                     | AddPlaceMsg
                     | AddBookMsg
+                    | AddDiaryEntryMsg
                     | PlanSeasonMsg
                     | PlanSeasonRuledMsg
                     | DaysAwayMsg,

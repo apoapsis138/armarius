@@ -34,6 +34,7 @@ from .viewer import (
     Standing,
     Viewer,
     may_take,
+    typed_acts,
 )
 
 __all__ = [
@@ -71,5 +72,6 @@ __all__ = [
     "seen",
     "seen_diary_of",
     "seen_entries",
+    "typed_acts",
     "with_parens_told",
 ]

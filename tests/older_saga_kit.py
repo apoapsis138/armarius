@@ -10,6 +10,7 @@ from conftest import (
     without_diary_kinds,
     without_making,
     without_parens,
+    without_typed_ids,
 )
 
 from armarius.store.schema import MIGRATIONS
@@ -24,6 +25,8 @@ def set_user_version(path: Path, version: int) -> None:
     raw = sqlite3.connect(path)
     if 0 < version < 42:
         without_diary_kinds(raw)
+    elif version < 44:
+        without_typed_ids(raw)
     if 40 <= version < 42:
         MIGRATIONS[39](raw)
         raw.commit()

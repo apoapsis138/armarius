@@ -12,7 +12,7 @@ from collections.abc import Callable, Mapping
 from typing import Never, cast
 
 from ..records import Book, CalendarEntry, Character, Covenant, Place, Record
-from ..seats import DESKTOP, FIELDS, Viewer, may_take, seen
+from ..seats import DESKTOP, FIELDS, Viewer, may_take, seen, typed_acts
 from ..store import SagaReads
 from .abilities import RollAbility
 from .books import AddBook, DeleteBook, EditBook
@@ -40,6 +40,12 @@ from .dates import Advance, AdvanceSeason, RunDowntime, SetDate, UndoAdvance
 from .decided_rolls import ConfirmDecidedRoll
 from .deeds import NoteDeed
 from .deleting import Delete
+from .diary_entries import (
+    AddDiaryEntry,
+    EditDiaryEntry,
+    PutBackDiaryEntry,
+    RemoveDiaryEntry,
+)
 from .disclosing import ForgetName
 from .edits import Create, Put, SetPortrait
 from .experience import (
@@ -174,6 +180,7 @@ def _may_put(viewer: Viewer, asked: Put, saga: SagaReads) -> bool:
 def _may_act_for(
     viewer: Viewer,
     asked: AddCondition
+    | AddDiaryEntry
     | AddGoal
     | AddRawVis
     | AggravateLingeringInjury
@@ -183,6 +190,7 @@ def _may_act_for(
     | DeleteRawVis
     | DrawOnReserves
     | EditCondition
+    | EditDiaryEntry
     | EditGoal
     | EditHermeticBackground
     | EditRawVis
@@ -191,7 +199,9 @@ def _may_act_for(
     | GiveRawVis
     | LatestRoll
     | PlanSeason
+    | PutBackDiaryEntry
     | RecordWound
+    | RemoveDiaryEntry
     | RemoveGoal
     | Rest
     | RollCommand
@@ -209,6 +219,31 @@ def _may_act_for(
     if stored is None or not isinstance(stored.record, Character):
         return False
     return viewer.standing(stored.record) != "anyone"
+
+
+def _may_change_typed(
+    viewer: Viewer,
+    asked: EditDiaryEntry | PutBackDiaryEntry | RemoveDiaryEntry,
+    saga: SagaReads,
+) -> bool:
+    """Whoever runs or plays the character, as `typed_acts` has it of this entry.
+    One of Armarius's own, one in another Diary and one that isn't there are refused
+    as somebody else's is."""
+    if not _may_act_for(viewer, asked, saga):
+        return False
+    entry = saga.typed_entry(asked.character_id, asked.entry_id)
+    if entry is None or entry.typed is None:
+        return False
+    may = typed_acts(
+        viewer, entry.actor, entry.typed.removed, by_player=entry.as_player
+    )
+    match asked:
+        case EditDiaryEntry():
+            return may.edit
+        case RemoveDiaryEntry():
+            return may.remove
+        case PutBackDiaryEntry():
+            return may.put_back
 
 
 def _may_roll(viewer: Viewer, asked: RollCommand, saga: SagaReads) -> bool:
@@ -465,6 +500,10 @@ PERMISSIONS: Mapping[type[SagaCommand], Rule] = {
     AddGoal: _may_act_for,
     EditGoal: _may_act_for,
     RemoveGoal: _may_act_for,
+    AddDiaryEntry: _may_act_for,
+    EditDiaryEntry: _may_change_typed,
+    RemoveDiaryEntry: _may_change_typed,
+    PutBackDiaryEntry: _may_change_typed,
     AddRawVis: _may_change_vis,
     EditRawVis: _may_change_vis,
     DeleteRawVis: _may_act_for,

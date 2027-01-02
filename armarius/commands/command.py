@@ -16,7 +16,7 @@ from types import MappingProxyType
 from typing import ClassVar, Final, Literal, Protocol
 
 from ..catalog import SHIPPED_CODES, BookCodes, Catalog
-from ..diary_lines import DiaryKind, DiaryLine
+from ..diary_lines import DiaryKind, DiaryLine, TypedText
 from ..records import Character, Disclosure, Record, SagaDate, SagaInfo, SagaSource
 from ..rules import Check, DieSource, Roll
 from ..seats import Viewer
@@ -168,6 +168,18 @@ class Writes(Protocol):
     def remove_source(self, source_id: str) -> None: ...
 
     def keep_picture(self, kind: PictureKindName, data: bytes) -> str: ...
+
+    def type_entry(
+        self, actor: str, character_id: str, typed: TypedText, *, as_player: bool
+    ) -> None: ...
+
+    def edit_entry(self, typed_id: str, typed: TypedText) -> None: ...
+
+    def remove_entry(
+        self, character_id: str, typed_id: str, by: str, *, as_player: bool
+    ) -> None: ...
+
+    def put_back_entry(self, typed_id: str) -> None: ...
 
 
 @dataclass(frozen=True, slots=True)
