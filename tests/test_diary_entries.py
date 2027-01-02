@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import json
 import shutil
+import sqlite3
 from collections.abc import Callable, Iterator
 from dataclasses import replace
 from pathlib import Path
@@ -38,8 +39,10 @@ from armarius.commands import (
     Desk,
     EditDiaryEntry,
     NeedsConfirmation,
+    Put,
     PutBackDiaryEntry,
     RecordsRead,
+    Refused,
     RefusedFor,
     RemoveDiaryEntry,
     Seat,
@@ -195,21 +198,30 @@ def test_anothers_entry_armariuss_own_and_none_are_refused_alike(
     """And so is a typed entry asked for as if it were in another Diary."""
     by_ana = applied(writer, path, add(ANA, "pooled"))
     by_sg = applied(writer, path, add(SG, "pooled"))
+    # Of a character that any storyguide runs.
+    shared = applied(writer, path, add(SG, "anas"))
     assert by_ana.typed and by_sg.typed
     nobodys = {"character_id": "pooled", "version": 1}
     elsewhere = _of(by_ana) | {"character_id": "anas"}
+    kinds: tuple[tuple[Any, dict[str, Any]], ...] = (
+        (EditDiaryEntry, {"date": TODAY, "words": "Said again."}),
+        (RemoveDiaryEntry, {}),
+        (PutBackDiaryEntry, {}),
+    )
     asked = [
         *(edit(BEN, by_ana), remove(BEN, by_ana), put_back(BEN, by_ana)),
         *(edit(BEN, by_sg), remove(BEN, by_sg), put_back(BEN, by_sg)),
         *(edit(SG, by_ana), edit(ANA, by_sg)),
+        *(edit(Desk(), shared), remove(Desk(), shared), put_back(Desk(), shared)),
+        *(edit(OTHER_SG, shared), remove(OTHER_SG, shared), put_back(OTHER_SG, shared)),
         *(
-            command(actor=actor, entry_id=entry_id, **nobodys)
-            for command in (RemoveDiaryEntry, PutBackDiaryEntry)
+            command(actor=actor, entry_id=entry_id, **nobodys, **said)
+            for command, said in kinds
             for actor in (BEN, SG)
             for entry_id in ("gone", of_armarius)
         ),
-        RemoveDiaryEntry(actor=ANA, **elsewhere),
-        # As a storyguide, somebody hasn't what they typed as a player.
+        *(command(actor=ANA, **elsewhere, **said) for command, said in kinds),
+        # A storyguide, but not this character's.
         remove(OTHER_SG, by_ana),
     ]
     refused = {
@@ -240,6 +252,7 @@ def test_an_entry_goes_with_the_role_it_was_typed_in(path: Path, writer: SingleW
         ({"words": "\ud800"}, "half a letter"),
         ({"date": TOMORROW}, "The saga is at 1 March 1220"),
         ({"date": replace(TODAY, night=True)}, "by day"),
+        ({"activity": "Brewing"}, "one of the Diary's activities"),
     ],
 )
 def test_an_entry_that_cant_be_kept_is_refused(
@@ -249,6 +262,36 @@ def test_an_entry_that_cant_be_kept_is_refused(
     entry = applied(writer, path, add(ANA, **most))
     for asked in (add(ANA, **said), edit(ANA, entry, **said)):
         assert_refused_unchanged(writer, path, asked, reason="invalid", match=words)
+
+
+def test_an_entry_sent_as_its_character_changes_hands_is_judged_by_who_has_them(
+    tmp_path: Path,
+):
+    """What is in the queue already included."""
+    path = new_saga(tmp_path, Character(id="hers", name="Hugo", owner="ana"))
+    fill(path, 1, who="hers")
+    (entry,) = held(path)
+    with SagaReader.open(path) as saga:
+        stored = saga.get(Character, "hers")
+    to_ben = Put(
+        actor=Desk(),
+        read=RecordsRead({"hers": stored.version}),
+        record=replace(stored.record, owner="ben"),
+        words="Ben plays them now.",
+    )
+    with seated(path) as writer:
+        first = writer.submit(to_ben)
+        asked = (
+            *(add(ANA, "hers"), edit(ANA, entry), remove(ANA, entry), edit(BEN, entry)),
+            add(BEN, "hers"),
+        )
+        *refused, added = [writer.submit(each) for each in asked]
+        assert isinstance(first.result(10), Applied)
+        for each in refused:
+            answer = each.result(10)
+            assert isinstance(answer, Refused) and answer.reason == "not permitted"
+        assert isinstance(added.result(10), Applied)
+    assert [each.actor for each in held(path)] == ["ana", "ben"]
 
 
 def test_an_entry_changed_since_it_was_read_is_refused(
@@ -399,6 +442,20 @@ def test_a_refused_write_of_an_entry_leaves_no_trace(path: Path):
                     tx.put_back_entry(who, typed_id)
         assert saga.change_counter == was
     assert held(path) == [entry]
+    fill(path, MOST_REMOVED, removed=True)
+    before = held(path)
+    damage_saga(
+        path,
+        "CREATE TRIGGER none_goes BEFORE DELETE ON diary "
+        "BEGIN SELECT RAISE(ABORT, 'kept'); END",
+    )
+    with (
+        SagaStore.open(path) as saga,
+        saga.write() as tx,
+        pytest.raises(sqlite3.Error),
+    ):
+        tx.remove_entry("anas", entry.typed.id, "ana", as_player=True)
+    assert held(path) == before
 
 
 def test_undo_leaves_what_was_typed_and_asks_nothing_about_it(tmp_path: Path):

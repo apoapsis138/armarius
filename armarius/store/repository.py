@@ -196,7 +196,7 @@ def _brief_column(brief: Brief | None) -> str | None:
 
 
 def _new_typed_columns(kind: str | None) -> tuple[str | None, int]:
-    """A new entry's `typed_id` and `version`."""
+    """Only an entry somebody typed is known by an id, and has versions."""
     return (secrets.token_hex(16), 1) if kind == "typed" else (None, 0)
 
 
@@ -904,22 +904,23 @@ class Transaction:
         """Mark that typed entry Removed, and erase the longest Removed of the
         character's past the most that are kept."""
         about = _ids({character_id})
-        self._set_typed(
-            character_id,
-            typed_id,
-            "(removed_at, removed_by, removed_as_player) = ((SELECT "
-            "ifnull(max(removed_at), 0) + 1 FROM diary "
-            "WHERE typed_id IS NOT NULL AND about = ?), ?, ?)",
-            about,
-            by,
-            as_player,
-        )
-        self._connection.execute(
-            "DELETE FROM diary WHERE typed_id IN (SELECT typed_id FROM diary "
-            "WHERE typed_id IS NOT NULL AND about = ? AND removed_at IS NOT NULL "
-            "ORDER BY removed_at DESC LIMIT -1 OFFSET ?)",
-            (about, MOST_REMOVED),
-        )
+        with self._all_or_nothing():
+            self._set_typed(
+                character_id,
+                typed_id,
+                "(removed_at, removed_by, removed_as_player) = ((SELECT "
+                "ifnull(max(removed_at), 0) + 1 FROM diary "
+                "WHERE typed_id IS NOT NULL AND about = ?), ?, ?)",
+                about,
+                by,
+                as_player,
+            )
+            self._connection.execute(
+                "DELETE FROM diary WHERE typed_id IN (SELECT typed_id FROM diary "
+                "WHERE typed_id IS NOT NULL AND about = ? AND removed_at IS NOT NULL "
+                "ORDER BY removed_at DESC LIMIT -1 OFFSET ?)",
+                (about, MOST_REMOVED),
+            )
 
     def put_back_entry(self, character_id: str, typed_id: str) -> None:
         self._set_typed(

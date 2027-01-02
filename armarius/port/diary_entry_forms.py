@@ -4,7 +4,7 @@ Back, at the port: what is asked, and the one Command the answers become."""
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import Final, NamedTuple, cast, get_args
+from typing import Final, NamedTuple, get_args
 
 from ..catalog import Catalog
 from ..commands import (
@@ -118,11 +118,14 @@ def _typed(given: Given, start: _Start) -> TypedText:
         raise ValueError(f"Date: {NO_SUCH_DAY}")
     if not words.strip():
         raise ValueError("Entry: say what happened.")
-    activity = str(given["activity"])
+    said = given["activity"]
+    activity: Activity | None = next((a for a in ACTIVITIES if a == said), None)
+    if activity is None and said != _NO_ACTIVITY.value:
+        raise ValueError("Activity: choose one.")
     return as_typed(
         date,
         words,
-        None if activity == _NO_ACTIVITY.value else cast("Activity", activity),
+        activity,
         str(given["longer_text"]),
         today=start.today,
         was=start.was and start.was.date,

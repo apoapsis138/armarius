@@ -113,16 +113,17 @@ def typed_acts(
 ) -> TypedActs:
     """Its writer, in the role they wrote it in, edits it. They Remove it, and a
     storyguide a player's. Whoever Removed it puts it back, and any storyguide, so
-    that no player brings back what a storyguide took out."""
+    that no player brings back what a storyguide took out. Until it is Removed,
+    putting it back is for whoever may Remove it: to ask tells nobody else of it."""
     runs = viewer.role == "storyguide"
     own = viewer.is_actor(writer, as_player=by_player)
+    remove = own or (runs and by_player)
     return TypedActs(
         edit=own,
-        remove=own or (runs and by_player),
-        put_back=runs
-        or (
-            viewer.is_actor(removal.by, as_player=removal.as_player) if removal else own
-        ),
+        remove=remove,
+        put_back=runs or viewer.is_actor(removal.by, as_player=removal.as_player)
+        if removal
+        else remove,
     )
 
 

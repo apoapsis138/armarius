@@ -10,7 +10,7 @@ from __future__ import annotations
 from collections.abc import Mapping
 from dataclasses import dataclass
 from types import MappingProxyType
-from typing import Final, Literal, NamedTuple
+from typing import Final, Literal, NamedTuple, get_args
 
 from .records import NOT_PLAYER_IDS, SagaDate, one_line
 
@@ -201,6 +201,8 @@ class TypedText:
             raise ValueError(f"A longer text has at most {MOST_LONGER_TEXT:,} letters.")
         if self.date.night:
             raise ValueError("An entry is dated by day.")
+        if self.activity not in (None, *get_args(Activity)):
+            raise ValueError("An entry has one of the Diary's activities.")
         try:
             (self.words + self.longer_text).encode()
         except UnicodeEncodeError:
