@@ -4,7 +4,7 @@ saves."""
 
 from __future__ import annotations
 
-from collections.abc import Collection, Iterable
+from collections.abc import Collection, Iterable, Mapping
 from dataclasses import dataclass
 
 from ..records import (
@@ -63,10 +63,24 @@ def revealed_by_lesson(
     comes = saga.get(Character, plan.character_id).record
     if not has_days(comes):
         return ()
-    if teaches or given is plan:
+    return revealed_among(
+        known_to(saga), comes, others, anew=bool(teaches or given is plan)
+    )
+
+
+def revealed_among(
+    knows: Mapping[str, frozenset[str]],
+    comes: Character,
+    others: Collection[Character],
+    *,
+    anew: bool,
+) -> tuple[Reveal, ...]:
+    """Whom it reveals to whom that somebody comes to be in a lesson with `others`,
+    or that it is given `anew` with all of them in it. `knows` is `known_to`."""
+    if anew:
         everyone = [comes, *others]
-        return _between(saga, everyone, everyone)
-    return (*_between(saga, others, [comes]), *_between(saga, [comes], others))
+        return _between(knows, everyone, everyone)
+    return (*_between(knows, others, [comes]), *_between(knows, [comes], others))
 
 
 def _is_of_same_lesson(saga: SagaReads, plan: SeasonPlan) -> bool:
@@ -92,11 +106,21 @@ def revealed_by_medic(
     if held and held.character_id == medic.character_id:
         return ()
     who = saga.get(Character, medic.character_id).record
-    return _between(saga, [who], [patient])
+    return _between(known_to(saga), [who], [patient])
+
+
+def known_to(saga: SagaReads) -> Mapping[str, frozenset[str]]:
+    """The Players told of each hidden character by name, by the character's id."""
+    told: dict[str, frozenset[str]] = {}
+    for each in saga.disclosures():
+        told[each.record_id] = told.get(each.record_id, frozenset()) | {each.player_id}
+    return told
 
 
 def _between(
-    saga: SagaReads, people: Iterable[Character], others: Collection[Character]
+    told: Mapping[str, frozenset[str]],
+    people: Iterable[Character],
+    others: Collection[Character],
 ) -> tuple[Reveal, ...]:
     """Each of `people` no player can read, to each of `others` a player plays
     who doesn't know their name already."""
@@ -104,7 +128,7 @@ def _between(
     for hidden in people:
         if can_read(TABLE, hidden):
             continue
-        knows = {each.player_id for each in saga.disclosures(hidden.id)}
+        knows = told.get(hidden.id, frozenset())
         if TROUPE not in knows:
             found += (
                 Reveal(hidden, each)

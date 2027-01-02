@@ -63,7 +63,9 @@ from .deleting import Delete, sigils_held, trained_by
 from .disclosing import (
     ForgetName,
     Reveal,
+    known_to,
     player_called,
+    revealed_among,
     revealed_by_lesson,
     revealed_by_medic,
 )
@@ -115,7 +117,14 @@ from .house_rules import (
     draft_of,
     draft_rules_changed,
 )
-from .lessons import in_their_lesson, lesson_of
+from .lessons import (
+    Students,
+    in_their_lesson,
+    lesson_among,
+    lesson_given,
+    lesson_of,
+    students_by_teacher,
+)
 from .making import in_their_season
 from .permissions import (
     HOST_ONLY_COMMANDS,
@@ -400,6 +409,7 @@ __all__ = [
     "SpendCreationXp",
     "StopDrawingOnReserves",
     "Stopped",
+    "Students",
     "SwitchRule",
     "SwitchSource",
     "SwitchTradition",
@@ -433,16 +443,21 @@ __all__ = [
     "in_their_lesson",
     "in_their_season",
     "kinds_on",
+    "known_to",
     "lacking_plans",
+    "lesson_among",
+    "lesson_given",
     "lesson_of",
     "opened",
     "place_held",
     "player_called",
+    "revealed_among",
     "revealed_by_lesson",
     "revealed_by_medic",
     "saga_details_problem",
     "sigils_held",
     "store_error_refusal",
+    "students_by_teacher",
     "trained_by",
     "undo_brings_back",
     "unexposed_tradition_parts",

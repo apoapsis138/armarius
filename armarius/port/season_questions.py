@@ -9,13 +9,15 @@ from __future__ import annotations
 
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass, replace
-from typing import Final, Protocol
+from typing import Final
 
 from ..calendarium import SeasonYear
 from ..catalog import Ability, Citation
-from ..commands import OpenBook, books_had, opened
+from ..commands import OpenBook, PlanSeason, RecordsRead, Refusal, books_had, opened
+from ..commands.season_work import when
 from ..records import (
     ARTS,
+    MOST_DAYS_IN_SEASON,
     UNNAMED,
     Activity,
     ActivityName,
@@ -23,6 +25,8 @@ from ..records import (
     Character,
     Covenant,
     PlanSubject,
+    SeasonPlan,
+    is_whole_number,
 )
 from ..rules import (
     COPYING_CITATION,
@@ -32,6 +36,7 @@ from ..rules import (
     TEACHING_CITATION,
     TRAINING_CITATION,
     WRITING_CITATION,
+    Lesson,
     RuleContext,
     ability_access,
     arts_hindrance,
@@ -45,8 +50,21 @@ from ..seats import Viewer, seen
 from ..store import SagaReads
 from .entry_choices import Asking, listed_ability
 from .forms import Question
+from .lessons import Lessons
+from .reveals import Exposed
 from .sheet import Entry, Fact, Group, SeasonKind, SectionView, Summary, with_text
 from .subject import Subject
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class Planner:
+    """Whoever plans a season, and whose season it is."""
+
+    viewer: Viewer
+    found: Subject
+    #: What there is to join and who could teach them; None for what they do by
+    #: default, which is never a lesson.
+    lessons: Lessons | None = None
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -55,9 +73,69 @@ class Began:
 
     activity: Activity | None = None
     book_id: str | None = None
-    #: Whether it is the plan being changed, which keeps whatever of it the asker
-    #: isn't shown.
-    keeps: bool = False
+    teacher_id: str | None = None
+    #: Whether their Parma Magica covered their students.
+    covers: bool = True
+    #: The plans being changed, whatever they are of: that season's, and those of
+    #: its run if they change too. Empty for a season with nothing planned.
+    changes: tuple[SeasonPlan, ...] = ()
+
+    @property
+    def keeps(self) -> bool:
+        """Whether it starts from the plan being changed, which keeps whatever of
+        it the asker isn't shown."""
+        return self.activity is not None and bool(self.changes)
+
+
+#: The lesson somebody would be in that season, with their plan at that Place.
+type InLessonThen = Callable[[SeasonYear, str | None], Lesson | None]
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class Partner:
+    """The other one in a lesson that is planned for its teacher and its student
+    at once."""
+
+    who: Subject
+    plans: tuple[SeasonPlan, ...]
+    lesson: InLessonThen
+    #: What they would do as its student; None for its teacher.
+    takes: Activity | None = None
+
+    def with_both(self, mine: PlanSeason) -> PlanSeason:
+        """`mine`, with what it plans for them as well."""
+        both = replace(
+            mine, read=RecordsRead({**mine.read.versions, **self.who.read.versions})
+        )
+        if self.takes is None:
+            return both
+        return replace(
+            both,
+            character_id=self.who.character.id,
+            activity=self.takes,
+            teacher_id=mine.character_id,
+            teaches=mine.activity,
+            teacher_ruling=mine.ruling,
+            ruling=None,
+        )
+
+    def why_not(self, both: PlanSeason) -> Refusal | None:
+        """What of theirs it would be refused for."""
+        theirs = both if self.takes else both.teachers_half()
+        refusal = theirs.why_not(
+            self.who.context,
+            self.plans,
+            lambda plan: replace(
+                self.who.context,
+                lesson=self.lesson(when(plan), plan.place_id),
+            ),
+        )
+        name = self.who.character.name or UNNAMED
+        return Refusal(f"{name}: {refusal}") if refusal else None
+
+
+def _exposes_nobody(_: SeasonYear, __: str | None) -> Exposed:
+    return Exposed()
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -67,35 +145,57 @@ class Doing:
     #: None while one is missing or wrong.
     activity: Activity | None = None
     book: OpenBook | None = None
-    #: False for a book they read already that the asker isn't shown.
-    knows_book: bool = True
+    #: False for a book they read or a teacher they have already, whom the asker
+    #: isn't shown.
+    knows_source: bool = True
+    #: Whom they join; None for somebody they are with already.
+    teacher_id: str | None = None
+    #: Whether it may be planned until done, which for a teacher or a Place that
+    #: not everyone knows of would tell how long they go on.
+    may_last: bool = True
+    #: What their teacher is to be planned to give; None if that is planned.
+    teaches: Activity | None = None
+    #: Whether their Parma Magica covers their students; None for no teacher.
+    covers: bool | None = None
+    lesson: InLessonThen | None = None
+    #: Where the lesson they join is; None if they may be anywhere.
+    where: str | None = None
+    partner: Partner | None = None
+    #: Whose names it would tell, if they were to spend that season so at that
+    #: Place.
+    exposes: Callable[[SeasonYear, str | None], Exposed] = _exposes_nobody
+    #: Who would share that season with them at that Place.
+    people: Callable[[SeasonYear, str | None], tuple[SectionView, ...]] | None = None
     #: What to know before answering, shown whatever is answered.
     tables: tuple[SectionView, ...] = ()
 
     @property
     def book_id(self) -> str | None:
         """As Plan Season is told of it: None keeps the one they read already."""
-        return self.book.book.id if self.book and self.knows_book else None
+        return self.book.book.id if self.book and self.knows_source else None
 
     def around(
-        self, context: RuleContext, season: SeasonYear, *, shared: bool
+        self,
+        context: RuleContext,
+        season: SeasonYear,
+        place_id: str | None = None,
+        *,
+        shared: bool,
     ) -> RuleContext:
-        """`context` with the book as they would read it that season."""
+        """`context` with the book as they would read it that season, or in the
+        lesson they would be in."""
         reading = self.book.reading(season, shared=shared) if self.book else None
-        return replace(context, reading=reading)
+        lesson = self.lesson(season, place_id) if self.lesson else None
+        return replace(context, reading=reading, lesson=lesson)
 
 
 #: Asks what the activity must for a season.
 type Asks = Callable[[Asking, SeasonYear], Doing]
 
 
-class Reads(Protocol):
-    """What an activity asks of `found`. It is called inside its form's snapshot,
-    and what it gives reads no saga."""
-
-    def __call__(
-        self, saga: SagaReads, viewer: Viewer, found: Subject, began: Began
-    ) -> Asks: ...
+#: What an activity asks of a planner. It is called inside its form's snapshot,
+#: and what it gives reads no saga.
+type Reads = Callable[[SagaReads, Planner, Began], Asks]
 
 
 @dataclass(frozen=True, slots=True)
@@ -134,8 +234,8 @@ class Offered:
     usual: Usual | None = None
 
 
-def _exposure(saga: SagaReads, viewer: Viewer, found: Subject, began: Began) -> Asks:
-    context = found.context
+def _exposure(_: SagaReads, planner: Planner, began: Began) -> Asks:
+    context = planner.found.context
     start = began.activity or default_activity(context)
     had = start.subjects if start else ()
     subjects = learnable(context, had)
@@ -174,48 +274,70 @@ def _exposure_to(
 ) -> Asks:
     """The one or two of `subjects` it is to, starting from those it
     `had`."""
-    with_none = replace(listed, entries=(_ONE_ONLY, *listed.entries))
-    first = subject_key(had[0]) if had else ""
-    second = subject_key(had[1]) if len(had) > 1 else _ALONE
 
     def asks(asking: Asking, _: SeasonYear) -> Doing:
-        one = asking.picked(
-            Question(
-                key="first",
-                label="Experience in",
-                kind="pick",
-                now=first,
-                listing=listed,
-                opens="Experience In",
-            )
+        made = asked_exposure(asking, had, subjects, listed, "Experience in")
+        return Doing(
+            activity=Activity(name="exposure", subjects=made) if made else None
         )
-        learnt = [which_subject(asking, "first", subjects.get(one))]
-        other = asking.picked(
-            Question(
-                key="second",
-                label="…and in",
-                kind="pick",
-                now=second,
-                listing=with_none,
-                opens="And In",
-                note="One subject gets 2, or two get 1 each.",
-            )
-        )
-        if other != _ALONE:
-            learnt.append(which_subject(asking, "second", subjects.get(other)))
-        made = tuple(each for each in learnt if each is not None)
-        if len(made) < len(learnt):
-            return Doing()
-        if len({each.key for each in made}) < len(made):
-            asking.wrong("Pick two different subjects.")
-            return Doing()
-        return Doing(activity=Activity(name="exposure", subjects=made))
 
     return asks
 
 
-#: The value of the book they read already, which the asker isn't shown.
-_KEPT: Final = "(kept)"
+def days_said(asking: Asking) -> int | None:
+    """The days away ruled on the form, which it asks last; None while that is no
+    number of them."""
+    days = asking.given.get("days_away")
+    if is_whole_number(days) and 0 <= days <= MOST_DAYS_IN_SEASON:
+        return days
+    return None
+
+
+def asked_exposure(
+    asking: Asking,
+    had: tuple[PlanSubject, ...],
+    subjects: Mapping[str, PlanSubject],
+    listed: SectionView,
+    label: str,
+) -> tuple[PlanSubject, ...] | None:
+    """The one or two of `subjects` a season exposes them to; None while either is
+    missing, or if they are the same."""
+    one = asking.picked(
+        Question(
+            key="first",
+            label=label,
+            kind="pick",
+            now=subject_key(had[0]) if had else "",
+            listing=listed,
+            opens=label.title(),
+        )
+    )
+    learnt = [which_subject(asking, "first", subjects.get(one))]
+    other = asking.picked(
+        Question(
+            key="second",
+            label="…and in",
+            kind="pick",
+            now=subject_key(had[1]) if len(had) > 1 else _ALONE,
+            listing=replace(listed, entries=(_ONE_ONLY, *listed.entries)),
+            opens="And In",
+            note="One subject gets 2, or two get 1 each.",
+        )
+    )
+    if other != _ALONE:
+        learnt.append(which_subject(asking, "second", subjects.get(other)))
+    made = tuple(each for each in learnt if each is not None)
+    if len(made) < len(learnt):
+        return None
+    if len({each.key for each in made}) < len(made):
+        asking.wrong("Pick two different subjects.")
+        return None
+    return made
+
+
+#: The value of the book they read or the lesson they are in already, which the
+#: asker isn't shown.
+KEPT: Final = "(kept)"
 _NO_BOOKS: Final = "They have no book to read."
 _BOOK_COLUMNS: Final = ("Title", "Kind", "Level", "Quality", "Where", "Free")
 
@@ -308,7 +430,8 @@ def _told_apart(had: list[Book], where: dict[str, str]) -> dict[str, str]:
     }
 
 
-def _reading(saga: SagaReads, viewer: Viewer, found: Subject, began: Began) -> Asks:
+def _reading(saga: SagaReads, planner: Planner, began: Began) -> Asks:
+    viewer, found = planner.viewer, planner.found
     shelf = _shelf(saga, viewer, found)
     named, now, kept = shelf.named(), began.book_id or "", None
     if began.keeps and now and seen(viewer, saga, now) is None:
@@ -316,8 +439,8 @@ def _reading(saga: SagaReads, viewer: Viewer, found: Subject, began: Began) -> A
             each for each in books_had(saga, found.character.id) if each.id == now
         ]
         book = next(iter(opened(saga, found.context, hidden)), None)
-        kept = Doing(activity=began.activity, book=book, knows_book=False)
-        named, now = {_KEPT: "The one they read already", **named}, _KEPT
+        kept = Doing(activity=began.activity, book=book, knows_source=False)
+        named, now = {KEPT: "The one they read already", **named}, KEPT
     was = subject_key(began.activity.subjects[0]) if began.activity else ""
 
     def asks(asking: Asking, season: SeasonYear) -> Doing:
@@ -325,7 +448,7 @@ def _reading(saga: SagaReads, viewer: Viewer, found: Subject, began: Began) -> A
         tables = (shelf.listed(season, picked),)
         if not named:
             asking.wrong(_NO_BOOKS)
-        if kept is not None and picked == _KEPT:
+        if kept is not None and picked == KEPT:
             return replace(kept, tables=tables)
         if picked not in shelf.books:
             return Doing(tables=tables)
@@ -488,8 +611,9 @@ def _entry(context: RuleContext, key: str, subject: PlanSubject) -> Entry:
     )
 
 
-#: Each thing a season may be spent at, in the order they are offered.
-OFFERED: Final[Mapping[ActivityName, Offered]] = {
+#: Each thing a season may be spent at with nobody else, in the order they are
+#: offered.
+SOLITARY: Final[Mapping[ActivityName, Offered]] = {
     "exposure": Offered(
         about="What a season teaches whoever spends it at their work, or at "
         "nothing that teaches them more: 2 experience in one Art or Ability, "
