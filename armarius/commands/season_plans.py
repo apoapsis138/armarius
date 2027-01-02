@@ -494,11 +494,12 @@ class PlanSeason(Command):
 
     def _changed(self, old: SeasonPlan, place_id: str | None) -> SeasonPlan:
         """`old` as it is to be, but for what joining a lesson or a run settles.
-        A new one is left at `place_id`, and so is one that was in a lesson,
-        which was where its teacher was."""
+        A new one is left at `place_id`, and so is one that was or is to be in a
+        lesson, which is where its teacher is."""
         assert self.activity is not None
         was = old.activity if old.id else None
-        moves = self.place_id is not None or was is None or was.is_taken
+        in_lesson = self.activity.is_taken or (was is not None and was.is_taken)
+        moves = self.place_id is not None or was is None or in_lesson
         covers = self.parma_covers_students
         if covers is None:
             covers = not (was and was.is_given) or old.parma_covers_students

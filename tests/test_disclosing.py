@@ -57,6 +57,7 @@ from armarius.diary_lines import DiarySource
 from armarius.port import SectionView, character_sheet
 from armarius.port.care_form import EditCareForm
 from armarius.port.known_names import ForgetNameForm
+from armarius.port.plan_season import EditSeasonForm
 from armarius.records import (
     TROUPE,
     Character,
@@ -648,6 +649,57 @@ def test_plan_season_is_refused_if_it_would_tell_more_than_its_form_warned_of(
     assert told(path) == {("isolde", "ana"), ("isolde", "ben")}
 
 
+def test_a_lesson_planned_for_both_warns_of_who_waits_where_it_will_be(
+    path: Path, writer: SingleWriter
+):
+    """Not where the student was to be, which whoever plans it may not know."""
+    change(writer, path, "marcus", play_state="In Play")
+    change(writer, path, "otto", covenant_id="home")
+    done(writer, planning(path, SG, place_id="crypt"))
+    give(writer, path, "otto", place_id="hall")
+    join(writer, path, "varius", OTHER, teacher_id="otto")
+    done(writer, planning(path, SG, who="otto", activity=None))
+    form = request(path, EditSeasonForm(character_id="marcus", season=SPRING), ANOTHER)
+    picked = {"activity": "taught", "lesson": "plan taught otto ab_awareness"}
+    assert "will know Varius by name" in form.asked(picked).advice
+    both = agreed(form, **picked)
+    done(writer, both)
+    assert told(path) == {("varius", "ana")}
+    with SagaReader.open(path) as saga:
+        assert {each.record.place_id for each in saga.season_plans()} == {"hall"}
+
+
+def test_a_message_no_form_made_is_refused_if_it_would_tell_a_name(
+    path: Path, writer: SingleWriter
+):
+    give(writer, path, "otto")
+    join(writer, path, "varius", OTHER, teacher_id="otto")
+    every: dict[str, Any] = {
+        "request_id": "r-1",
+        "character_id": "marcus",
+        "read": dict(read(path, "marcus").versions),
+        "as_role": "storyguide",
+    }
+    plan: dict[str, Any] = {"type": "plan_season", "year": 1220, "season": "Spring"}
+    plan |= {
+        "activity": {"name": "taught", "subjects": [{"ability_id": "ab_awareness"}]}
+    }
+    plan |= {"teacher_id": "otto"}
+    tends = {"type": "set_medics", "chirurgeon": {"character_id": "varius"}}
+
+    def sent(said: dict[str, Any], sender: str) -> Any:
+        message = decode_client_message(json.dumps(every | said).encode())
+        return build_command(cast(Any, message), sender)
+
+    for said in (plan, tends):
+        assert_refused_unchanged(
+            writer, path, sent(said, "other"), match="weren't warned of"
+        )
+    # A storyguide who isn't shown him learns nothing of him by a refusal.
+    done(writer, sent(plan, "sg"))
+    assert told(path) == {("varius", "ana")}
+
+
 def test_edit_care_is_refused_if_its_medic_was_hidden_since(
     path: Path, writer: SingleWriter
 ):
@@ -661,6 +713,13 @@ def test_edit_care_is_refused_if_its_medic_was_hidden_since(
     )
     done(writer, agreed(care(path, STORYGUIDE), **picked))
     assert told(path) == {("isolde", "ana")}
+    # One refused for its second medic tells of neither.
+    done(writer, forget(path))
+    medic = Medic(character_id="isolde")
+    both = agreed(care(path, STORYGUIDE), **picked)
+    change(writer, path, "otto", known=False)
+    both = replace(both, chirurgeon=medic, physician=Medic(character_id="otto"))
+    assert_refused_unchanged(writer, path, both, match="weren't warned of")
 
 
 def test_an_id_only_a_disclosure_still_names_is_never_used_again(
