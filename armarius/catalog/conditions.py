@@ -4,7 +4,7 @@ fact may wait on a condition, and a condition may ask for a fact."""
 from __future__ import annotations
 
 from collections.abc import Iterable
-from dataclasses import dataclass, fields
+from dataclasses import dataclass
 from typing import Annotated, ClassVar, Final, Literal, get_args
 
 from ..records import (
@@ -39,7 +39,6 @@ from .shapes import (
     check_counts,
     check_non_blank,
     check_trimmed,
-    folded,
     naming,
 )
 from .vocabulary import (
@@ -49,10 +48,6 @@ from .vocabulary import (
     StageShare,
     Tradition,
 )
-
-#: What says when a fact is so, and what says only how far it goes.
-_WHENEVER: Final = frozenset({"when", "if_chosen", "apart_from"})
-_HOW_FAR: Final = frozenset({"creation_only", "most_score", "share"})
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -70,18 +65,6 @@ class AnyFact(NamedFact):
         asked = check_when(self.when)
         if any(isinstance(leaf, HasFact) for leaf in asked):
             raise ValueError("a fact can't depend on a fact")
-
-    def says_as(self, other: AnyFact, *, as_far: bool = False) -> bool:
-        """Whether the two say the same, whenever each is so, and if `as_far` go
-        equally far."""
-        return self._said(as_far) == other._said(as_far)
-
-    def _said(self, as_far: bool) -> tuple[object, ...]:
-        unsaid = _WHENEVER if as_far else _WHENEVER | _HOW_FAR
-        said = {each.name: getattr(self, each.name) for each in fields(self)}
-        if "detail" in said:
-            said["detail"] = folded(said["detail"])
-        return self.name, *(said[key] for key in said if key not in unsaid)
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -342,6 +325,13 @@ class TeachesForWork(AnyFact):
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
+class PracticesTheirCraft(AnyFact):
+    """A season nobody planned is Practice in the Craft they are best at."""
+
+    name: ClassVar[Literal["practices_their_craft"]] = "practices_their_craft"
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
 class PondersUnreadBooks(AnyFact):
     """A book about an Ability, which they can't read, teaches them one of these
     instead of its own subject."""
@@ -591,6 +581,7 @@ Fact = (
     | MayStartWith
     | HeldByTurns
     | TeachesForWork
+    | PracticesTheirCraft
     | PondersUnreadBooks
     | CannotOwnVis
     | HungersForVis

@@ -191,7 +191,7 @@ def test_the_form_sets_one_and_sets_it_back_and_the_settings_say_which(tmp_path:
         assert activity.now == "by_rule" and activity.listing is not None
         # A lesson has somebody else in it, so it is nobody's default.
         offered = [each.key for each in activity.listing.entries]
-        assert offered == ["by_rule", "exposure"]
+        assert offered == ["by_rule", "exposure", "practice", "other"]
         asked = form().asked({activity.key: "exposure"})
         assert "Passed over for a character who can't use it." in asked.says
         subject = asked.questions[1]

@@ -27,8 +27,9 @@ Every character who is In Play has a **Planning** chapter on their sheet.
 **Plan** opens on the first season with nothing planned, or on the one you chose. Pick the activity and what it asks for, and the form shows what the season would give before you save it.
 
 - **Activity** opens a list you can search, with what they did last at the front. See [Ways to Learn](help:ways-to-learn) for what each one gives.
+- **Add a subject** is there where several Abilities or Arts can share the points of one season. Pick one and say how many points it gets. One with 0 points is left out.
 - **For** is this season only, several seasons, or [until done](help:planning-runs).
-- **Storyguide's Ruling** has the days they are away, and lets a season count as work when they owe more than they have left. It also lets someone [read a book](help:ways-reading) that somebody else has, and allows a score to rise when a Flaw stops it. Only their storyguide sees it.
+- **Storyguide's Ruling** has the days they are away and the Source Quality of an [Adventure](help:ways-adventure) or of [Practice](help:ways-practice). It lets a season count as work when they owe more than they have left. It also lets someone [read a book](help:ways-reading) that somebody else has, and allows a score to rise when a Flaw stops it. Only their storyguide sees it.
 
 ### Choose an Activity
 <!-- help: plan-season-activity -->
@@ -54,7 +55,7 @@ Changing or dropping one of several seasons changes that one alone, or that one 
 
 "A normal character works for two seasons of the year" (DE p. 376), and a magus for none. Virtues and Flaws change that. A Wealthy character owes one season, and a Poor one owes three. Landed Noble and Muqtaʿ owe none if they are also Wealthy, and every season if they are also Poor (DE pp. 89, 99). A Regular owes a season of worship as well, out of the seasons that are theirs (DE p. 143).
 
-A plan is refused if it would leave too few seasons for that, and the refusal says how many they owe. Exposure counts as work, and so does training another or a season with nothing planned. Their storyguide can let a season count as work whatever the character does with it.
+A plan is refused if it would leave too few seasons for that, and the refusal says how many they owe. Exposure and Other work count as work, and so does training another or a season with nothing planned. Their storyguide can let a season count as work whatever the character does with it.
 
 ### Time lost
 <!-- help: planning-time-lost -->
@@ -73,7 +74,7 @@ Every plan for the season is worked out as it ends, all of them from how the sag
 
 Each character's Diary says what they did, the book they read or who taught them, and the experience they gained, in all and in each Ability or Art. Someone who doesn't know of the book or the teacher reads "a book" or "a teacher" instead.
 
-A season can't end while a player's magus or companion has no plan, or has one that they can no longer carry out. [Each of them is listed](help:advance-season-confirm), with what is wrong. What is wrong with a lesson is only said to be that it can't be given as planned, since not everyone may know who teaches it. What is wrong with a book is said in the same way. A lesson that nobody joined is waited for in the same way. Someone who can't do what was planned, and has nothing to do by default, gains nothing that season. A grog, a character no player has, one In Creation, one who has died, one who is Incapacitated and one whose wounds take the whole season never hold it up.
+A season can't end while a player's magus or companion has no plan, or has one that they can no longer carry out. [Each of them is listed](help:advance-season-confirm), with what is wrong. What is wrong with a lesson is only said to be that it can't be given as planned, since not everyone may know who teaches it. What is wrong with a book is said in the same way. A lesson that nobody joined is waited for in the same way, and so is an [Adventure](help:ways-adventure) with no Source Quality or with points still to share. Someone who can't do what was planned, and has nothing to do by default, gains nothing that season. A grog, a character no player has, one In Creation, one who has died, one who is Incapacitated and one whose wounds take the whole season never hold it up.
 
 ### A season nobody planned
 <!-- help: planning-defaults -->
@@ -87,6 +88,8 @@ The storyguide can choose something else, which counts as a season of work whate
 
 - **Default Plan**, on a character's Planning chapter, is for that character, and comes first.
 - **Default Plans**, in [Saga Settings](help:saga-settings), are for every magus, companion or grog with no player. A character who belongs to a player or to the whole troupe has a player. One who can't do what is set, or doesn't have the Ability it is for, does as the rules suggest.
+
+A Guild Apprentice practices their highest Craft instead, if they have one (DE p. 84).
 
 Someone with no such Ability gains nothing, and neither does anyone who is Incapacitated.
 
@@ -112,7 +115,8 @@ The saga's page has a **Seasons** chapter. **Needs You** lists whatever is waiti
 Everything that waits for somebody before the saga goes on, worked out afresh each time it is shown. A row goes as soon as it is settled, and the list isn't there when nothing waits.
 
 - **No plan:** a player's magus or companion has nothing planned for this season. The season can't end until they do.
-- **A plan that can't happen:** they can no longer do what was planned, and the row says why (✘). This holds up the season too.
+- **A plan that can't happen:** they can no longer do what was planned, and the row says why (✘). An [Adventure](help:ways-adventure) with points still to share is here as well. This holds up the season too.
+- **No Source Quality:** someone is on an Adventure and the storyguide hasn't given it a number. The storyguide gives it on [Plan Season](help:plan-season), and then its points can be shared out. The season waits for a player's magus or companion. Without a number, anyone else spends it as they would by default.
 - **Teaching requests:** someone asks a character of yours for [a lesson](help:lessons-requests). **Accept** plans it for both of them, and **Decline** says no.
 - **A recovery roll waiting:** a wound's Recovery roll is due.
 - **Days away to settle:** someone has been away long enough to lose a month of the season. Plan the adventure, or what they did in the time that was left (see [Time lost](help:planning-time-lost)). Saving their plan settles it, until the days change.
@@ -124,7 +128,7 @@ A player's list has their own characters. A storyguide's has the characters they
 ### Plans still missing
 <!-- help: advance-season-confirm -->
 
-If a season can't end yet, **Advance Season** lists each plan that is missing or can't happen. **Plan** or **Edit** opens that character's form over the list. When the list is empty, **Advance** ends the season. If no plan is missing, the season ends at once.
+If a season can't end yet, **Advance Season** lists each plan that is missing or can't happen, and each Adventure with no Source Quality. **Plan** or **Edit** opens that character's form over the list. When the list is empty, **Advance** ends the season. If no plan is missing, the season ends at once.
 
 A player can plan from their own computer meanwhile. Any plan made so has gone from the list when you come back to it.
 
@@ -315,6 +319,47 @@ A master shows one apprentice how to do their work (DE pp. 377-378). An Art can'
 - **The master gains** Exposure to the Ability, and the season counts as work.
 - **The apprentice** can't earn a living, so the season isn't work for them.
 
+### Practice
+<!-- help: ways-practice -->
+
+A character works at a subject by their own efforts, for the whole season (DE p. 377). Hermetic Arts can't be raised this way.
+
+- **Source Quality:** 4 in almost every case. The storyguide can give it more in the cases the book names:
+  - 8 for a language practiced "in a community where it is the native tongue", until their score in it is 5;
+  - 5 to 7 for an Area Lore, by how thoroughly they can explore the area;
+  - 5 for a trade or craft they are forced to practice where they see at once how well they do.
+- **Several Abilities** can share the points. If they would have different Source Qualities, the lowest counts for all of them.
+- **Several seasons:** what the storyguide gives is for the seasons they plan. Any that is added later has 4, unless they give it more.
+
+### Adventure
+<!-- help: ways-adventure -->
+
+A character learns from what happened on an adventure, which takes the whole season even if the adventure was shorter (DE pp. 376-377).
+
+- **Source Quality:** the storyguide sets it, from 5 to 10. It is for the season, however many adventures were in it.
+- **Share it out** among the Abilities and Arts they used, with no more than 5 points to any one. An Ability used "off stage", such as on the road, counts. An Art has to be used "on stage".
+- **Days away** don't take anything from it, since they were away on the adventure.
+
+You can plan an Adventure before its Source Quality is set. The season waits until the storyguide has given it and all of its points are shared out.
+
+### Worship
+<!-- help: ways-worship -->
+
+A Christian character keeps a demanding daily routine of "fasting, prayer, and meditation" at a chapel or church (DE p. 378).
+
+- **Source Quality:** the Divine aura there. Plan it at a Place where the Divine [holds sway](help:places-sway). A player can choose one with a Divine aura of its own. Their storyguide can also choose one that has the aura of the Place it is inside.
+- **What it teaches:** Organization Lore: Church, Concentration, Music, or a Supernatural Ability aligned to the Divine that they have a score in. Several can share the points.
+- **Worship they owe** is done by a season of it.
+
+If another realm holds sway there by the time the season ends, the plan can't be carried out.
+
+### Other work
+<!-- help: ways-other-work -->
+
+A character does a season of work that no other activity covers, such as mending a roof or serving at a court. Say what they do in a few words, which the Diary then repeats.
+
+They gain [Exposure](help:ways-exposure) to one or two Abilities or Arts that they use in the work, and it counts as a season of work.
+
 ### Writing
 <!-- help: ways-writing -->
 
@@ -412,6 +457,10 @@ When a season is split, the Abilities or Arts share its Source Quality. Each the
 ### How Armarius reads this
 <!-- help: ways-readings -->
 
+- **Practicing a language.** Among those who speak it, a season can take the score to 5 and no further.
+- **Church Lore.** The book says Church Lore, which is Organization Lore: Church on a character's sheet.
+- **Wounds on an Adventure.** The book lets someone who loses months go on an Adventure instead of their study (DE p. 379). Armarius takes off only what wounds take.
+- **Which aura counts for Worship.** It is the Place's usual one, whatever the day.
 - **One reader for each copy.** The book doesn't say how many can read a copy in one season. Armarius takes one, and their storyguide can let others share it. Another copy of the same book is free for someone else.
 - **Able to read and write.** The book asks a scribe to "be able to read and write the language" (DE p. 381). Armarius takes that as a score of 1 in Artes Liberales, for an author as well.
 - **A season cut short.** Each month lost takes a third off the points toward a summa, rounded up, as it does off what they learn. Of three quick copies, each takes a month. A tractatus written or copied on its own is finished in whatever is left of the season.

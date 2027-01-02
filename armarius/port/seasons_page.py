@@ -230,9 +230,9 @@ def _is_default(who: Character, plan: SeasonPlan) -> bool:
     return (
         not plans_their_own(who)
         and plan.work_excused
-        and not (plan.missed or plan.run_id or plan.goal)
+        and not (plan.missed or plan.run_id or plan.goal or plan.source_quality)
         and activity is not None
-        and not (activity.is_given or activity.turns_on_others)
+        and not activity.is_only_planned
     )
 
 

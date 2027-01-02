@@ -825,6 +825,10 @@ def _unasked(ability: Ability, box: Box) -> Iterator[str]:
         yield "which kind of it copies books"
     if ability.is_craft:
         yield "that wounds stop work at it"
+    if ability.practice_qualities:
+        yield "what Practice in it can be worth"
+    if ability.is_worship:
+        yield "that Worship teaches it"
     if ability.may_penetrate and kind == "supernatural":
         yield "that it may have to penetrate Magic Resistance"
     if ability.opened_by_penetrating:

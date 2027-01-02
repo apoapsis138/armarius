@@ -322,6 +322,8 @@ FIELDS: Table = {
         "exposure",
         "with_specialty",
         "in_their_subject",
+        "shares",
+        "what",
         "secondary_insight_arts",
         "in_presence_of_art",
         "vis",
@@ -385,6 +387,7 @@ FIELDS: Table = {
                     "work_excused",
                     "parma_covers_students",
                     "book_shared",
+                    "source_quality",
                     "limit_lifted",
                 )
             },

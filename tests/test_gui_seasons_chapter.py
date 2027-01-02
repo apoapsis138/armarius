@@ -55,7 +55,7 @@ from armarius.port import (
     Question,
     SectionView,
 )
-from armarius.records import Character, CharacterType, SeasonPlan
+from armarius.records import Activity, Character, CharacterType, SeasonPlan
 
 MARCUS = Character(
     id="marcus", name="Marcus", type="magus", owner="ana", virtues_and_flaws=MAY_CAST
@@ -99,6 +99,28 @@ def test_each_row_has_what_settles_it_and_its_menu_opens_the_character(
     assert titles == ["Plan Season: Jocosa"]
     pick_in_menu(page, "Jocosa", "Open Character")
     assert "Jocosa" in words(window.page())
+
+
+def test_an_adventure_is_given_its_number_from_needs_you(
+    window: MainWindow, sagas: Path
+):
+    """Its points are still to share then, which holds the season up too."""
+    plan = replace(LATER, activity=Activity(name="adventure"))
+    path = new_saga(sagas, MARCUS, plan)
+    window.open_saga(path)
+    open_chapter(window, "Seasons")
+    assert headings(window) == ["▾ No Source Quality (1)"]
+
+    def give(box: QDialog) -> None:
+        typed(box, "Source Quality", "8")
+        assert isinstance(box, FormWindow)
+        press(box, "Save")
+
+    answers(window, give)
+    press_on(window.page(), "Edit", "no_quality")
+    assert [each.source_quality for each in plans(path)] == [8]
+    assert headings(window) == ["▾ A plan that can't happen (1)"]
+    assert "✘ Adventure: 8 points to share." in words(window.page())
 
 
 @pytest.mark.usefixtures("path")

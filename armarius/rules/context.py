@@ -259,6 +259,10 @@ class RuleContext:
     making: Making | None = None
     #: The die thrown for the raw vis they study; None until it is.
     vis_die: ThrownForVis | None = None
+    #: The Source Quality their season has from outside of them: what their
+    #: storyguide gave an Adventure or Practice, or the Divine aura where they
+    #: worship. None if there is none.
+    season_quality: int | None = None
 
     @property
     def year(self) -> int:

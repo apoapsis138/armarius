@@ -996,6 +996,9 @@ _V44 = (
     "CREATE INDEX teaching_request_teacher ON teaching_request (teacher_id)",
 )
 
+#: A Season plan may have a Source Quality its storyguide gave. One kept without it
+#: reads as having none, as with `_V29`.
+_V45: tuple[str, ...] = ()
 
 MIGRATIONS: tuple[Migration, ...] = (
     _statements(_V1),
@@ -1042,4 +1045,5 @@ MIGRATIONS: tuple[Migration, ...] = (
     _statements(_V42),
     _statements(_V43),
     _statements(_V44),
+    _statements(_V45),
 )

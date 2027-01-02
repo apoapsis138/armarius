@@ -1,0 +1,1 @@
+**Practice, Adventure, Worship and Other work.** Plan a season for a character to practice, to learn from an adventure, to worship where the Divine holds sway, or to do any other work and gain Exposure. The storyguide sets what an Adventure is worth, and the points are shared among what the character used (DE pp. 376-378).

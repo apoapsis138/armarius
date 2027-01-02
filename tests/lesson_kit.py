@@ -107,9 +107,9 @@ OTTO = person("otto", "Otto", known=True, abilities=scores(awareness=5, teaching
 VEILED = replace(OTTO, id="veiled", name="Tytalus", known=False, storyguide_id="sg")
 
 
-def a_saga(folder: Path, *people: Character) -> Path:
+def a_saga(folder: Path, *others: Character | Place) -> Path:
     folder.mkdir(exist_ok=True)
-    return new_saga(folder, CRYPT, HALL, LIBRARY, HOME, *people)
+    return new_saga(folder, CRYPT, HALL, LIBRARY, HOME, *others)
 
 
 def magi(folder: Path, art: Art) -> Path:
