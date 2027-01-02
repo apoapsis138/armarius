@@ -40,8 +40,9 @@ def at[W: QWidget](widget: W, *name: str) -> W:
 
 
 def has_focus(page: QWidget) -> bool:
-    """Whether the keyboard is anywhere on `page`."""
-    widget = QApplication.focusWidget()
+    """Whether the keyboard is anywhere on `page`, or will be once its window
+    is the active one again."""
+    widget = _held(page)
     return widget is not None and (widget is page or page.isAncestorOf(widget))
 
 
@@ -59,7 +60,7 @@ def typing_in_a_field() -> bool:
 def focused(page: QWidget) -> Place:
     """Where the focus is on `page`: on what has it, or the nearest thing it
     is in that has a name."""
-    widget = QApplication.focusWidget()
+    widget = _held(page)
     while widget is not None and widget is not page:
         if name := widget.property(_PLACE):
             if (line := _line_of(widget)) is None:
@@ -87,6 +88,12 @@ def refocus(page: QWidget, place: Place) -> bool:
                 line.setSelection(place.caret + place.selected, -place.selected)
             return True
     return False
+
+
+def _held(page: QWidget) -> QWidget | None:
+    """What has the focus in `page`'s window, even while a box over it is the
+    active one: the application's own focus is in that box."""
+    return page.window().focusWidget()
 
 
 def _line_of(widget: QWidget) -> QLineEdit | None:
