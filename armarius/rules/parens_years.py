@@ -10,7 +10,6 @@ from bisect import bisect_right
 from collections import Counter
 from collections.abc import Iterable, Mapping
 from dataclasses import dataclass, field, replace
-from typing import Final
 
 from ..calendarium import SeasonYear, order_of
 from ..records import (
@@ -33,9 +32,6 @@ from .counted_xp import counted_art_xp
 from .experience import apprenticeship_stage
 from .stage_years import given_once, is_by_seasons
 from .subjects import subject_score
-
-#: What teaches them nothing that a weak parens could take from.
-_TEACHES_NO_XP: Final = ("opening_the_arts", "learning_spells_from_teacher")
 
 
 def is_master(context: RuleContext, doing: Activity, typed: TypedTeacher) -> bool:
@@ -125,6 +121,8 @@ class WeakYears:
     levels: int
     begins: int
     years: int
+    #: The seasons whose lessons give experience, which is taken from theirs first.
+    lessons: frozenset[SeasonYear] = frozenset()
     #: Experience that the last years can't give, which the first then do.
     ahead: int = 0
     #: How much of that the seasons of each year that wait for no lesson can give.
@@ -155,13 +153,21 @@ class WeakYears:
         else:
             self._levels_taken += context.fewer_levels.levels
 
+    def _waits(self, season: SeasonYear) -> bool:
+        """Whether a lesson comes later in its year, and it is none itself."""
+        return season not in self.lessons and any(
+            each.year == season.year and order_of(each) > order_of(season)
+            for each in self.lessons
+        )
+
     def less(
-        self, season: SeasonYear, gains: tuple[PlanGain, ...], *, waits: bool
+        self, season: SeasonYear, gains: tuple[PlanGain, ...]
     ) -> tuple[PlanGain, ...]:
-        """What is left of a season's `gains`. One that `waits` for their master's
-        lesson later in the year gives only what that and other years couldn't."""
+        """What is left of a season's `gains`. One that waits for a lesson gives only
+        what that and other years couldn't."""
         if not self._has(season):
             return gains
+        waits = self._waits(season)
         ahead = max(self.ahead - waits * self.room.get(season.year, 0), 0)
         owed = self._by(season.year + (not waits), self.xp) + ahead
         left: list[PlanGain] = []
@@ -223,15 +229,3 @@ def weak_years(context: RuleContext) -> WeakYears | None:
 
 def _taken_off(lines: Iterable[Line]) -> list[Line]:
     return [each for each in lines if each.amount < 0]
-
-
-def waits_for_lesson(season: SeasonYear, plans: Iterable[SeasonPlan]) -> bool:
-    """Whether a lesson that gives experience comes later in that season's year."""
-    return any(
-        each.year == season.year
-        and order_of(SeasonYear(each.season, each.year)) > order_of(season)
-        and each.activity is not None
-        and (each.activity.is_taken or each.activity.name == "lab_help")
-        and each.activity.name not in _TEACHES_NO_XP
-        for each in plans
-    )

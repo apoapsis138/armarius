@@ -433,6 +433,50 @@ def test_what_a_weak_parenss_last_year_is_short_of_comes_from_lessons_first(
     assert gave[SUMMER] == had[SUMMER] - 2 * 4
 
 
+def test_a_lesson_that_fails_leaves_a_weak_parens_to_take_from_the_rest_of_its_year() -> (
+    None
+):
+    who = replace(
+        PETRA,
+        apprenticed_at=10,
+        virtues_and_flaws=also_with("vf_weak_parens"),
+        arts=arts_of(creo=1),
+    )
+    context = RuleContext(
+        saga=replace(INFO, date=first_morning(SeasonYear("Summer", 1216))),
+        character=who,
+        aura=NO_AURA,
+        catalog=CATALOG,
+    )
+    hugh = TypedTeacher(name="Hugh", score=5, communication=3, teaching=1)
+    plans = [
+        SeasonPlan(
+            id=season.season,
+            character_id="petra",
+            year=season.year,
+            season=season.season,
+            activity=taught(THEORY),
+            typed_teacher=replace(hugh, score=score),
+        )
+        for season, score in ((WINTER, 1), (YEAR_AFTER, 5))
+    ]
+    usual = replace(who, virtues_and_flaws=MAY_CAST)
+    had, gave = (
+        {
+            each.season: each
+            for each in seasons_before(each, plans, lambda then, _: then)
+        }
+        for each in (replace(context, character=usual), context)
+    )
+    assert had[WINTER].problem and had[YEAR_AFTER].gains
+    less = [
+        sum(gain.xp for gain in had[each].gains)
+        - sum(gain.xp for gain in gave[each].gains)
+        for each in (SPRING, SUMMER, AUTUMN, YEAR_AFTER)
+    ]
+    assert (sum(less[:3]), less[3]) == (4, 4)
+
+
 @pytest.mark.usefixtures("magi")
 def test_an_apprenticeship_says_what_its_master_left_undone(
     writer: SingleWriter, path: Path

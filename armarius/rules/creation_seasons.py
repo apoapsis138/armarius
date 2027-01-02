@@ -56,7 +56,6 @@ from .parens_years import (
     WeakYears,
     is_from_master,
     is_master,
-    waits_for_lesson,
     weak_years,
 )
 from .reading import FLUENT, READING_CITATION, is_same_text, latin_hindrance
@@ -289,12 +288,13 @@ def seasons_before(
     if season is None or uncountable_before(context):
         return
     planned = {SeasonYear(each.season, each.year): each for each in plans}
-    weak = weak_years(context)
-    spent = _spend(context, planned, placing, season, weak)
-    if weak is None:
-        yield from spent
+    usual = _spend(context, planned, placing, season, None)
+    if (weak := weak_years(context)) is None:
+        yield from usual
         return
-    done = [*spent]
+    gave = (e for e in usual if e.is_from_master and any(gain.xp for gain in e.gains))
+    weak = replace(weak, lessons=frozenset(each.season for each in gave))
+    done = [*_spend(context, planned, placing, season, weak)]
     if (short := weak.short(now)) > 0:
         done = [*_spend(context, planned, placing, season, weak.again(short))]
     yield from done
@@ -327,7 +327,7 @@ def _spend(
         plan = planned.get(season)
         done = _spent(then, season, plan, placing, spent, read)
         if weak:
-            done = _with_less(done, weak, planned.values())
+            done = _with_less(done, weak)
         yield done
         book = done.context.reading.book if done.context.reading else None
         if book and not done.problem:
@@ -340,17 +340,14 @@ def _spend(
         season = next_season(season)
 
 
-def _with_less(
-    done: SeasonBefore, weak: WeakYears, plans: Iterable[SeasonPlan]
-) -> SeasonBefore:
+def _with_less(done: SeasonBefore, weak: WeakYears) -> SeasonBefore:
     """`done` without what a weak parens takes from it."""
     if done.activity is None or done.problem:
         return done
     if done.activity.spells and done.activity.is_taken:
         weak.taught_spells(done.context, done.activity)
         return done
-    waits = not done.is_from_master and waits_for_lesson(done.season, plans)
-    left = weak.less(done.season, done.gains, waits=waits)
+    left = weak.less(done.season, done.gains)
     fewer = sum(each.xp for each in done.gains) - sum(each.xp for each in left)
     words = f"{weak.because}: {fewer} less experience." if fewer else ""
     return replace(done, gains=left, fewer=words)
