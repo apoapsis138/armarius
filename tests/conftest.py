@@ -514,10 +514,10 @@ def pytest_addoption(parser):
 @functools.cache
 def left_to_others(tests: Path, number: int, count: int) -> frozenset[Path]:
     """The test files the other shards run, a whole file at a time. The files
-    that took 5 seconds or more, listed in `shard_seconds.json` with their times
-    from `pytest --junitxml`, go longest first, each to the shard with the
-    fewest seconds; any other goes by its own name, so adding or removing a
-    file moves no other."""
+    in `shard_seconds.json` go longest first, each to the shard with the fewest
+    seconds; any other goes by its own name, so adding or removing a file moves
+    no other. The seconds are each file's tests added up from the `--durations`
+    lines of CI's Windows logs, for the files that take 4 or more."""
     seconds: dict[str, int] = json.loads(
         (tests / "shard_seconds.json").read_text(encoding="utf-8")
     )
