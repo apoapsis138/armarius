@@ -17,12 +17,10 @@ from ..rules import (
     Reading,
     RuleContext,
     has_days,
-    improves_once_a_year,
     is_same_text,
-    within_year,
 )
 from ..store import SagaReads
-from .lessons import in_their_lesson
+from .lessons import in_their_lesson, in_their_year
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -127,17 +125,6 @@ def with_their_book(
         (found,) = opened(saga, context, (had[plan.book_id],))
     season = SeasonYear(plan.season, plan.year)
     return replace(context, reading=found.reading(season, shared=plan.book_shared))
-
-
-def in_their_year(
-    saga: SagaReads, context: RuleContext, season: SeasonYear
-) -> RuleContext:
-    """`context` with what its character studies earlier in the year of `season`,
-    where that bears on what they can."""
-    if not improves_once_a_year(context):
-        return context
-    plans = saga.season_plans(character_id=context.character.id)
-    return within_year(context, season, (each.record for each in plans))
 
 
 def in_their_season(

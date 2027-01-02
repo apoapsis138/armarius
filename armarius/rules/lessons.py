@@ -262,6 +262,7 @@ def _class(lesson: Lesson, context: RuleContext) -> list[RuleContext]:
             for each in lesson.students
             if _is_about(each)
             and closed(each.context, subject) is None
+            and subject.key not in each.context.improved_this_year
             and _unsuited(lesson, each.context) is None
             and kept_from("study", _lost(lesson, each)) is None
         ),

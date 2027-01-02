@@ -4,28 +4,44 @@
 from __future__ import annotations
 
 from collections.abc import Iterable
+from dataclasses import replace
 from pathlib import Path
 from typing import Any
 
 import pytest
 from conftest import MAY_CAST, assert_refused_unchanged, new_saga, writer_on
-from lesson_kit import AWARENESS, HALL, HOME, LATIN, person, scores
+from lesson_kit import (
+    AWARENESS,
+    HALL,
+    HOME,
+    LATIN,
+    person,
+    scores,
+    taught,
+    teaching,
+)
 from season_kit import SPRING, THEORY, advance, planning, plans
 
 from armarius.calendarium import SeasonYear
+from armarius.catalog import load_definitive_edition
 from armarius.commands import Applied, Command, Desk, SingleWriter, UndoAdvance
+from armarius.port import planned_seasons
 from armarius.records import (
     AbilityXp,
     Activity,
     ActivityName,
     Art,
+    ArtXp,
     Book,
     Character,
     Chosen,
     PlanSubject,
+    Season,
+    SeasonPlan,
     TakenEntry,
 )
-from armarius.store import SagaReader
+from armarius.seats import Viewer
+from armarius.store import SagaReader, SagaStore
 
 SUMMER, AUTUMN, WINTER = (
     SeasonYear("Summer", 1220),
@@ -245,3 +261,67 @@ def test_master_of_none_goes_on_until_done_a_year_later(tmp_path: Path):
         assert isinstance(advance(writer, path), Applied)
     more = [SeasonYear(p.season, p.year) for p in plans(path) if not p.applied]
     assert more == [NEXT_SPRING]
+
+
+@pytest.mark.parametrize("level", [1, 20])
+def test_the_arts_to_pick_are_asked_for_before_anything_of_the_book(
+    tmp_path: Path, level: int
+):
+    """Else a wrong pick would tell of a book its reader can't see whether another
+    is to read it or something else keeps them from it."""
+    who = magus(INSIGHT, arts=(ArtXp(art="creo", xp=15),))
+    other = replace(magus(), id="julia", name="Julia")
+    book = replace(about(art("creo")), level=level)
+    path = new_saga(tmp_path, HALL, HOME, who, other, book)
+    with writer_on(path) as writer:
+        if level == 20:
+            done(writer, planning(path, Desk(), who="julia", **reads(art("creo"))))
+        refused = planning(path, Desk(), **reads(art("creo")))
+        assert_refused_unchanged(writer, path, refused, match="Secondary Insight")
+
+
+def test_a_run_goes_on_without_arts_they_may_no_longer_pick(tmp_path: Path):
+    who = magus(INSIGHT, ONCE)
+    path = new_saga(tmp_path, HALL, HOME, who, about(art("creo")))
+    asked = reads(art("creo"), secondary_insight_arts=FOUR_FORMS)
+    with writer_on(path) as writer:
+        done(writer, planning(path, Desk(), until=5, **asked))
+    with SagaStore.open(path) as saga, saga.write() as tx:
+        tx.put(magus(ONCE))
+    with writer_on(path) as writer:
+        assert isinstance(advance(writer, path), Applied)
+    first, then = plans(path)
+    assert first.activity and first.activity.secondary_insight_arts == FOUR_FORMS
+    assert then.activity and then.activity.secondary_insight_arts == ()
+
+
+def test_one_who_cant_improve_it_again_isnt_counted_in_the_class(tmp_path: Path):
+    def plan(who: str, season: Season, doing: Activity, **said: Any) -> SeasonPlan:
+        return SeasonPlan(
+            id=f"{who}-{season}",
+            character_id=who,
+            year=1220,
+            season=season,
+            activity=doing,
+            **said,
+        )
+
+    lesson: dict[str, Any] = {"teacher_id": "otto", "place_id": "hall"}
+    path = new_saga(
+        tmp_path,
+        HALL,
+        HOME,
+        person("otto", "Otto", known=True, abilities=scores(awareness=5, teaching=1)),
+        person("marcus", "Marcus", owner="ana"),
+        person("julia", "Julia", virtues_and_flaws=(ONCE,)),
+        plan("otto", "Summer", teaching(), place_id="hall"),
+        plan("marcus", "Summer", taught(), **lesson),
+        plan("julia", "Summer", taught(), **lesson),
+        plan("julia", "Spring", Activity(name="exposure", subjects=(AWARENESS,))),
+    )
+    with SagaReader.open(path) as saga:
+        viewer = Viewer("ana", "player")
+        found = planned_seasons(saga, viewer, "marcus", load_definitive_edition())
+    assert found is not None
+    # Communication 0 + Teaching 1 + 3, and 6 for an only student.
+    assert found[0].gains == "10 experience in Awareness"

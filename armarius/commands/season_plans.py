@@ -455,9 +455,11 @@ class PlanSeason(Command):
             )
         plan, context = found.plan, found.context
         lost = time_lost(context.character, when(plan), plan.days_away)
-        stops = season_hindrance(context, self.activity, lost)
-        if stops is None or stops is BOOK_TAKEN:
-            stops = insight_hindrance(context, self.activity) or stops
+        # First, since which of a hidden book's hindrances it gave way to would tell
+        # them apart.
+        stops = insight_hindrance(context, self.activity) or season_hindrance(
+            context, self.activity, lost
+        )
         if stops:
             told = stops.told(knows_source=found.knows_source)
             raise BookTaken(told) if stops is BOOK_TAKEN else Refusal(told)

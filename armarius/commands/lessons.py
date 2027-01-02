@@ -10,8 +10,27 @@ from dataclasses import replace
 
 from ..calendarium import SeasonYear
 from ..records import Character, SeasonPlan
-from ..rules import NO_AURA, InLesson, Lesson, RuleContext, has_days
+from ..rules import (
+    NO_AURA,
+    InLesson,
+    Lesson,
+    RuleContext,
+    has_days,
+    improves_once_a_year,
+    within_year,
+)
 from ..store import SagaReads
+
+
+def in_their_year(
+    saga: SagaReads, context: RuleContext, season: SeasonYear
+) -> RuleContext:
+    """`context` with what its character studies earlier in the year of `season`,
+    where that bears on what they can."""
+    if not improves_once_a_year(context):
+        return context
+    plans = saga.season_plans(character_id=context.character.id)
+    return within_year(context, season, (each.record for each in plans))
 
 
 def lesson_given(saga: SagaReads, plan: SeasonPlan) -> SeasonPlan | None:
@@ -94,9 +113,11 @@ def lesson_of(
 
 
 def _in_lesson(saga: SagaReads, context: RuleContext, plan: SeasonPlan) -> InLesson:
-    """Whoever `plan` is for, in the saga `context` is of."""
+    """Whoever `plan` is for, in the saga `context` is of, with what they study
+    earlier in its year."""
     who = saga.get(Character, plan.character_id).record
     theirs = RuleContext(
         saga=context.saga, character=who, aura=NO_AURA, catalog=context.catalog
     )
+    theirs = in_their_year(saga, theirs, SeasonYear(plan.season, plan.year))
     return InLesson(context=theirs, days_away=plan.days_away)
