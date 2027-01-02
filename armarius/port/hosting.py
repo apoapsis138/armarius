@@ -52,6 +52,7 @@ _EVENTS: Final[Mapping[str, tuple[str, str]]] = {
     "revoke": ("Seats revoked", ""),
     "rotate_host_key": ("Host key rotated", ""),
     "advance_season": ("Advanced the season", ""),
+    "run_downtime": ("Ran downtime", ""),
     "advance": ("Advanced the date", ""),
     "set_date": ("Set the date by hand", ""),
     "undo_advance": ("Undid the last move of the date", ""),

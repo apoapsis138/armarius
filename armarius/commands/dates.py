@@ -26,6 +26,7 @@ from ..calendarium import (
 )
 from ..records import (
     LAST_YEAR,
+    MOST_YEARS_AHEAD,
     UNNAMED,
     Character,
     DaysHurt,
@@ -54,7 +55,7 @@ from .due import Due, DueSource, Offered, SeasonStep, SeasonWorking
 from .fatigue import fatigue_due, fatigue_once_date_set, short_term_due
 from .recovery import recovery_due, recovery_once_date_set, waiting_to_recover
 from .rolling import require_entered_allowed
-from .season_work import spend_season, unready
+from .season_work import order_of, spend_season, unready
 from .vis_hunger import vis_hunger_due
 
 #: Every due source. Things due at one moment are worked out in this order,
@@ -266,13 +267,14 @@ class _Mover:
         self._worked.append((WorkedOut(self.now, words), kept_about))
         self._untold = False
 
-    def end(self, stopped: Stopped, why: str) -> None:
-        """Answer the move with what of it whoever asked may read in the Diary."""
+    def end(self, stopped: Stopped, why: str, *, tells_work: bool = True) -> None:
+        """Answer the move, and if it `tells_work`, with what of it whoever asked
+        may read in the Diary."""
         change = self._change
         told = tuple(
             worked
             for worked, about in self._worked
-            if runs_all(change.viewer, change.saga, about)
+            if tells_work and runs_all(change.viewer, change.saga, about)
         )
         change.moves.append(Move(told, self.now, stopped, why, self._rolled_for))
 
@@ -367,30 +369,95 @@ class AdvanceSeason(Command):
             own_dice=_own_dice(change, self.own_dice),
             request_id=self.request_id,
         )
-        ending = season_of(mover.now)
-        season = next_season(ending)
-        if season.year > LAST_YEAR:
-            raise Refusal(f"The calendar ends with the year {LAST_YEAR}.")
-        mover.refuse_waiting()
-        if why := mover.unready():
-            raise Refusal(why)
-        if stopped := mover.pass_until(last_night(ending), self.sources):
-            mover.end(stopped, _WHY[stopped])
-            return _rested(mover)
-        if why := mover.unready():
-            mover.end("plans", why)
-            return _rested(mover)
-        mover.work_season(self.steps)
-        # The new season has begun before anything due by its first morning is
-        # worked out, so a stop there never leaves the last one's work to be done
-        # again.
-        begins = first_morning(season)
-        mover.rest_on(begins)
-        if stopped := mover.pass_until(begins, self.sources):
-            mover.end(stopped, _WHY[stopped])
-        else:
-            mover.end("target", f"{season} has begun.")
-        return f"The saga moved on to {season}."
+        _begin_to_end(mover)
+        season = next_season(season_of(mover.now))
+        stopped, why = _end_season(mover, self.sources, self.steps) or (
+            "target",
+            f"{season} has begun.",
+        )
+        mover.end(stopped, why)
+        return _moved_on(mover, season)
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class RunDowntime(Command):
+    """End season after season, each as Advance Season does, until `until` has
+    begun. It is refused where Advance Season would be, and what would stop or
+    refuse a later one ends the run there. One Undo Advance takes back all of
+    it. The answer says where it stopped, and leaves what it worked out to the
+    Diary."""
+
+    takes_snapshot: ClassVar[bool] = True
+    read: WholeSaga
+    until: SeasonYear
+    own_dice: bool = False
+    #: As its asker's app named it, to read again the roll the move rests at.
+    request_id: str = ""
+    sources: tuple[DueSource, ...] = DUE_SOURCES
+    steps: tuple[SeasonStep, ...] = SEASON_STEPS
+
+    def apply(self, change: Change) -> str:
+        mover = _Mover(
+            change,
+            self.actor,
+            own_dice=_own_dice(change, self.own_dice),
+            request_id=self.request_id,
+        )
+        now = season_of(mover.now)
+        if order_of(self.until) <= order_of(now):
+            raise Refusal(f"Downtime runs until a season after {now}.")
+        if self.until.year > now.year + MOST_YEARS_AHEAD:
+            raise Refusal(f"Downtime runs at most {MOST_YEARS_AHEAD} years at once.")
+        _begin_to_end(mover)
+        while True:
+            season = next_season(season_of(mover.now))
+            short = _end_season(mover, self.sources, self.steps)
+            said = _moved_on(mover, season)
+            if short is None and season != self.until and (why := mover.unready()):
+                short = "plans", why
+            if short is not None or season == self.until:
+                break
+            change.enter(said, ())
+        stopped, why = short or ("target", f"{season} has begun.")
+        mover.end(stopped, why, tells_work=False)
+        return said
+
+
+def _begin_to_end(mover: _Mover) -> None:
+    """Refusal if the season can't begin to end as things stand."""
+    if next_season(season_of(mover.now)).year > LAST_YEAR:
+        raise Refusal(f"The calendar ends with the year {LAST_YEAR}.")
+    mover.refuse_waiting()
+    if why := mover.unready():
+        raise Refusal(why)
+
+
+def _end_season(
+    mover: _Mover, sources: tuple[DueSource, ...], steps: tuple[SeasonStep, ...]
+) -> tuple[Stopped, str] | None:
+    """End the season it is and begin the next. Gives what stopped the move and
+    why, if anything did."""
+    ending = season_of(mover.now)
+    if stopped := mover.pass_until(last_night(ending), sources):
+        return stopped, _WHY[stopped]
+    if why := mover.unready():
+        return "plans", why
+    mover.work_season(steps)
+    # The new season has begun before anything due by its first morning is
+    # worked out, so a stop there never leaves the last one's work to be done
+    # again.
+    begins = first_morning(next_season(ending))
+    mover.rest_on(begins)
+    if stopped := mover.pass_until(begins, sources):
+        return stopped, _WHY[stopped]
+    return None
+
+
+def _moved_on(mover: _Mover, season: SeasonYear) -> str:
+    """Where a move towards `season` came to rest."""
+    if season_of(mover.now) != season:
+        return _rested(mover)
+    return f"The saga moved on to {season}."
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)

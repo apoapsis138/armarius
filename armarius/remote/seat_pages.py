@@ -28,6 +28,7 @@ from ..commands import (
     NeedsConfirmation,
     Refused,
     Result,
+    RunDowntime,
     UndoAdvance,
     store_error_refusal,
 )
@@ -252,7 +253,7 @@ class SeatPages:
         # other's, and a change made is never asked for again.
         del self._forms[asking.form_id]
         if isinstance(made, Command | UndoAdvance):
-            if isinstance(made, RollCommand | Advance | AdvanceSeason):
+            if isinstance(made, RollCommand | Advance | AdvanceSeason | RunDowntime):
                 made = replace(made, request_id=request_id)
             return _sending(made, partial(self._sent, held, asking))
         if isinstance(made, Ticked | tuple):

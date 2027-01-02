@@ -1,0 +1,259 @@
+"""Run Downtime at the Command seam: season after season in one Command, where it
+stops, what its answer tells, and the one Undo Advance that takes it all back."""
+
+from __future__ import annotations
+
+import json
+from collections.abc import Iterator
+from dataclasses import replace
+from pathlib import Path
+from typing import Any
+
+import pytest
+from conftest import (
+    MAY_CAST,
+    Falls,
+    assert_refused_unchanged,
+    new_saga,
+    saga_snapshot,
+    writer_on,
+)
+from rules_kit import wound
+from season_kit import LOST, SPRING, STUDY, advance
+
+from armarius.calendarium import SeasonYear, first_morning
+from armarius.commands import (
+    Applied,
+    Desk,
+    Move,
+    RunDowntime,
+    Seat,
+    SingleWriter,
+    UndoAdvance,
+    WholeSaga,
+)
+from armarius.commands.due import Due, Outcome
+from armarius.records import (
+    SEASONS,
+    Activity,
+    Character,
+    SagaDate,
+    SagaInfo,
+    Season,
+    SeasonPlan,
+)
+from armarius.remote.protocol import WireProtocolError, decode_client_message
+from armarius.store import SagaReader, SagaReads
+
+MARCUS = Character(
+    id="marcus", name="Marcus", type="magus", owner="ana", virtues_and_flaws=MAY_CAST
+)
+PELAGIUS = Character(id="pelagius", name="Pelagius", type="grog")
+WINTER = SeasonYear("Winter", 1220)
+
+
+def planned(*seasons: Season, activity: Activity = STUDY) -> list[SeasonPlan]:
+    return [
+        SeasonPlan(
+            id=season,
+            character_id="marcus",
+            year=1220,
+            season=season,
+            activity=activity,
+        )
+        for season in seasons
+    ]
+
+
+def run(path: Path, until: SeasonYear = WINTER, **said: Any) -> RunDowntime:
+    with SagaReader.open(path) as saga:
+        read = WholeSaga(saga.change_counter)
+    return RunDowntime(**{"actor": Desk(), "read": read, "until": until} | said)
+
+
+def played(writer: SingleWriter, asked: RunDowntime) -> Move:
+    result = writer.submit(asked).result(10)
+    assert isinstance(result, Applied), result
+    assert result.move is not None
+    return result.move
+
+
+@pytest.fixture(name="path")
+def path_fixture(tmp_path: Path) -> Path:
+    return new_saga(tmp_path, MARCUS, PELAGIUS, *planned(*SEASONS))
+
+
+@pytest.fixture(name="writer")
+def writer_fixture(path: Path) -> Iterator[SingleWriter]:
+    with writer_on(path) as single:
+        single.admit("sg", "storyguide")
+        single.admit("ana", "player")
+        yield single
+
+
+@pytest.mark.parametrize(
+    ("until", "said"),
+    [
+        (SPRING, "Downtime runs until a season after Spring 1220."),
+        (SeasonYear("Winter", 1219), "Downtime runs until a season after Spring 1220."),
+        (SeasonYear("Spring", 1246), "Downtime runs at most 25 years at once."),
+        (SeasonYear("Winter", 9999), "Downtime runs at most 25 years at once."),
+    ],
+)
+def test_a_run_goes_to_a_later_season_at_most_25_years_on(
+    path: Path, writer: SingleWriter, until: SeasonYear, said: str
+) -> None:
+    assert_refused_unchanged(
+        writer, path, run(path, until), reason="invalid", match=said
+    )
+
+
+@pytest.mark.parametrize(
+    "wrong",
+    [{"season": "Lent"}, {"year": 0}, {"year": 10000}, {"year": "1221"}, {"more": 1}],
+)
+def test_wire_decoder_refuses_a_season_the_calendar_lacks(
+    wrong: dict[str, object],
+) -> None:
+    message = {
+        "type": "run_downtime",
+        "request_id": "r1",
+        "change_counter": 0,
+        "season": "Winter",
+        "year": 1221,
+        "as_role": "storyguide",
+    }
+    asked = decode_client_message(json.dumps(message).encode())
+    assert asked.type == "run_downtime"
+    with pytest.raises(WireProtocolError) as caught:
+        decode_client_message(json.dumps({**message, **wrong}).encode())
+    assert caught.value.code == "malformed"
+
+
+def test_only_a_storyguide_runs_downtime_and_only_on_the_saga_as_read(
+    path: Path, writer: SingleWriter
+) -> None:
+    by_player = run(path, actor=Seat("ana"))
+    assert_refused_unchanged(writer, path, by_player, reason="not permitted")
+    at_first = run(path)
+    assert played(writer, run(path, actor=Seat("sg"))).stopped == "target"
+    assert_refused_unchanged(writer, path, at_first, reason="stale")
+
+
+def test_a_run_does_all_that_as_many_advances_do(tmp_path: Path) -> None:
+    def after(folder: str, *, at_once: bool) -> tuple[object, ...]:
+        (tmp_path / folder).mkdir()
+        path = new_saga(tmp_path / folder, MARCUS, PELAGIUS, *planned(*SEASONS))
+        with writer_on(path) as writer:
+            if at_once:
+                move = played(writer, run(path))
+                assert move == Move(
+                    (), first_morning(WINTER), "target", "Winter 1220 has begun."
+                )
+            else:
+                for _ in range(3):
+                    assert isinstance(advance(writer, path), Applied)
+        with SagaReader.open(path) as saga:
+            return (
+                saga.info(),
+                [each.record for each in saga.find(Character)],
+                [
+                    replace(each.record, id="")
+                    for each in saga.season_plans(character_id="pelagius")
+                ],
+                [(each.date, each.words) for each in saga.diary()],
+            )
+
+    assert after("run", at_once=True) == after("advances", at_once=False)
+
+
+def test_one_undo_takes_back_the_whole_run(path: Path, writer: SingleWriter) -> None:
+    def records() -> tuple[object, ...]:
+        with SagaReader.open(path) as saga:
+            return (
+                saga.info(),
+                [each.record for each in saga.find(Character)],
+                [each.record for each in saga.find(SeasonPlan)],
+            )
+
+    before = records()
+    played(writer, run(path))
+    assert records() != before
+    assert isinstance(writer.submit(UndoAdvance(actor=Desk())).result(10), Applied)
+    assert records() == before
+    assert_refused_unchanged(writer, path, UndoAdvance(actor=Desk()))
+
+
+@pytest.mark.parametrize(
+    ("plans", "why"),
+    [
+        (planned("Spring"), "Summer 1220 can't end yet. Marcus has no plan for it."),
+        (
+            [*planned("Spring"), *planned("Summer", activity=LOST)],
+            "Summer 1220 can't end yet. Marcus can't do what is planned for it: ",
+        ),
+    ],
+)
+def test_a_run_stops_before_a_season_that_lacks_a_plan(
+    tmp_path: Path, plans: list[SeasonPlan], why: str
+) -> None:
+    """There it says who, and begins no run from there."""
+    path = new_saga(tmp_path, MARCUS, *plans)
+    with writer_on(path) as writer:
+        move = played(writer, run(path))
+        assert move.reached == SagaDate(year=1220, month=6, day=1)
+        assert move.stopped == "plans" and move.why.startswith(why)
+        # It can't go on from there, and Undo Advance still takes it back.
+        refused = assert_refused_unchanged(writer, path, run(path), reason="invalid")
+        assert refused.words == move.why
+        assert isinstance(writer.submit(UndoAdvance(actor=Desk())).result(10), Applied)
+    with SagaReader.open(path) as saga:
+        assert season_ids(saga) == {each.id for each in plans}
+
+
+def season_ids(saga: SagaReads) -> set[str]:
+    return {each.record.id for each in saga.find(SeasonPlan)}
+
+
+def test_a_run_stops_at_what_falls_due_and_names_nobody(
+    path: Path, writer: SingleWriter
+) -> None:
+    """Nor does it tell a storyguide of anything worked out, or of someone only
+    another one runs."""
+    day = SagaDate(year=1220, month=7, day=4)
+
+    def strikes(saga: SagaReads, last: SagaDate, _: object) -> Due | None:
+        if saga.info().date >= day or last < day:
+            return None
+        outcome = Outcome("Pelagius was struck down.", stops=True)
+        return Due(when=day, record_id="pelagius", work=lambda _: outcome)
+
+    asked = run(path, actor=Seat("sg"), sources=(strikes,))
+    assert played(writer, asked) == Move(
+        (),
+        day,
+        "something due",
+        "Something fell due that needs a storyguide, so the date rests there.",
+    )
+    with SagaReader.open(path) as saga:
+        (last,) = saga.diary()[-1:]
+        assert last.words == "The saga came to rest on the morning of 4 July 1220."
+
+
+def test_a_run_rests_at_each_roll_the_host_throws(tmp_path: Path) -> None:
+    hurt = replace(wound("Light"), interval_from=SagaDate(year=1220, month=6, day=3))
+    info = SagaInfo(
+        name="Durenmar",
+        date=SagaDate(year=1220, month=3, day=1),
+        who_rolls="allowed",
+    )
+    path = new_saga(tmp_path, replace(PELAGIUS, wounds=(hurt,)), info=info)
+    with writer_on(path, dice=Falls()) as writer:
+        move = played(writer, run(path, own_dice=True))
+        assert move.reached == SagaDate(year=1220, month=6, day=10)
+        assert move.stopped == "dice due"
+        before = saga_snapshot(path)
+        assert_refused_unchanged(
+            writer, path, run(path, own_dice=True), match="already waits"
+        )
+        assert saga_snapshot(path) == before

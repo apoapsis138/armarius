@@ -57,7 +57,7 @@ from .creation import (
     FinishEffect,
     FinishSteps,
 )
-from .dates import Advance, AdvanceSeason, SetDate, UndoAdvance
+from .dates import Advance, AdvanceSeason, RunDowntime, SetDate, UndoAdvance
 from .deeds import NoteDeed
 from .deleting import Delete, sigils_held, trained_by
 from .disclosing import (
@@ -368,6 +368,7 @@ __all__ = [
     "RollReputation",
     "RollTonightsSleep",
     "Rule",
+    "RunDowntime",
     "SagaCommand",
     "SagaDetails",
     "SagaSettingsState",

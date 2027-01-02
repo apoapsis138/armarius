@@ -37,7 +37,7 @@ from .creation import (
     CreationCommand,
     FinishCreation,
 )
-from .dates import Advance, AdvanceSeason, SetDate, UndoAdvance
+from .dates import Advance, AdvanceSeason, RunDowntime, SetDate, UndoAdvance
 from .deeds import NoteDeed
 from .deleting import Delete
 from .disclosing import ForgetName
@@ -391,6 +391,7 @@ PERMISSIONS: Mapping[type[SagaCommand], Rule] = {
     SetPortrait: _may_act_for,
     Advance: _a_storyguide,
     AdvanceSeason: _a_storyguide,
+    RunDowntime: _a_storyguide,
     SetDate: _a_storyguide,
     UndoAdvance: _a_storyguide,
     SwitchRule: _a_storyguide,
