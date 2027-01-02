@@ -210,8 +210,11 @@ def test_a_hundred_years_of_play_open_search_and_save_at_once(played: Path):
     assert max(took.values()) < 500
     asked: list[str] = []
     with SagaReader.open(played) as saga:
-        saga._connection.set_trace_callback(asked.append)
-        seat_view(saga, Viewer(FLOODER, "player"))
+        # SQLite traces statements only on the connection that runs them.
+        connection = saga._connection  # pyright: ignore[reportPrivateUsage]
+        connection.set_trace_callback(asked.append)
+        for viewer in (Viewer(FLOODER, "player"), Viewer("sg", "storyguide")):
+            seat_view(saga, viewer)
     assert asked
     assert not [sql for sql in asked if "diary" in sql.lower()]
 
