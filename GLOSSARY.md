@@ -631,8 +631,14 @@ _Avoid_: World update, world tick
 **Diary**:
 The saga's dated account of what happened, in plain words: one entry for
 each change, in the order made, with the Saga date it was made on and the
-Remote seat that asked for it.
+Remote seat that asked for it. Each entry has a **kind**, which settles whether
+the player of a character it is about may read it.
 _Avoid_: Log, journal, history
+
+**Undone**:
+What a Diary entry is marked once **Undo Advance** has taken back what it tells
+of. The entry stays.
+_Avoid_: Reverted, struck out, deleted
 
 **History**:
 One timeline, oldest first, of everything dated that is written about a

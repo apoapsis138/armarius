@@ -19,6 +19,8 @@ from .character_command import CharacterCommand, told_in_a_line
 class NoteDeed(CharacterCommand):
     """Note something a character did in front of witnesses who will talk."""
 
+    line_kind = "deed"
+
     #: What they did, for the Diary.
     deed: str
     #: Which Reputation it counts toward.

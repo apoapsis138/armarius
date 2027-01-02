@@ -8,6 +8,7 @@ from typing import ClassVar, Literal
 
 from ..calendarium import in_words
 from ..catalog import Catalog
+from ..diary_lines import DiaryLine
 from ..records import Character, SagaDate
 from ..rules import (
     NO_AURA,
@@ -48,6 +49,7 @@ class FatigueRoll(StressRoll):
     """Roll to keep from tiring, and lose what a failure or a botch costs in
     the same transaction (DE p. 403)."""
 
+    line_kind = "fatigue"
     writes: ClassVar[bool] = True
     action: ClassVar[str] = "the Fatigue roll was made"
 
@@ -87,6 +89,8 @@ class DrawOnReserves(CharacterCommand):
     """Draw on a character's Reserves of Strength, which they may do once a day
     (DE p. 106)."""
 
+    line_kind = "fatigue"
+
     def changed(self, context: RuleContext) -> Character:
         return drawing_while_fit(context)
 
@@ -122,6 +126,7 @@ class Rest(Command):
     """Give a character one Short-Term level back, or all of them, or set by
     hand how many of each kind they have lost."""
 
+    line_kind = "fatigue"
     read: RecordsRead
     character_id: str
     to: Literal["one", "all"] | FatigueLost
@@ -153,6 +158,7 @@ class RestEveryone(Command):
     none of them, so it passes over whoever rest gives nothing. Its answer says
     only that everyone rested; each who did has a Diary entry of their own."""
 
+    line_kind = "fatigue"
     read: RecordsRead = field(init=False, default=RecordsRead({}))
 
     def apply(self, change: Change) -> str:
@@ -168,7 +174,8 @@ class RestEveryone(Command):
                 continue
             after = rested(character, now, all_of_it=True)
             change.write.put(after)
-            change.enter(f"{after.name} rested. {fatigue_words(after)}", ())
+            words = f"{after.name} rested. {fatigue_words(after)}"
+            change.enter(DiaryLine(words, "fatigue"), ())
         return "Everyone rested."
 
 
@@ -228,6 +235,7 @@ class SetFatigueMarks(Command):
     Each mark stays until it is set otherwise, and changes nothing of a night or
     day already passed."""
 
+    line_kind = "fatigue"
     read: RecordsRead
     character_id: str
     not_resting: bool
@@ -252,7 +260,8 @@ def pass_waiting_days(change: Change, character: Character) -> Character:
     context = _context(change.saga, change.catalog, character)
     for due, after in settled(context, change.saga.info().date):
         change.write.put(after)
-        change.enter(_passed(character, after, due.passing), ())
+        words = _passed(character, after, due.passing)
+        change.enter(DiaryLine(words, "fatigue"), ())
         character = after
     return character
 
@@ -287,7 +296,8 @@ def _passing_due(when: SagaDate, character_id: str, passing: Passing) -> Due:
         after = after_passing(context, passing, when)
         working.put(after)
         fell = is_unconscious(after) and not is_unconscious(before)
-        return Outcome(_passed(before, after, passing), stops=fell)
+        words = _passed(before, after, passing)
+        return Outcome(DiaryLine(words, "fatigue"), stops=fell)
 
     return Due(when=when, record_id=character_id, thing=passing, work=pass_time)
 
@@ -307,7 +317,7 @@ def fatigue_once_date_set(change: Change, was: SagaDate) -> None:
         if passes_with_time(before):
             words = _passed(before, after, "short-term")
         change.write.put(after)
-        change.enter(words, ())
+        change.enter(DiaryLine(words, "fatigue"), ())
 
 
 def _read(change: Change, read: RecordsRead, character_id: str) -> Character:

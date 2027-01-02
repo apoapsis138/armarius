@@ -10,6 +10,7 @@ from functools import partial
 
 from ..calendarium import SeasonYear, last_night, next_season, order_of, season_of
 from ..catalog import Catalog
+from ..diary_lines import DiaryLine, DiarySource
 from ..records import (
     LAST_YEAR,
     MOST_YEARS_AHEAD,
@@ -30,7 +31,8 @@ from ..rules import (
     books_made,
     days_hurt_after,
     default_activity,
-    gains_label,
+    diary_activity,
+    gains_told,
     has_days,
     has_reached,
     is_incapacitated,
@@ -38,7 +40,7 @@ from ..rules import (
     points_needed,
     season_gains,
     season_hindrance,
-    season_label,
+    season_told,
     time_lost,
     too_little_work,
     unattended,
@@ -225,7 +227,8 @@ def _idle(working: SeasonWorking, who: Character, away: SeasonPlan) -> None:
     """End the season of one who had nothing to do in it but be away."""
     working.drop(away)
     said = f"had no plan for {when(away)}, and did nothing."
-    working.tell(f"{who.name or UNNAMED} {said}", (who.id,))
+    line = DiaryLine(f"{who.name or UNNAMED} {said}", "season", activity="Other")
+    working.tell(line, (who.id,))
 
 
 def _outcome(
@@ -255,7 +258,7 @@ def _outcome(
             work_excused=activity is not None,
         )
     spent = replace(spent, applied=True, missed=activity is None, gains=gains)
-    words = _told(spending, activity, gains, now)
+    told = _told(working.saga, spending, activity, gains)
     carries_out = spending.planned is not None and not spending.problem
     made = books_made(context, spending.lost) if carries_out else ()
 
@@ -273,13 +276,18 @@ def _outcome(
         else:
             working.put(done)
         then = replace(context, character=after)
+        line = told
+        more = ""
         if kept:
-            more = _made_words(done, kept) + _go_on_with(working, then, done, kept[0])
+            line = _with_made(told, done, kept)
+            more = _go_on_with(working, then, done, kept[0])
         elif not spending.problem:
             more = _carry_on(working, then, done)
-        else:
-            more = ""
-        working.tell(f"{words}{more}", (who.id,))
+        source = line.source and replace(
+            line.source, unnamed=f"{line.source.unnamed}{more}"
+        )
+        line = replace(line, words=f"{line.words}{more}", source=source)
+        working.tell(line, (who.id,))
 
     return save
 
@@ -291,9 +299,27 @@ def _keep(working: SeasonWorking, book: Book) -> Book:
     return replace(book, id=working.add(book))
 
 
+def _with_made(told: DiaryLine, spent: SeasonPlan, books: list[Book]) -> DiaryLine:
+    """`told` with what became of the work on `books`, which only a reader who knows
+    of them is told more of than how many were finished."""
+    if books[0].points is not None:
+        unnamed = " They worked on a book."
+    elif len(books) == 1:
+        unnamed = " They finished a book."
+    else:
+        unnamed = f" They finished {len(books)} copies."
+    return replace(
+        told,
+        words=f"{told.words}{_made_words(spent, books)}",
+        source=DiarySource(
+            record_ids=frozenset(each.id for each in books),
+            unnamed=f"{told.words}{unnamed}",
+        ),
+    )
+
+
 def _made_words(spent: SeasonPlan, books: list[Book]) -> str:
-    """What the Diary says of the work on `books`. It names no book but these,
-    and whoever may read what their maker does may read of each."""
+    """What the Diary says of the work on `books`. It names no book but these."""
     first = books[0]
     copies = bool(spent.source_ids)
     if first.points is not None:
@@ -413,25 +439,45 @@ def known_home(saga: SagaReads, who: Character) -> str | None:
 
 
 def _told(
+    saga: SagaReads,
     spending: _Spending,
     activity: Activity | None,
     gains: tuple[PlanGain, ...],
-    now: SeasonYear,
-) -> str:
+) -> DiaryLine:
     """The Diary's line. It is for whoever reads their lines, who may not know of
-    the Place they were at or who was with them, so it names neither."""
+    the Place they were at or who was with them, so it names neither. The book or
+    teacher they learned from it names apart, for whoever knows that one."""
     context, name = spending.context, spending.who.name or UNNAMED
+    now = season_of(context.saga.date)
     if activity is None:
-        return f"{name} couldn't do what was planned for {now}, and gained nothing."
-    did = season_label(context, activity)
-    if spending.planned and not spending.problem:
-        begins = f"{name} spent {now} in {did}"
+        return DiaryLine(
+            f"{name} couldn't do what was planned for {now}, and gained nothing.",
+            "season",
+            activity="Other",
+        )
+    as_planned = spending.plan if spending.planned and not spending.problem else None
+    if as_planned:
+        begins = f"{name} spent {now}"
     elif spending.planned:
-        begins = f"{name} couldn't do what was planned for {now}, and spent it in {did}"
+        begins = f"{name} couldn't do what was planned for {now}, and spent it"
     else:
-        begins = f"{name} had no plan for {now}, and spent it in {did}"
-    gained = f"{begins}. They gained {gains_label(context, gains) or 'nothing'}."
-    return f"{gained} {spending.lost.words}".rstrip()
+        begins = f"{name} had no plan for {now}, and spent it"
+    gained = f"They gained {gains_told(context, gains)}. {spending.lost.words}"
+
+    def line(source: str | None) -> str:
+        did = season_told(context, activity, source)
+        return f"{begins} {did}. {gained}".rstrip()
+
+    learned_from = as_planned and (as_planned.book_id or as_planned.teacher_id)
+    found = saga.look_up(learned_from) if learned_from else None
+    unnamed, called, source = line(None), None, None
+    if found and isinstance(found.record, Book | Character):
+        record = found.record
+        called = record.title if isinstance(record, Book) else record.name or UNNAMED
+        source = DiarySource(record_ids=frozenset({record.id}), unnamed=unnamed)
+    return DiaryLine(
+        line(called), "season", source=source, activity=diary_activity(activity.name)
+    )
 
 
 def _carry_on(working: SeasonWorking, context: RuleContext, spent: SeasonPlan) -> str:

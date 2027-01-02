@@ -28,6 +28,7 @@ from armarius.commands import (
     WholeSaga,
 )
 from armarius.commands.due import SeasonWork, Working
+from armarius.diary_lines import DiaryLine
 from armarius.records import Character, Covenant, SagaDate, SagaInfo
 from armarius.rules.dice import SeededDice
 from armarius.store import SagaReader, SagaStore
@@ -93,7 +94,8 @@ def test_a_season_ends_from_any_day_in_it_and_the_calendars_last_doesnt(
         assert saga.info().date == SagaDate(year=1221, month=3, day=1)
 
     def ages(working: Working) -> SeasonWork:
-        return SeasonWork(f"The die fell {working.dice.face(10)}.", frozenset())
+        line = DiaryLine(f"The die fell {working.dice.face(10)}.", "season")
+        return SeasonWork(line, frozenset())
 
     stand_at(9999, 12, 31)
     dice = Falls(5)
@@ -172,7 +174,8 @@ def throw_for_each_character(working: Working) -> SeasonWork:
         face = working.dice.face(10)
         working.put(replace(stored.record, concept=f"threw {face}"))
         faces.append(f"{stored.record.name} {face}")
-    return SeasonWork("Thrown: " + ", ".join(faces) + ".", frozenset())
+    line = DiaryLine("Thrown: " + ", ".join(faces) + ".", "season")
+    return SeasonWork(line, frozenset())
 
 
 def played_season(folder: Path, seed: int) -> tuple[list[str], list[str], int]:

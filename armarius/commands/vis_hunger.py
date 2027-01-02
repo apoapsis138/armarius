@@ -8,6 +8,7 @@ from typing import ClassVar
 
 from ..calendarium import last_night, season_of
 from ..catalog import Catalog
+from ..diary_lines import DiaryLine
 from ..records import UNNAMED, Character, Form, SagaDate, VisLot
 from ..rules import (
     NO_AURA,
@@ -36,6 +37,7 @@ class ConsumeVisPawn(CharacterCommand):
     """Have a character consume a pawn of the lot named, of a Form they hunger
     for. What it does for them is done at once."""
 
+    line_kind = "vis hunger"
     called: ClassVar[str] = "Consuming vis"
 
     lot_id: str
@@ -62,11 +64,8 @@ class ConsumeVisPawn(CharacterCommand):
 
     def for_storyguide(self, before: RuleContext) -> tuple[str, ...]:
         who = before.character
-        lot = held_lot(who, self.lot_id)
-        if lot.taint is None:
-            return ()
-        taint = _taint(lot, before.catalog)
-        return (f"The vis that {who.name or UNNAMED} consumed was {taint}.",)
+        tainted = _tainted(who, held_lot(who, self.lot_id), before.catalog)
+        return (tainted,) if tainted else ()
 
 
 def vis_hunger_due(saga: SagaReads, last: SagaDate, catalog: Catalog) -> Due | None:
@@ -99,9 +98,10 @@ def vis_hunger_due(saga: SagaReads, last: SagaDate, catalog: Catalog) -> Due | N
 
     def settle(working: Working) -> Outcome:
         who = working.saga.get(Character, character_id).record
-        after, said = _at_seasons_end(who, form, working.catalog, night)
+        after, said, aside = _at_seasons_end(who, form, working.catalog, night)
         working.put(after)
-        return Outcome(f"{said} {fatigue_words(after)}")
+        words = f"{said} {fatigue_words(after)}"
+        return Outcome(DiaryLine(words, "vis hunger"), aside=aside)
 
     return Due(when=night, record_id=character_id, thing=form, work=settle)
 
@@ -123,34 +123,44 @@ def _ended(character_id: str, now: SagaDate) -> Due:
         )
         working.put(after)
         name = who.name or UNNAMED
-        return Outcome(
+        words = (
             f"{name} no longer hungers for {gone} vis, so rest can give back the "
             "Long-Term Fatigue levels it took."
         )
+        return Outcome(DiaryLine(words, "vis hunger"))
 
     return Due(when=now, record_id=character_id, thing="ended", work=settle)
 
 
 def _at_seasons_end(
     who: Character, form: Form, catalog: Catalog, night: SagaDate
-) -> tuple[Character, str]:
-    """Only their storyguide reads these words, so they may name a Taint."""
+) -> tuple[Character, str, str]:
+    """Them after it, what their player may read of it, and what only their
+    storyguide may: the Taint of what they consumed."""
     name = who.name or UNNAMED
     lot, held = vis_for_hunger(who, form, catalog)
     if lot is not None:
-        tainted = f" It was {_taint(lot, catalog)}." if lot.taint else ""
         after = _consumed(who, form, lot, catalog, night)
-        return after, f"{name} consumed {_a_pawn(lot)}.{tainted}"
+        return after, f"{name} consumed {_a_pawn(lot)}.", _tainted(who, lot, catalog)
     vis = f"{form.capitalize()} vis"
     why = f"had no {vis} to consume"
     if held:
+        # The players know of each of these Taints, or it would be consumed.
         why = f"consumed no {vis}, as all they have is known to be "
         why += names_of_taints((each.taint for each in held), catalog)
     after = gone_hungry(who, form, night)
     lost = "lost a Long-Term Fatigue level"
     if after.long_term_fatigue == who.long_term_fatigue:
         lost = "could lose no more Long-Term Fatigue levels"
-    return after, f"{name} {why}, and {lost}."
+    return after, f"{name} {why}, and {lost}.", ""
+
+
+def _tainted(who: Character, lot: VisLot, catalog: Catalog) -> str:
+    """What only their storyguide may read of the vis they consumed; empty for
+    vis with no Taint."""
+    if lot.taint is None:
+        return ""
+    return f"The vis that {who.name or UNNAMED} consumed was {_taint(lot, catalog)}."
 
 
 def _consumed(

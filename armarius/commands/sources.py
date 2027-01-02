@@ -41,6 +41,7 @@ class SourceCommand(Command):
     """Any change to the saga's own sources. It says how the source is to be
     rather than flipping it, so it needs no version."""
 
+    line_kind = "saga"
     read: RecordsRead = field(default_factory=lambda: RecordsRead({}))
 
 

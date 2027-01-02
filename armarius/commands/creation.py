@@ -136,6 +136,8 @@ def _check_tradition_house(context: RuleContext) -> Check | None:
 class CreationCommand(CharacterCommand):
     """A step of making one character, for as long as they are In Creation."""
 
+    line_kind = "creation"
+
     def subject(self, saga: SagaReads, catalog: Catalog) -> RuleContext:
         return _being_made(saga, catalog, self.read, self.character_id)
 
@@ -230,6 +232,7 @@ class ChooseTradition(CharacterCommand):
     and optional paid suggested entries) and In Play (storyguide-only, changing
     membership alone)."""
 
+    line_kind = "creation"
     checks = (check_tradition, _check_tradition_house)
 
     tradition_id: str | None = None
@@ -286,6 +289,7 @@ class ChooseMythicKind(CreationCommand):
 class FinishCreation(Command):
     """Move a character In Play. The answer carries how every step stood."""
 
+    line_kind = "play"
     read: RecordsRead
     character_id: str
     steps: FinishSteps[RuleContext] = CHARACTER_STEPS

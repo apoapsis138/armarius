@@ -7,6 +7,7 @@ from collections.abc import Callable, Collection
 from dataclasses import dataclass
 
 from ..catalog import Catalog
+from ..diary_lines import DiaryLine
 from ..records import Book, Character, Record, SagaDate, SeasonPlan
 from ..rules import DieSource, Roll
 from ..store import SagaReads
@@ -40,16 +41,16 @@ class SeasonWorking(Working):
     add: Callable[[Book], str]
     #: Writes a Diary entry of its own for what was changed since the last one,
     #: about that and the records with these ids.
-    tell: Callable[[str, Collection[str]], None]
+    tell: Callable[[DiaryLine, Collection[str]], None]
 
 
 @dataclass(frozen=True, slots=True)
 class SeasonWork:
-    """What a season's work came to. Who may read its words is settled by the
-    records they are about, along with those it changed."""
+    """What a season's work came to. Who may read its line is settled by its kind
+    and the records it is about, along with those it changed."""
 
-    words: str
-    #: The ids of every record its words tell of, changed or not.
+    line: DiaryLine
+    #: The ids of every record the line tells of, changed or not.
     about: frozenset[str]
 
 
@@ -73,11 +74,13 @@ class Offered:
 
 @dataclass(frozen=True, slots=True)
 class Outcome:
-    """What came of something that fell due. Its words are only about the record
-    it fell due on and those it changed, since who may read them is settled by
-    those."""
+    """What came of something that fell due. Its line is only about the record
+    it fell due on and those it changed, since who may read it is settled by
+    those and its kind."""
 
-    words: str
+    line: DiaryLine
+    #: More of it that only their storyguide may read, kept as a line of its own.
+    aside: str = ""
     #: Whether the storyguide is needed before the date moves any further.
     stops: bool = False
     offered: Offered | None = None

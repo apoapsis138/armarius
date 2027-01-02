@@ -5,7 +5,12 @@ from __future__ import annotations
 import sqlite3
 from pathlib import Path
 
-from conftest import drop_books, without_making, without_parens
+from conftest import (
+    drop_books,
+    without_diary_kinds,
+    without_making,
+    without_parens,
+)
 
 from armarius.store.schema import MIGRATIONS
 
@@ -17,7 +22,11 @@ _NO_DIARY_TRIGGERS = (
 
 def set_user_version(path: Path, version: int) -> None:
     raw = sqlite3.connect(path)
-    raw.executescript(_NO_DIARY_TRIGGERS)
+    if 0 < version < 42:
+        without_diary_kinds(raw)
+    if 40 <= version < 42:
+        MIGRATIONS[39](raw)
+        raw.commit()
     if 0 < version < 35:
         drop_books(raw)
     elif 0 < version < 41:
@@ -32,7 +41,9 @@ def set_user_version(path: Path, version: int) -> None:
             "DROP INDEX covenant_place; ALTER TABLE covenant DROP COLUMN place_id; "
             "DROP TABLE place; DELETE FROM record WHERE kind = 'place';"
         )
+    # A trigger that reads a column keeps it from being dropped.
     if 0 < version < 23:
+        raw.executescript(_NO_DIARY_TRIGGERS)
         raw.execute("ALTER TABLE diary DROP COLUMN read_by_all")
     if 0 < version < 22:
         raw.execute("DROP TABLE calendar_entry")
@@ -45,7 +56,9 @@ def set_user_version(path: Path, version: int) -> None:
         raw.execute(
             f"ALTER TABLE {table} ADD COLUMN season TEXT NOT NULL DEFAULT 'Spring'"
         )
-    if 14 <= version < 40:
+    if 0 < version < 14:
+        without_diary_lookups(raw)
+    elif 0 < version < 23:
         without_diary_lookups(raw)
         MIGRATIONS[13](raw)
         raw.commit()
@@ -56,6 +69,7 @@ def set_user_version(path: Path, version: int) -> None:
 def without_diary_lookups(raw: sqlite3.Connection) -> None:
     """Take away what version 14 adds, as an older saga lacks it."""
     raw.executescript(
-        f"{_NO_DIARY_TRIGGERS}DROP TABLE diary_about; DROP TABLE diary_record_id; "
-        "DROP INDEX diary_change_counter;"
+        f"{_NO_DIARY_TRIGGERS}DROP TABLE IF EXISTS diary_about; "
+        "DROP TABLE IF EXISTS diary_record_id; "
+        "DROP INDEX IF EXISTS diary_change_counter;"
     )

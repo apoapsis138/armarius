@@ -94,6 +94,7 @@ class RollCommand(Command):
     has `settle` save what the roll cost. Any other writes nothing, but for an
     injury its botch aggravates."""
 
+    line_kind = "roll"
     writes: ClassVar[bool] = False
     #: What the roll does, for the words that refuse it: "the spell was cast".
     action: ClassVar[str]
@@ -428,6 +429,7 @@ class LatestRoll(Command):
     of it, if `roll_request_id` made it. Queued as a Command, so it is answered after
     any roll its asker sent before it, and it changes nothing."""
 
+    line_kind = "roll"
     writes: ClassVar[bool] = False
 
     read: RecordsRead = field(init=False, default=RecordsRead({}))

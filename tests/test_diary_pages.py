@@ -136,6 +136,10 @@ def test_a_players_page_never_touches_an_entry_kept_from_them(path: Path):
             for actor, as_player in (("sg", False), ("ana", False), ("ben", True)):
                 for _ in range(times):
                     tx.keep_diary(MARCH, actor, "Hidden.", {WHO}, as_player=as_player)
+                    tx.keep_diary(MARCH, actor, "Hidden.", {WHO}, kind="aside")
+                    tx.keep_diary(
+                        *(MARCH, actor, "Hidden.", {WHO, "ch-unknown"}), kind="wound"
+                    )
 
     with SagaStore.open(path) as saga, saga.write() as tx:
         tx.keep_diary(MARCH, "ana", "Mine.", {WHO}, as_player=True)

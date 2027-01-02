@@ -30,6 +30,7 @@ class EditHermeticBackground(Command):
     Whoever plays the magus changes the first two, naming a parens in words
     alone; their storyguide changes any."""
 
+    line_kind = "change"
     read: RecordsRead
     character_id: str
     parens: Parens | None = None

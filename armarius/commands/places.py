@@ -28,6 +28,7 @@ from .command import Change, Command, RecordsRead, Refusal, refuse_unread
 class AddPlace(Command):
     """Add a Place, closed to the players unless it is added known to them."""
 
+    line_kind = "saga"
     read: RecordsRead = field(init=False, default=RecordsRead({}))
     name: str
     parent_id: str | None = None
@@ -64,6 +65,7 @@ class EditPlace(Command):
     """Give a Place this name, these auras in this order, and this Place to be
     inside. Who runs it stays as it is."""
 
+    line_kind = "saga"
     read: RecordsRead
     place_id: str
     name: str
@@ -123,6 +125,7 @@ class DeletePlace(Command):
     Place is inside, stays. A season planned at it is left with no Place, which
     whoever reads the plan may never have been shown, so nobody is told."""
 
+    line_kind = "saga"
     read: RecordsRead
     place_id: str
 
@@ -140,6 +143,7 @@ class DeletePlace(Command):
 class RevealPlace(Command):
     """Show the players a Place, with the auras of it they may know."""
 
+    line_kind = "saga"
     read: RecordsRead
     place_id: str
 
@@ -155,6 +159,7 @@ class RevealPlace(Command):
 class HidePlace(Command):
     """Close a Place to the players again."""
 
+    line_kind = "saga"
     read: RecordsRead
     place_id: str
 

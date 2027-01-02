@@ -314,6 +314,7 @@ class Create(Command):
     random id inside the transaction and returns it on `Applied.created_id`.
     A covenant is made with a Place of its own to stand on."""
 
+    line_kind = "change"
     record: Record
     words: str
     read: RecordsRead = field(default_factory=lambda: RecordsRead({}))
@@ -358,6 +359,7 @@ class Put(Command):
     and no Hermetic magic In Play for one who can't work it. A covenant given to
     another storyguide takes its Place with it."""
 
+    line_kind = "change"
     read: RecordsRead
     record: Record
     words: str
@@ -409,6 +411,7 @@ class SetPortrait(Command):
     in place of any they have; None leaves them without one. A picture no longer
     a portrait is still kept, as another character may show it."""
 
+    line_kind = "change"
     read: RecordsRead
     character_id: str
     picture: bytes | None = field(repr=False)

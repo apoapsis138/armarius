@@ -228,10 +228,7 @@ def test_what_becomes_of_a_private_goal_is_told_to_nobody_else(tmp_path: Path):
         "with the troupe.",
         "Bonisagus no longer has the Goal SISTER-GONE.",
     ]
-    # All but the one their storyguide made.
-    assert [line.words for line in mine] == [
-        line.words for at, line in enumerate(every) if at != 3
-    ]
+    assert [line.words for line in mine] == [line.words for line in every]
 
 
 @pytest.mark.parametrize(

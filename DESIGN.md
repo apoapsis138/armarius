@@ -65,6 +65,7 @@ start.
 | `calendarium.py` | The Julian calendar (weekday, days between, a week, month or season later, Easter), which days an event falls on and when it is next, which kinds of day a date is, and the reckoning, which alone knows which days make a season |
 | `catalog/` | Authored catalog data shapes and the loader that checks files against them (`data/de/`), producing immutable entries with book and page citations |
 | `commands/` | Commands, who may ask for each, and the single writer that applies each in one transaction with its Diary entry and change event |
+| `diary_lines.py` | The kinds of line the Diary has: who may read each, which are bookkeeping, and what a season's line says of its book or teacher |
 | `gui/` | The desktop, ported in place from 5.x |
 | `help/` | The Help topics, Markdown keyed by topic id |
 | `help_topics.py` | The Help topics read into a frozen book: the topic list, a topic's page, where a link leads, and the made About this App page |
@@ -146,7 +147,13 @@ open transaction and a revoked seat's queued Command never applies.
 - **Undo Advance.** The writer snapshots the saga before each of those. Undo
   lists whatever changed since and discards it only once the storyguide
   confirms, and is refused once the saga's date has moved on or the snapshot
-  couldn't be replaced or removed.
+  couldn't be replaced or removed. The Diary isn't put back: every entry since
+  the undone move began is marked Undone, but for those somebody typed.
+- **Every Diary entry has a kind.** A Command sets `line_kind`, or gives a
+  `DiaryLine` where one kind won't do, as whatever falls due and each season's
+  work always does. `DIARY_KINDS` says whether players may read it. Words that
+  name a record the entry isn't about give its id in `named`, or as the season's
+  `source`, which comes with words for a reader who doesn't know of it.
 - **One permission rule per Command** (`armarius/commands/permissions.py`),
   asked inside the transaction and the same for the desktop and a seat. A
   Command with no rule is refused to everyone. By default an answer asked for
@@ -391,7 +398,9 @@ change each field, a kind or field left out of it reaches nobody, and
 `tests/test_seat_view.py` holds both. The Diary is no part of that view: a seat
 asks for one character's a page at a time, and `port/diary.py` gives it and the
 desktop the same page, with what the viewer may not read dropped before
-anything is searched, counted or paged. For the desktop port, `seats.as_seen`
+anything is searched, counted or paged. Each entry has a kind, and a player
+reads only those whose kind `diary_lines.py` lists as for players (Strategy,
+reduced to a dict). For the desktop port, `seats.as_seen`
 returns a `Seen[R]` for a record of any kind, which nothing else can build, so
 strict pyright refuses an unredacted record wherever a seen one is asked for
 (`tests/test_disclosure_guard.py`). `SeenCharacter` is `Seen[Character]`,

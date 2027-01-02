@@ -60,6 +60,7 @@ class GiveGear(Command):
     it was finds it again. Both must have been read, so one piece is never given
     twice."""
 
+    line_kind = "gear"
     read: RecordsRead
     #: Who gives it.
     character_id: str

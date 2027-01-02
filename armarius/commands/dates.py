@@ -24,6 +24,7 @@ from ..calendarium import (
     nights_between,
     season_of,
 )
+from ..diary_lines import DiaryKind, DiaryLine
 from ..records import (
     LAST_YEAR,
     MOST_YEARS_AHEAD,
@@ -38,7 +39,7 @@ from ..records import (
     SeasonPlan,
 )
 from ..rules import NO_AURA, RuleContext, days_hurt_after, days_hurt_words
-from ..seats import DESKTOP, Viewer, runs_all
+from ..seats import DESKTOP, Viewer, names_known, runs_all
 from .bound import bound_due, waiting_to_stay_well
 from .command import (
     Actor,
@@ -110,8 +111,8 @@ class _Mover:
         )
         #: Whether anything was put since the last Diary entry.
         self._untold = False
-        #: Each with the records it is about.
-        self._worked: list[tuple[WorkedOut, frozenset[str]]] = []
+        #: Each with the records it is about, and those it names besides.
+        self._worked: list[tuple[WorkedOut, frozenset[str], frozenset[str]]] = []
         #: By a character's id, the days hurt that are counted and not yet saved.
         #: Saved on the way, the next entry would be about them too.
         self._hurt: dict[str, DaysHurt] = {}
@@ -167,7 +168,8 @@ class _Mover:
         for character_id, counted in self._hurt.items():
             who = self._change.saga.get(Character, character_id).record
             self._put(replace(who, days_hurt=counted))
-            self._change.enter(f"{who.name or UNNAMED} {days_hurt_words(counted)}", ())
+            words = f"{who.name or UNNAMED} {days_hurt_words(counted)}"
+            self._change.enter(DiaryLine(words, "wound"), ())
             self._untold = False
         self._hurt.clear()
 
@@ -233,7 +235,9 @@ class _Mover:
             if due.rolls and self._host_throws_for(due.record_id):
                 return "dice due"
             outcome = due.work(self._working)
-            self._enter(outcome.words, {due.record_id})
+            self._enter(outcome.line, {due.record_id})
+            if outcome.aside:
+                self._enter(DiaryLine(outcome.aside, "aside"), {due.record_id})
             if outcome.offered is not None and self._offers(outcome.offered):
                 return "confidence"
             if outcome.stops:
@@ -261,7 +265,7 @@ class _Mover:
     def work_season(self, steps: tuple[SeasonStep, ...]) -> None:
         for step in steps:
             if (work := step(self._working)) is not None:
-                self._enter(work.words, work.about)
+                self._enter(work.line, work.about)
             elif self._untold:
                 # The next entry would be about its records.
                 raise RuntimeError(
@@ -272,9 +276,15 @@ class _Mover:
         """Why the season can't end as things stand; empty if it can."""
         return unready(self._change.saga, self._change.catalog)
 
-    def _enter(self, words: str, about: Collection[str]) -> None:
-        kept_about = self._change.enter(words, about)
-        self._worked.append((WorkedOut(self.now, words), kept_about))
+    def _enter(self, line: DiaryLine, about: Collection[str]) -> None:
+        kept_about = self._change.enter(line, about)
+        words, source = line.words, line.source
+        if source is not None:
+            knows = names_known(self._change.viewer, self._change.saga)
+            # Whoever runs the character may not know of their book or teacher.
+            if not all(map(knows, source.record_ids)):
+                words = source.unnamed
+        self._worked.append((WorkedOut(self.now, words), kept_about, line.named))
         self._untold = False
 
     def end(self, stopped: Stopped, why: str, *, tells_work: bool = True) -> None:
@@ -283,8 +293,8 @@ class _Mover:
         change = self._change
         told = tuple(
             worked
-            for worked, about in self._worked
-            if tells_work and runs_all(change.viewer, change.saga, about)
+            for worked, about, named in self._worked
+            if tells_work and runs_all(change.viewer, change.saga, about, named)
         )
         change.moves.append(Move(told, self.now, stopped, why, self._rolled_for))
 
@@ -331,6 +341,7 @@ class Advance(Command):
     in a saga where every die is entered, it stops at each roll."""
 
     takes_snapshot: ClassVar[bool] = True
+    line_kind: ClassVar[DiaryKind] = "date"
     read: WholeSaga
     target: SagaDate
     own_dice: bool = False
@@ -370,6 +381,7 @@ class AdvanceSeason(Command):
     work done; what stops it after leaves the date on that morning."""
 
     takes_snapshot: ClassVar[bool] = True
+    line_kind: ClassVar[DiaryKind] = "date"
     read: WholeSaga
     own_dice: bool = False
     #: As its asker's app named it, to read again the roll the move rests at.
@@ -403,6 +415,7 @@ class RunDowntime(Command):
     Diary."""
 
     takes_snapshot: ClassVar[bool] = True
+    line_kind: ClassVar[DiaryKind] = "date"
     read: WholeSaga
     until: SeasonYear
     own_dice: bool = False
@@ -430,7 +443,7 @@ class RunDowntime(Command):
                 short = "plans", why
             if short is not None or season == self.until:
                 break
-            change.enter(said, ())
+            change.enter(DiaryLine(said, "date"), ())
         stopped, why = short or ("target", f"{season} has begun.")
         mover.end(stopped, why, tells_work=False)
         return said
@@ -498,6 +511,7 @@ class SetDate(Command):
 
     takes_snapshot: ClassVar[bool] = True
     read_by_all: ClassVar[bool] = True
+    line_kind: ClassVar[DiaryKind] = "date"
     read: WholeSaga
     target: SagaDate
 
