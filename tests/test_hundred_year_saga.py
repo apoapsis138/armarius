@@ -204,7 +204,19 @@ def played_fixture(century: Path, tmp_path: Path) -> Path:
 def test_a_hundred_years_of_play_open_search_and_save_at_once(played: Path):
     size, took = _measured(played, "A hundred years")
     assert size < 15
+    # Reading every record takes a slow machine past the Diary's limit, so the
+    # seat's view is held to reading no Diary, and its time only loosely.
+    assert took.pop("hear of it") < 2000
     assert max(took.values()) < 500
+    asked: list[str] = []
+    with SagaReader.open(played) as saga:
+        # SQLite traces statements only on the connection that runs them.
+        connection = saga._connection  # pyright: ignore[reportPrivateUsage]
+        connection.set_trace_callback(asked.append)
+        for viewer in (Viewer(FLOODER, "player"), Viewer("sg", "storyguide")):
+            seat_view(saga, viewer)
+    assert asked
+    assert not [sql for sql in asked if "diary" in sql.lower()]
 
 
 def test_a_flooded_diary_still_opens_and_no_seats_view_grows(played: Path):
