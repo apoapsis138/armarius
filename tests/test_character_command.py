@@ -32,6 +32,7 @@ from armarius.commands import (
     Desk,
     DrawOnReserves,
     DropVirtueOrFlaw,
+    LowerTeacherScores,
     NoteDeed,
     RaiseConfidenceScore,
     RecordsRead,
@@ -151,6 +152,11 @@ REFUSED: tuple[tuple[type[CharacterCommand], dict[str, Any], str], ...] = (
             "to": DeedFor(content="Brave", type="table_reputation_local", bad=False),
         },
         "Darius has no such Reputation.",
+    ),
+    (
+        LowerTeacherScores,
+        {"year": 1215, "scores": ()},
+        "Darius is still being made, so their own seasons say their scores.",
     ),
     (DrawOnReserves, {}, "Darius is still In Creation and can't tire."),
     (

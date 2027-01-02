@@ -51,6 +51,7 @@ from .counted_xp import ability_score
 from .creation import Check, Mark
 from .experience import apprenticeship_stage
 from .ledger import count, joined
+from .lessons import NO_LESSON
 from .parens_years import (
     WeakYears,
     is_from_master,
@@ -112,7 +113,9 @@ class SeasonBefore:
     @property
     def is_from_master(self) -> bool:
         """Whether their master gave them it, and something came of it."""
-        return not self.problem and is_from_master(self.activity, self.context.lesson)
+        return not self.problem and is_from_master(
+            self.plan, self.activity, self.context.lesson
+        )
 
     @property
     def is_typed(self) -> bool:
@@ -376,7 +379,13 @@ def as_history(done: SeasonBefore, character_id: str) -> SeasonPlan:
         # What they do by default counts as work, whatever it is.
         work_excused=True,
     )
-    return replace(plan, applied=True, missed=bool(done.problem), gains=done.gains)
+    return replace(
+        plan,
+        applied=True,
+        missed=bool(done.problem),
+        gains=done.gains,
+        gains_kept=None,
+    )
 
 
 def _spent(
@@ -401,6 +410,8 @@ def _spent(
         or insight_hindrance(context, doing)
         or season_hindrance(context, doing, lost)
     )
+    if plan.gains_kept is not None and stops is NO_LESSON:
+        stops = None
     if stops is None and not plan.work_excused:
         others = [
             each.activity
@@ -409,12 +420,15 @@ def _spent(
         ]
         stops = too_little_work(context, season.year, doing, others=others)
     awaits = None if stops else unsettled(context, doing)
+    gains = plan.gains_kept
+    if gains is None or stops or awaits:
+        gains = () if stops or awaits else season_gains(context, doing, lost)
     return SeasonBefore(
         season=season,
         context=context,
         plan=plan,
         activity=doing,
-        gains=() if stops or awaits else season_gains(context, doing, lost),
+        gains=gains,
         stops=stops,
         awaits=awaits,
     )

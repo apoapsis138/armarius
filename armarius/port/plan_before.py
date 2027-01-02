@@ -32,6 +32,7 @@ from ..commands.season_work import when
 from ..records import (
     HERMETIC_LESSONS,
     RULED_QUALITY,
+    UNNAMED,
     Activity,
     ActivityName,
     Character,
@@ -73,6 +74,7 @@ from .season_questions import Asks, Doing, Offered, Planner
 from .shared_questions import CHURCH, QUALITY_NOTES, quality_key
 from .sheet import SeenContext
 from .subject import Subject, character_read, subject
+from .teacher_scores import LoweredBy, lowered_by
 from .vis_questions import vis_says
 
 
@@ -116,7 +118,10 @@ class PlanBeforeForm:
             if began is None or (began.plan and not began.plan.id):
                 return None
             told = None
-            if began.plan and began.plan.teacher_id in (
+            if began.plan and began.plan.gains_kept is not None:
+                told = found.character.parens_name or UNNAMED
+                told = parens_told(saga, viewer, found.character, catalog) or told
+            elif began.plan and began.plan.teacher_id in (
                 hidden_parens(saga, viewer, self.character_id)
                 | _parens_not_planned(saga, viewer, found.character)
             ):
@@ -143,6 +148,7 @@ class PlanBeforeForm:
                 offered,
             )
             places = places_known(saga, viewer, catalog)
+            lowers = lowered_by(saga, viewer, found, self.season.year, catalog)
         planning = _Before(
             found=found,
             plans=plans,
@@ -152,6 +158,7 @@ class PlanBeforeForm:
             offered=offered,
             asks=asks,
             parens_kept=told,
+            lowers=lowers,
         )
 
         return FormRequest(
@@ -178,6 +185,8 @@ class _Before:
     #: Who the parens who teaches them that season is, if the asker can't read them
     #: or doesn't plan their seasons.
     parens_kept: str | None = None
+    #: Their parens, if the asker may lower the parens's scores for that year.
+    lowers: LoweredBy | None = None
 
     def _kept(
         self, asking: Asking, lesson: Activity
@@ -258,7 +267,11 @@ class _Before:
         if len(asking.questions) > before:
             first = asking.questions[before]
             asking.questions[before] = replace(first, heading=RULING)
-        return replace(asking.asked(), tables=doing.tables, advice=advice), command
+        asked = replace(asking.asked(), tables=doing.tables, advice=advice)
+        if self.lowers and doing.activity and doing.teacher_id == self.lowers.id:
+            act = self.lowers.act(self.began.context, doing.activity, season.year)
+            asked = replace(asked, aside=act, aside_returns=True)
+        return asked, command
 
     def _spent(self, command: PlanSeasonBefore) -> list[SeasonBefore] | Refusal:
         """What would come of each season it is for, or why it can't stand."""

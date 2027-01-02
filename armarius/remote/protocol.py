@@ -92,6 +92,7 @@ from ..commands import (
     HideCalendarEntry,
     HidePlace,
     LatestRoll,
+    LowerTeacherScores,
     Move,
     NoteDeed,
     OverdidIt,
@@ -158,6 +159,7 @@ from ..commands.writer import Request
 from ..diary_lines import MOST_LONGER_TEXT, MOST_TYPED_WORDS, tidied_longer_text
 from ..diary_lines import Activity as DiaryActivity
 from ..records import (
+    ARTS,
     DAY_KINDS,
     FIRST_YEAR,
     LAST_YEAR,
@@ -204,6 +206,7 @@ from ..records import (
     Record,
     Recurrence,
     SagaDate,
+    ScoreThen,
     Season,
     SupernaturalRealm,
     TypedBook,
@@ -922,6 +925,13 @@ class SetSeasonsStartAgeMsg(_CharacterMsg):
     type: Literal["set_seasons_start_age"]
     start_age: int | None = Field(ge=0, le=_MOST_AGE)
     replaces: bool
+
+
+class LowerTeacherScoresMsg(_CharacterMsg):
+    type: Literal["lower_teacher_scores"]
+    year: int = Field(ge=FIRST_YEAR, le=LAST_YEAR)
+    #: An opening of Arts turns on all fifteen of them.
+    scores: tuple[ScoreThen, ...] = Field(min_length=1, max_length=len(ARTS))
 
 
 class _RulingBeforeMsg(_WireModel):
@@ -1886,6 +1896,7 @@ CommandMessage = (
     | GiveBookMsg
     | AnyPlanSeasonMsg
     | SetSeasonsStartAgeMsg
+    | LowerTeacherScoresMsg
     | PlanSeasonBeforeMsg
     | SetDefaultPlanMsg
     | DaysAwayMsg
@@ -2377,9 +2388,18 @@ def _plan_command(
 
 
 def _before_play_command(
-    message: SetSeasonsStartAgeMsg | PlanSeasonBeforeMsg, actor: Seat
+    message: SetSeasonsStartAgeMsg | LowerTeacherScoresMsg | PlanSeasonBeforeMsg,
+    actor: Seat,
 ) -> Request:
     read = RecordsRead(message.read)
+    if isinstance(message, LowerTeacherScoresMsg):
+        return LowerTeacherScores(
+            actor=actor,
+            read=read,
+            character_id=message.character_id,
+            year=message.year,
+            scores=message.scores,
+        )
     if isinstance(message, SetSeasonsStartAgeMsg):
         return SetSeasonsStartAge(
             actor=actor,
@@ -3060,7 +3080,7 @@ def build_command(message: CommandMessage, seat_id: str) -> Request:
             PlanSeasonMsg() | PlanSeasonRuledMsg() | SetDefaultPlanMsg() | DaysAwayMsg()
         ):
             return _plan_command(message, actor)
-        case SetSeasonsStartAgeMsg() | PlanSeasonBeforeMsg():
+        case SetSeasonsStartAgeMsg() | LowerTeacherScoresMsg() | PlanSeasonBeforeMsg():
             return _before_play_command(message, actor)
         case AskForLessonMsg() | _LessonRequestMsg():
             return _lesson_request_command(message, actor)

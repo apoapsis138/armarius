@@ -290,7 +290,7 @@ SAID = {
     "hair eyes handedness appearance biography",
     "Abilities": "abilities",
     "Virtues and Flaws": "virtues_and_flaws",
-    "Arts": "arts",
+    "Arts": "arts scores_then",
     "spells": "spells",
     "Secrets": "secrets",
     "notes": "private_notes",

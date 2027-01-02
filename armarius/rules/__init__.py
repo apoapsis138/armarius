@@ -301,6 +301,7 @@ from .options import (
     switched,
 )
 from .own_copies import fits_slot
+from .parens_years import as_lowered
 from .personality import (
     PERSONALITY_CITATION,
     HeldTrait,
@@ -690,6 +691,7 @@ __all__ = [
     "as_art",
     "as_created",
     "as_history",
+    "as_lowered",
     "as_new_type",
     "as_taken",
     "as_they_were",

@@ -6,17 +6,29 @@ That what a weak parens costs is shared out by the year is our reading.
 
 from __future__ import annotations
 
+from bisect import bisect_right
 from collections.abc import Iterable
 from dataclasses import dataclass, replace
 from typing import Final
 
 from ..calendarium import SeasonYear, order_of
-from ..records import Activity, PlanGain, SeasonPlan, TypedTeacher
+from ..records import (
+    Activity,
+    ArtXp,
+    Character,
+    PlanGain,
+    PlanSubject,
+    ScoresThen,
+    SeasonPlan,
+    TypedTeacher,
+)
+from .abilities import ability_held
 from .apprenticeship import spells_taught
 from .breakdown import Line
 from .context import FewerLevels, Lesson, RuleContext
 from .experience import apprenticeship_stage
 from .stage_years import given_once, is_by_seasons
+from .subjects import subject_score
 
 #: What teaches them nothing that a weak parens could take from.
 _TEACHES_NO_XP: Final = ("opening_the_arts", "learning_spells_from_teacher")
@@ -31,10 +43,52 @@ def is_master(context: RuleContext, doing: Activity, typed: TypedTeacher) -> boo
     )
 
 
-def is_from_master(activity: Activity | None, lesson: Lesson | None) -> bool:
+def is_from_master(
+    plan: SeasonPlan | None, activity: Activity | None, lesson: Lesson | None
+) -> bool:
     if activity is None or activity.name == "lab_help":
         return activity is not None
+    if plan is not None and plan.gains_kept is not None:
+        return True
     return activity.is_taken and lesson is not None and lesson.by_master
+
+
+def as_lowered(context: RuleContext, then: ScoresThen) -> Character:
+    """Whoever is in `context` as they were with no score above those of `then`."""
+    who = context.character
+    for each in then.scores:
+        if each.subject is None:
+            who = replace(who, communication=min(who.communication, each.score))
+        else:
+            who = _no_higher(replace(context, character=who), each.subject, each.score)
+    return who
+
+
+def _no_higher(context: RuleContext, subject: PlanSubject, most: int) -> Character:
+    """They with the most experience in it that gives no score above `most`, whatever
+    they hold that has it count for more."""
+    who = context.character
+
+    def having(xp: int) -> Character:
+        if subject.art is not None:
+            arts = (each for each in who.arts if each.art != subject.art)
+            return replace(who, arts=(*arts, ArtXp(art=subject.art, xp=xp)))
+        others = (each for each in who.abilities if each.key != subject.key)
+        kept = replace(held, xp=xp, granted_xp=0, grants=())
+        return replace(who, abilities=(*others, kept))
+
+    def score(xp: int) -> int:
+        return subject_score(replace(context, character=having(xp)), subject)
+
+    if subject.art is None:
+        assert subject.ability_id is not None
+        held = ability_held(who, subject.ability_id, subject.detail)
+        had = held.xp
+    else:
+        had = next((each.xp for each in who.arts if each.art == subject.art), 0)
+    if subject_score(context, subject) <= most:
+        return who
+    return having(max(bisect_right(range(had + 1), most, key=score) - 1, 0))
 
 
 @dataclass(slots=True, kw_only=True)
@@ -66,9 +120,13 @@ class WeakYears:
         return FewerLevels(due, self.because)
 
     def taught_spells(self, context: RuleContext, activity: Activity) -> None:
-        if context.lesson and context.fewer_levels:
+        if not context.fewer_levels:
+            return
+        if context.lesson:
             had = spells_taught(context, context.lesson, activity)
             self._levels_taken += had.highest - had.most
+        else:
+            self._levels_taken += context.fewer_levels.levels
 
     def less(
         self, season: SeasonYear, gains: tuple[PlanGain, ...], *, waits: bool

@@ -538,6 +538,8 @@ def test_every_form_asks_only_what_a_wire_can_carry(tmp_path: Path) -> None:
             "PlanBeforeForm.season": (SeasonYear("Spring", 1215),),
             "DropBeforeForm.character_id": (JOCOSA.id,),
             "DropBeforeForm.season": (SeasonYear("Spring", 1215),),
+            "TeacherScoresForm.year": (1200,),
+            "uses": ((PlanSubject(ability_id="ab_awareness"), None),),
             "player_id": (TROUPE,),
             "copy_id": (BLOCK.copy_id,),
             "secret_id": ("s-1",),

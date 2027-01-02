@@ -50,6 +50,8 @@ from ..records import (
     SagaDate,
     SagaInfo,
     SagaSource,
+    ScoresThen,
+    ScoreThen,
     SeasonPlan,
     SeasonYear,
     Secret,
@@ -344,6 +346,8 @@ FIELDS: Table = {
         "lab_totals",
     ),
     TypedLabTotal: _open("technique", "form", "total"),
+    ScoresThen: _open("year", "scores"),
+    ScoreThen: _open("subject", "score"),
     TypedBook: _open("title", "kind", "quality", "level"),
     BookWork: _open("exposure", "begins", "goes_on", "quickly", "until_done"),
     DefaultPlans: _open("magi", "companions", "grogs"),
@@ -408,6 +412,7 @@ FIELDS: Table = {
                     "typed_book",
                     "stress_die",
                     "botched",
+                    "gains_kept",
                 )
             },
             "place_id": Field("anyone", None, link=True),
@@ -540,6 +545,8 @@ FIELDS: Table = {
             "abandoned_at": Field("anyone", change="player", closed=_in_play),
             # Setting it takes back what stages paid for, and drops plans.
             "seasons_start_age": Field("anyone", change=None, closed=_always),
+            # As their Arts and Abilities are, of which they are part.
+            "scores_then": Field("anyone", change=None),
             "play_state": Field(
                 "anyone", change="player", closed=_always, starts=("In Creation",)
             ),

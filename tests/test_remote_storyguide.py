@@ -299,6 +299,9 @@ async def test_a_seat_plans_their_own_characters_seasons_and_rules_on_none(
     typed = plan | {"typed_teacher": WAT}
     ruled = await asked("plan_season_before", **typed, ruling={"lifts_limit": True})
     assert (ruled["status"], ruled["reason"]) == ("refused", "not permitted")
+    score = {"subject": {"ability_id": "ab_brawl"}, "score": 0}
+    lowered = await asked("lower_teacher_scores", year=born + 5, scores=[score])
+    assert (lowered["status"], lowered["reason"]) == ("refused", "not permitted")
     absent = await asked("plan_season_before", **plan, teacher_id="nobody")
     assert absent["status"] == "refused"
     assert (await asked("plan_season_before", **typed))["status"] == "applied"

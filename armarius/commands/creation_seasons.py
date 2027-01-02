@@ -10,7 +10,7 @@ from itertools import takewhile
 from typing import Final, get_args
 
 from ..calendarium import SeasonYear, next_season, order_of, season_of
-from ..catalog import CreationStage
+from ..catalog import Catalog, CreationStage
 from ..records import (
     LESSONS,
     MOST_SEASONS_IN_RUN,
@@ -20,6 +20,9 @@ from ..records import (
     Character,
     LabSeasons,
     Place,
+    PlanSubject,
+    ScoresThen,
+    ScoreThen,
     SeasonPlan,
     TypedBook,
     TypedTeacher,
@@ -42,10 +45,14 @@ from ..rules import (
     season_label,
     seasons_before,
     seasons_begin,
+    subject_label,
+    subject_score,
     uncountable_before,
 )
 from ..seats import seen
-from .command import Change, Command, RecordsRead, Refusal
+from ..store import SagaReads
+from .character_command import CharacterCommand
+from .command import Change, Command, RecordsRead, Refusal, refuse_others_read
 from .creation import being_made
 from .creation_replay import (
     as_lived,
@@ -342,6 +349,8 @@ class PlanSeasonBefore(Command):
         teacher_id = self.teacher_id
         if same and teacher_id is None and self.typed_teacher is None:
             teacher_id = same.teacher_id
+        was_from = self.teacher_id or self.typed_teacher
+        gains_kept = same.gains_kept if same and not was_from else None
         try:
             return SeasonPlan(
                 id=held.id if held else "",
@@ -356,6 +365,7 @@ class PlanSeasonBefore(Command):
                 typed_book=self.typed_book,
                 stress_die=self.stress_die,
                 botched=self.botched,
+                gains_kept=gains_kept,
                 work_excused=kept(ruled.work_excused, bool(same and same.work_excused)),
                 book_shared=bool(self.book_id)
                 and kept(
@@ -438,3 +448,69 @@ def _first(context: RuleContext) -> SeasonYear:
     if first is None:
         raise Refusal(_NOT_BY_SEASONS)
     return first
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class LowerTeacherScores(CharacterCommand):
+    """Say how low a finished parens's scores were in a year they taught their
+    apprentice, where no season of theirs says (our reading of DE p. 55). One as high
+    as today's is lowered no more."""
+
+    line_kind = "creation"
+    called = "Lowering scores"
+
+    year: int
+    scores: tuple[ScoreThen, ...]
+
+    def subject(self, saga: SagaReads, catalog: Catalog) -> RuleContext:
+        context = CharacterCommand.subject(self, saga, catalog)
+        refuse_others_read(self.character_id, self.read, self.called)
+        if why := why_not_lowered(saga, context, self.year):
+            raise Refusal(why)
+        return context
+
+    def changed(self, context: RuleContext) -> Character:
+        who = context.character
+        had = {each.year: each for each in who.scores_then}
+        before = had.pop(self.year, None)
+        scores = {each.subject: each for each in (before.scores if before else ())}
+        for each in self.scores:
+            today = score_today(context, each.subject)
+            if each.score > today:
+                called = subject_label(context, each.subject) if each.subject else None
+                raise ValueError(f"{called or 'Communication'}: {today} or lower.")
+            scores[each.subject] = each
+        lower = tuple(
+            each
+            for each in scores.values()
+            if each.score < score_today(context, each.subject)
+        )
+        if lower:
+            had[self.year] = ScoresThen(year=self.year, scores=lower)
+        return replace(who, scores_then=tuple(had.values()))
+
+    def said(self, before: RuleContext, after: RuleContext) -> str:
+        name = after.character.name or UNNAMED
+        return f"{name}'s scores as a teacher in {self.year} were set."
+
+
+def score_today(context: RuleContext, subject: PlanSubject | None) -> int:
+    """Theirs in it, or their Communication if it is None."""
+    if subject is None:
+        return context.character.communication
+    return subject_score(context, subject)
+
+
+def why_not_lowered(saga: SagaReads, context: RuleContext, year: int) -> str:
+    """Why the scores of whoever is in `context` can't be lowered for that year;
+    empty if they can. For use within a snapshot."""
+    who = context.character
+    name = who.name or UNNAMED
+    if is_being_made(who):
+        return f"{name} is still being made, so their own seasons say their scores."
+    if year >= context.year:
+        return "Scores are lowered only for a year before this one."
+    lived = as_lived(saga, who)
+    if lived and order_of(lived[0][0]) <= order_of(SeasonYear("Spring", year)):
+        return f"{name}'s scores in {year} are recorded."
+    return ""

@@ -31,7 +31,9 @@ from armarius.commands import (
     Actor,
     Applied,
     Command,
+    Delete,
     FinishCreation,
+    LowerTeacherScores,
     PlanSeasonBefore,
     Put,
     RecordsRead,
@@ -56,6 +58,7 @@ from armarius.records import (
     Place,
     PlanGain,
     PlanSubject,
+    ScoreThen,
     SeasonPlan,
     TakenEntry,
     TypedLabTotal,
@@ -77,6 +80,7 @@ ANA_SEES, BEA = Viewer("ana", "player"), Viewer("sg", "storyguide")
 THEORY = PlanSubject(ability_id="ab_magic_theory")
 SPRING, SUMMER = SeasonYear("Spring", 1215), SeasonYear("Summer", 1215)
 AUTUMN = SeasonYear("Autumn", 1215)
+YEAR_AFTER = SeasonYear("Spring", 1216)
 #: Two experience short of a score of 2 in Teaching, which one lesson gives him.
 #: His Parma Magica keeps The Gift of each from the other (DE p. 146).
 SEVERINUS = Character(
@@ -780,3 +784,119 @@ def test_an_apprenticeship_says_what_its_master_left_undone(
     )
     _put(writer, path, "petra", virtues_and_flaws=(*MAY_CAST, flaw))
     assert low not in repr(step(BEA))
+
+
+def _start(writer: SingleWriter, path: Path, age: int | None) -> None:
+    command = SetSeasonsStartAge(
+        actor=SG,
+        read=_read(path, "severinus")[2],
+        character_id="severinus",
+        start_age=age,
+        replaces=True,
+    )
+    _do(writer, command)
+
+
+def _in_play(writer: SingleWriter, path: Path) -> None:
+    """Finished, with no season of his recorded."""
+    _start(writer, path, None)
+    _finish(writer, path, "severinus")
+
+
+def test_a_finished_masters_scores_are_lowered_for_one_year_by_who_runs_him(
+    writer: SingleWriter, path: Path
+) -> None:
+    _in_play(writer, path)
+    for season in (SPRING, YEAR_AFTER):
+        _do(writer, _before(path, taught(THEORY), season, teacher_id="severinus"))
+    request = _asked(path, PlanBeforeForm(character_id="petra", season=SPRING), BEA)
+    lower = request.asked({}).aside
+    assert lower.label == "Severinus's scores in 1215\u2026"
+    asked = _asked(path, lower.form, BEA).asked({})
+    assert [(each.label, each.now) for each in asked.questions] == [
+        ("Magic Theory", 5),
+        ("Teaching", 1),
+        ("Communication", 0),
+    ]
+    assert "today" in asked.says
+    assert _asked(path, lower.form, BEA).asked({"communication": 1}).problem
+    _agree(writer, path, lower.form, BEA, communication=-2)
+    assert _gains(path, "petra", SPRING, YEAR_AFTER) == [8, 10]
+    again = _asked(path, lower.form, BEA).asked({})
+    assert [each.now for each in again.questions] == [5, 1, -2]
+
+    def told(viewer: Viewer) -> str:
+        form = PlanBeforeForm(character_id="petra", season=SPRING)
+        asked = _asked(path, form, viewer).asked({})
+        return repr((_step(path, "petra", viewer, "stage_apprenticeship"), asked))
+
+    assert "Communication -2" in told(BEA)
+    for each in ("severinus", "Communication -2", "scores in", "Source Quality"):
+        assert each not in told(ANA_SEES), each
+
+
+def _lower(path: Path, score: int, year: int = 1215, **said: Any) -> LowerTeacherScores:
+    asked: dict[str, Any] = {"actor": SG, "character_id": "severinus", "year": year}
+    asked |= {"read": _read(path, "severinus")[2]} | said
+    return LowerTeacherScores(**asked, scores=(ScoreThen(subject=THEORY, score=score),))
+
+
+def test_who_may_lower_a_masters_scores_and_when(
+    writer: SingleWriter, path: Path
+) -> None:
+    assert_refused_unchanged(writer, path, _lower(path, 4), match="being made")
+    _in_play(writer, path)
+    for whose in ("severinus", "nobody"):
+        tried = _lower(path, 4, actor=ANA, character_id=whose)
+        refused = assert_refused_unchanged(writer, path, tried, reason="not permitted")
+        assert refused.words == "A player may not make that change."
+    assert_refused_unchanged(writer, path, _lower(path, 6), match="5 or lower")
+    late = _lower(path, 4, INFO.date.year)
+    assert_refused_unchanged(writer, path, late, match="before this one")
+    _do(writer, _lower(path, 4))
+    _do(writer, _lower(path, 5))
+    assert not _read(path, "severinus")[0].scores_then
+
+    _put(writer, path, "severinus", play_state="In Creation")
+    _start(writer, path, 60)
+    _finish(writer, path, "severinus")
+    assert_refused_unchanged(writer, path, _lower(path, 4), match="recorded")
+
+
+@pytest.mark.usefixtures("magi")
+@pytest.mark.parametrize("finished", [False, True])
+def test_an_apprentice_keeps_their_seasons_when_the_master_is_deleted(
+    writer: SingleWriter, path: Path, *, finished: bool
+) -> None:
+    """What a weak parens costs is still taken once."""
+    _put(writer, path, "petra", virtues_and_flaws=_with("vf_weak_parens"))
+    _do(writer, _before(path, OPENING, teacher_id="severinus"))
+    _do(writer, _before(path, _spells(ARC), SUMMER, teacher_id="severinus"))
+    for season in (AUTUMN, YEAR_AFTER):
+        _do(writer, _before(path, taught(THEORY), season, teacher_id="severinus"))
+    if finished:
+        _finish(writer, path, "severinus")
+
+    def came() -> dict[SeasonYear, Any]:
+        return {at: (e.gains, e.problem) for at, e in _spent(path, "petra").items()}
+
+    had = came()
+    read = _read(path, "severinus")[2]
+    _do(writer, Delete(actor=SG, read=read, character_id="severinus"))
+    assert came() == had and had[AUTUMN][0]
+
+    for viewer in (ANA_SEES, BEA):
+        step = _step(path, "petra", viewer, "stage_apprenticeship")
+        assert _row(step, AUTUMN).cells[2] == "Taught: Severinus of House Bonisagus"
+        assert "No season opens" not in repr(step)
+        assert step.seasons and step.seasons.listed
+        (year,) = (each for each in step.seasons.listed.entries if each.key == "1215")
+        assert not year.is_advised
+        form = PlanBeforeForm(character_id="petra", season=AUTUMN)
+        asked = _agree(writer, path, form, viewer)
+        assert asked.intro == "Severinus of House Bonisagus teaches Magic Theory."
+    assert came() == had
+    other = _before(path, taught(CREO), AUTUMN)
+    assert_refused_unchanged(writer, path, other, match="lesson")
+    _finish(writer, path, "petra")
+    assert _read(path, "petra")[0].spells == (ARC,)

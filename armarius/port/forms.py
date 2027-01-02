@@ -274,6 +274,8 @@ class Asked:
     facts: tuple[Fact, ...] = ()
     #: Optional secondary action shown on the opposite side of the button bar.
     aside: Act | None = None
+    #: Whether the form stays open once that is done, and asks itself afresh.
+    aside_returns: bool = False
 
     @property
     def is_silent(self) -> bool:

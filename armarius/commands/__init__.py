@@ -67,6 +67,7 @@ from .creation_replay import (
 )
 from .creation_seasons import (
     BEFORE_PLAY,
+    LowerTeacherScores,
     PlanSeasonBefore,
     SetSeasonsStartAge,
     spent_on_stages,
@@ -402,6 +403,7 @@ __all__ = [
     "KnownSources",
     "LacksPlan",
     "LatestRoll",
+    "LowerTeacherScores",
     "ModifierDraft",
     "Move",
     "MoveHouseRules",

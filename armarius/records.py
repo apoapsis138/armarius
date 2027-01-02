@@ -1474,6 +1474,34 @@ MOST_TYPED_COMMUNICATION: Final = 5
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
+class ScoreThen(Kept):
+    """How high a teacher's score in one thing was."""
+
+    #: None for Communication.
+    subject: PlanSubject | None
+    score: int
+
+    def __post_init__(self) -> None:
+        least = 0 if self.subject else -MOST_CHARACTERISTIC
+        most = MOST_BOOK_FIGURE if self.subject else MOST_CHARACTERISTIC
+        _check_up_to(self.score, "A score", least, most)
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class ScoresThen(Kept):
+    """What of a parens's scores was lower in one year before play than it is
+    today."""
+
+    year: int
+    scores: tuple[ScoreThen, ...]
+
+    def __post_init__(self) -> None:
+        _check_up_to(self.year, "A year", FIRST_YEAR, LAST_YEAR)
+        keys = [each.subject.key if each.subject else None for each in self.scores]
+        _check_distinct(keys, "scores")
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
 class TypedLabTotal(Kept):
     """A typed teacher's Lab Total in one Technique and Form (DE p. 251)."""
 
@@ -1578,6 +1606,9 @@ class SeasonPlan(Record):
     #: whether it botched; None until somebody types it.
     stress_die: int | None = None
     botched: bool = False
+    #: What a lesson before play gave them from a parens since deleted; None for any
+    #: other season.
+    gains_kept: tuple[PlanGain, ...] | None = None
     #: The book they write or the copy they make, once it is begun. A season that
     #: made several names the first.
     making_id: str | None = None
@@ -1676,6 +1707,14 @@ class SeasonPlan(Record):
             check_plain_id(each, "source id")
         self._check_typed()
         self._check_die()
+        if self.gains_kept is not None and not (
+            self.activity
+            and self.activity.is_taken
+            and self.teacher_id is None
+            and self.typed_teacher is None
+            and not self.applied
+        ):
+            raise ValueError("Only a lesson with no teacher left has its gains kept.")
         _check_flag(self.work_excused, "work_excused")
         _check_flag(self.parma_covers_students, "parma_covers_students")
         _check_flag(self.book_shared, "book_shared")
@@ -2606,6 +2645,9 @@ class Character(Record):
     #: warning, whether or not the players knew of it.
     tainted_vis_used: tuple[TaintedVisUsed, ...] = ()
     vis_hungers: tuple[VisHunger, ...] = ()
+    #: How low their scores were in years they taught an apprentice before play, where
+    #: no season of theirs says.
+    scores_then: tuple[ScoresThen, ...] = ()
     #: A character someone plays is known, whatever this says.
     known: bool = False
     storyguide_id: str = ""
@@ -2694,6 +2736,7 @@ class Character(Record):
             check_plain_id(state, "state")
         _check_distinct(self.states, "states")
         _check_distinct([held.art for held in self.arts], "arts")
+        _check_distinct([each.year for each in self.scores_then], "scores_then")
         _check_distinct([known.id for known in self.spells], "spells")
         if any(known.copy_id for known in self.spells):
             raise ValueError("A spell has no copy id.")

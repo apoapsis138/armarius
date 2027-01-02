@@ -306,6 +306,8 @@ def _source(read: SeasonsRead, plan: SeasonPlan | None) -> tuple[str, bool]:
         return "", True
     if typed := "".join(typed_source(plan)):
         return typed, True
+    if plan.gains_kept is not None:
+        return read.parens, True
     had = [each for each in (plan.teacher_id, plan.book_id, plan.place_id) if each]
     named = [read.names[each] for each in had if each in read.names]
     knows = len(named) == len(had) and read.hidden.isdisjoint(had)

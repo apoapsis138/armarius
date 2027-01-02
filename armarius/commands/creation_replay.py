@@ -14,7 +14,7 @@ from collections.abc import Iterable, Iterator, Mapping
 from dataclasses import dataclass, field, replace
 
 from ..calendarium import SeasonYear, order_of
-from ..records import UNNAMED, Activity, Book, Character, SeasonPlan
+from ..records import UNNAMED, Activity, Book, Character, PlanGain, SeasonPlan
 from ..rules import (
     NO_AURA,
     ActingAura,
@@ -24,6 +24,8 @@ from ..rules import (
     SeasonBefore,
     ThrownForVis,
     as_history,
+    as_lowered,
+    season_gains,
     seasons_before,
     teacher_hindrance,
     uncountable_before,
@@ -55,6 +57,8 @@ class ParensThen:
 
     #: As they are apart from any season below.
     now: Character
+    #: As they were in the years somebody lowered their scores for.
+    lowered: Mapping[int, Character] = field(default_factory=dict[int, Character])
     #: As they were when each of their own seasons began, first season first.
     by_season: tuple[tuple[SeasonYear, Character], ...] = ()
     #: Why they can't teach this apprentice in each season they spend otherwise.
@@ -63,7 +67,7 @@ class ParensThen:
     def at(self, season: SeasonYear) -> Character:
         """As they were then, if their seasons reach back so far."""
         if not self.by_season or order_of(season) < order_of(self.by_season[0][0]):
-            return self.now
+            return self.lowered.get(season.year, self.now)
         later = (
             who for each, who in self.by_season if order_of(each) >= order_of(season)
         )
@@ -278,10 +282,12 @@ class SourcesBefore(KnownSources):
             return None
         who = self.saga.get(Character, character_id).record
         now = replace(who, play_state="In Play") if is_being_made(who) else who
+        today = replace(self.context, character=now)
+        lowered = {each.year: as_lowered(today, each) for each in who.scores_then}
         if lived := as_lived(self.saga, now):
-            return ParensThen(now=now, by_season=lived)
+            return ParensThen(now=now, lowered=lowered, by_season=lived)
         if now is who:
-            return ParensThen(now=now)
+            return ParensThen(now=now, lowered=lowered)
         sources = sources_of_parens(self, who)
         spent = [*seasons_before(sources.context, sources.planned(), sources.place)]
         return ParensThen(
@@ -431,6 +437,23 @@ def with_seasons(saga: SagaReads, context: RuleContext, who: Character) -> RuleC
     with saga.snapshot():
         spent = replay(saga, context, reader=reader_of(who))
         return with_spent(context, spent)
+
+
+def gains_to_keep(
+    saga: SagaReads, context: RuleContext, parens_id: str
+) -> dict[str, tuple[PlanGain, ...]]:
+    """What each lesson from that parens gives the apprentice in `context`, by its
+    plan's id, before anything they hold takes from it. One that can't be given is
+    left out. For use within a snapshot."""
+    return {
+        done.plan.id: season_gains(done.context, done.activity)
+        for done in replay(saga, context)
+        if done.plan
+        and done.activity
+        and not done.plan.applied
+        and done.plan.teacher_id == parens_id
+        and not done.problem
+    }
 
 
 def make_history(change: Change, context: RuleContext) -> None:

@@ -1026,8 +1026,9 @@ _V47: tuple[str, ...] = ()
 _V48: tuple[str, ...] = ()
 
 #: A season before play may open a character's Arts, teach them spells or go to help
-#: in a laboratory, or have a stress die typed for the raw vis they study. An older
-#: plan says none of it.
+#: in a laboratory, have a stress die typed for the raw vis they study, or keep what
+#: a parens since deleted gave. A character may have lower scores for a year they
+#: taught in. An older saga says none of it.
 _V49: tuple[str, ...] = ()
 
 MIGRATIONS: tuple[Migration, ...] = (
