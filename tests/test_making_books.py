@@ -101,6 +101,12 @@ QUINTUS = person(
     abilities=knowing(),
     arts=(ArtXp(art="ignem", xp=300),),
 )
+#: One who may speak Latin, and neither read nor write it (DE p. 75).
+CUSTOS = TakenEntry(
+    id="vf_custos",
+    copy_id="c",
+    choices=(Chosen(blank="abilities", value="martial"),),
+)
 SCRIBE = person(
     "scribe",
     "Hugo",
@@ -273,6 +279,7 @@ def test_each_level_under_half_their_score_in_an_ability_adds_3(path: Path):
         ({"abilities": knowing(dead_language=4)}, {}, "a score of 5 in Latin"),
         ({"abilities": knowing(artes_liberales=0)}, {}, "a score of 1 in Artes"),
         ({}, {"subject": AWARENESS, "level": 1}, "a score of 2 in Awareness"),
+        ({"virtues_and_flaws": (CUSTOS,)}, {}, "writing Latin"),
     ],
 )
 def test_who_cant_write_it_is_told_why(
@@ -371,6 +378,8 @@ def test_an_unskilled_scribe_corrupts_the_copy(
     assert books_made(context)[0].corrupted is bool(found)
     spoiled = replace(context, making=Making(work=work(), sources=(_spoiled(source),)))
     assert books_made(spoiled)[0].corrupted
+    unread = replace(who, virtues_and_flaws=(CUSTOS,))
+    assert books_made(replace(context, character=unread))[0].corrupted
 
 
 def _spoiled(book: Book) -> Book:

@@ -30,7 +30,7 @@ def set_user_version(path: Path, version: int) -> None:
         raw.commit()
     if 0 < version < 35:
         drop_books(raw)
-    elif 0 < version < 43:
+    elif 0 < version < 44:
         drop_requests(raw)
         if version < 41:
             without_making(raw)

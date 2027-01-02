@@ -974,8 +974,13 @@ _V42 = (
     """,
 )
 
+#: What a season goes to may say which Arts Secondary Insight adds to and whether
+#: the Art read of is present, and its plan whether it may pass a score they would
+#: stop at. One saved before this says none of them, and is read so, as with `_V29`.
+_V43: tuple[str, ...] = ()
+
 #: The saga keeps requests to be taught. None from before this has any.
-_V43 = (
+_V44 = (
     """CREATE TABLE teaching_request (
         id TEXT PRIMARY KEY,
         kind TEXT NOT NULL DEFAULT 'teaching_request'
@@ -1036,4 +1041,5 @@ MIGRATIONS: tuple[Migration, ...] = (
     _statements(_V41),
     _statements(_V42),
     _statements(_V43),
+    _statements(_V44),
 )

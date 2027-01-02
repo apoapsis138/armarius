@@ -28,6 +28,7 @@ from lesson_kit import (
     done,
     give,
     join,
+    magi,
     planning_for,
     request,
     scores,
@@ -298,6 +299,26 @@ def test_a_teacher_somebody_else_runs_is_asked_from_plan_season(
             assert act.form.request(saga, other, CATALOG) is None
     change(writer, path, "veiled", abilities=scores())
     assert {each[2:] for each in last("veiled", STORYGUIDE)} <= {(), ("Plan",)}
+
+
+def test_one_with_secondary_insight_picks_its_arts_as_they_ask(tmp_path: Path):
+    """DE pp. 106-107. They are asked about no Ability."""
+    path = magi(tmp_path / "magi", "rego")
+    asked = request(path, planning_for()).asked({"activity": "taught"})
+    acts = {each.cells[1]: each.acts[0] for each in table(asked, "could_teach").entries}
+    form = request(path, acts["Rego"].form)
+    keys = [f"insight_{nth}" for nth in range(4)]
+    assert [each.key for each in form.asked().questions] == keys
+    same = form.asked(dict.fromkeys(keys, "vim"))
+    assert same.problem == "Pick 4 different Forms for Secondary Insight."
+    forms = ("animal", "corpus", "herbam", "vim")
+    with writer_on(path) as writer:
+        admit(writer)
+        sent(writer, form.build(dict(zip(keys, forms, strict=True))))
+        with SagaReader.open(path) as saga:
+            (waits,) = (each.record for each in saga.teaching_requests())
+        assert waits.activity.secondary_insight_arts == forms
+        press(writer, path, acts["Awareness"], PLAYER)
 
 
 def test_a_player_is_asked_by_a_character_only_a_storyguide_runs(

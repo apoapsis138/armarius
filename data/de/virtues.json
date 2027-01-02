@@ -1559,6 +1559,9 @@
           "types": [
             "arcane",
             "supernatural"
+          ],
+          "leaves_out": [
+            "ab_true_names"
           ]
         },
         {
@@ -1567,6 +1570,9 @@
           "types": [
             "arcane",
             "supernatural"
+          ],
+          "leaves_out": [
+            "ab_true_names"
           ]
         },
         {
@@ -1575,6 +1581,9 @@
           "types": [
             "arcane",
             "supernatural"
+          ],
+          "leaves_out": [
+            "ab_true_names"
           ]
         }
       ],
@@ -1584,6 +1593,16 @@
       "verified": true,
       "text": "This Virtue makes the character a true blood descendent of the Median tribe of Magians, the original priestly caste of Persia. Many mobeds, the priests of Zoroastrianism, possess this Virtue, either Minor or Major, but it is not a requisite. Details about Mythic Zoroastrianism can be found in *The Cradle and the Crescent*, Chapter 5.\n\n*Minor:* Your character's lineage is weak, although he or she is still ethnically Magian, and gains a strong constitution due to his purity. The character gains a –1 bonus to Aging rolls and a +3 bonus to resist the effects of disease.\n\n*Major:* In addition to the benefits of the Minor Virtue, your character has an affinity with the ancient prophetic and other mystical arts of their ancestors. The player must choose three Arcane or Supernatural Abilities which the character need not start play with, and which cannot be True Names. These Abilities are considered connected, so that whenever your character gains experience from a source dedicated to one of these Abilities, he gains half the Source Quality (round up) in experience points in each of the other two Abilities. A character must have access to a Supernatural Ability in one of the normal ways, such as taking the Virtue at character creation or Initiating it later, in order to put any experience points into it. If you choose a Supernatural Ability that your character does not yet have access to, any experience points generated for it by this Virtue before the character gains access to the Ability are lost.",
       "summary": "Minor: -1 to Aging rolls, +3 to resist disease. Major: also three linked Arcane/Supernatural Abilities sharing half Source Quality xp.",
+      "facts": [
+        {
+          "name": "studies_together",
+          "abilities": [
+            "first ability",
+            "second ability",
+            "third ability"
+          ]
+        }
+      ],
       "requires": [
         {
           "condition": {
@@ -1607,16 +1626,6 @@
           "effect": "+3 against disease",
           "moment": "Roll at the table",
           "rules": "Combat and harm"
-        },
-        {
-          "effect": "Experience in one of the three Abilities, shared with the other two",
-          "moment": "Play a season",
-          "rules": "Experience, advancement, and seasonal activities"
-        },
-        {
-          "effect": "None of the three Abilities may be True Names",
-          "moment": "Play a season",
-          "rules": "Experience, advancement, and seasonal activities"
         }
       ]
     },
@@ -2535,6 +2544,22 @@
             "blank": "abilities",
             "value": "martial"
           }
+        },
+        {
+          "name": "barred_from",
+          "target": "reading_latin",
+          "if_chosen": {
+            "blank": "abilities",
+            "value": "arcane"
+          }
+        },
+        {
+          "name": "barred_from",
+          "target": "reading_latin",
+          "if_chosen": {
+            "blank": "abilities",
+            "value": "martial"
+          }
         }
       ],
       "requires": [
@@ -2559,13 +2584,6 @@
             }
           },
           "words": "A Custos can't take the Poor Flaw."
-        }
-      ],
-      "not_applied": [
-        {
-          "effect": "Latin is spoken only, not read or written, with Arcane or Martial Abilities",
-          "moment": "Play a season",
-          "rules": "Experience, advancement, and seasonal activities"
         }
       ]
     },
@@ -8998,8 +9016,7 @@
       "not_applied": [
         {
           "effect": "5 experience points for the first roll each session that botches or fails by exactly 1, if it came up naturally in the story",
-          "moment": "Play a season",
-          "rules": "Experience, advancement, and seasonal activities"
+          "at_table": "The storyguide judges it, and adds the experience."
         }
       ]
     },

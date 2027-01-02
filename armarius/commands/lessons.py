@@ -16,15 +16,27 @@ from ..rules import (
     InLesson,
     Lesson,
     RuleContext,
-    as_taken,
     asks_whose_subject,
     could_give,
     has_days,
+    improves_once_a_year,
+    within_year,
 )
 from ..store import SagaReads
 
 #: Each student with the plan that makes them one.
 type Students = tuple[tuple[SeasonPlan, InLesson], ...]
+
+
+def in_their_year(
+    saga: SagaReads, context: RuleContext, season: SeasonYear
+) -> RuleContext:
+    """`context` with what its character studies earlier in the year of `season`,
+    where that bears on what they can."""
+    if not improves_once_a_year(context):
+        return context
+    plans = saga.season_plans(character_id=context.character.id)
+    return within_year(context, season, (each.record for each in plans))
 
 
 def lesson_given(saga: SagaReads, plan: SeasonPlan) -> SeasonPlan | None:
@@ -54,7 +66,7 @@ def lessons_giving(teacher: RuleContext, taken: Activity) -> Iterator[Activity]:
     the one they concentrate on, if they do on any of it."""
     subject = taken.subjects[0]
     for each in could_give(teacher, subject):
-        if as_taken(each) != taken:
+        if not each.is_lesson_of(taken):
             continue
         said = each.in_their_subject
         if said is not None and not asks_whose_subject(teacher, subject):
@@ -140,9 +152,11 @@ def lesson_among(
 
 
 def _in_lesson(saga: SagaReads, context: RuleContext, plan: SeasonPlan) -> InLesson:
-    """Whoever `plan` is for, in the saga `context` is of."""
+    """Whoever `plan` is for, in the saga `context` is of, with what they study
+    earlier in its year."""
     who = saga.get(Character, plan.character_id).record
     theirs = RuleContext(
         saga=context.saga, character=who, aura=NO_AURA, catalog=context.catalog
     )
+    theirs = in_their_year(saga, theirs, SeasonYear(plan.season, plan.year))
     return InLesson(context=theirs, days_away=plan.days_away)

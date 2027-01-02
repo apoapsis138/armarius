@@ -7,6 +7,7 @@ player know a hidden character by name.
 
 from __future__ import annotations
 
+from collections.abc import Mapping
 from dataclasses import dataclass, replace
 from typing import Final, Literal
 
@@ -29,10 +30,13 @@ from ..records import Activity, Character, TeachingRequest
 from ..rules import RuleContext, subject_label
 from ..seats import Viewer, seen
 from ..store import SagaReads
-from .forms import Act, Asked, FormRequest, actor_for
+from .entry_choices import Asking
+from .forms import Act, Answer, Asked, FormRequest, actor_for
 from .reveals import reveal_told
 from .season_plans import name_of
+from .season_questions import with_insight
 from .sheet import Entry, SectionView, SeenContext
+from .subject import subject
 
 _Answer = Literal["Accept", "Decline", "Withdraw"]
 _Command = type[AcceptRequest | DeclineRequest | WithdrawRequest]
@@ -54,7 +58,8 @@ _NOBODY: Final = "—"
 
 @dataclass(frozen=True, slots=True, kw_only=True)
 class AskForLessonForm:
-    """Ask a teacher for one lesson in one season."""
+    """Ask a teacher for one lesson in one season. It asks nothing but which Arts
+    they pick beside the one they study, of one who has to."""
 
     character_id: str
     teacher_id: str
@@ -66,25 +71,31 @@ class AskForLessonForm:
         self, saga: SagaReads, viewer: Viewer, catalog: Catalog
     ) -> FormRequest | None:
         with saga.snapshot():
-            student = seen(viewer, saga, self.character_id)
+            student = subject(saga, viewer, self.character_id, catalog, "In Play")
             teacher = seen(viewer, saga, self.teacher_id)
-        if (
-            student is None
-            or teacher is None
-            or viewer.standing(student.record) == "anyone"
-        ):
+        if student is None or teacher is None:
             return None
-        command = AskForLesson(
-            actor=actor_for(viewer),
-            character_id=self.character_id,
-            teacher_id=self.teacher_id,
-            season=self.season,
-            activity=self.activity,
-        )
+        context = student.context
+
+        def picked(given: Mapping[str, Answer]) -> tuple[Asking, Activity]:
+            asking, doing = Asking(context, given), self.activity
+            if doing.studies_art:
+                doing = with_insight(asking, context, doing, None)
+            return asking, doing
+
+        def build(given: Mapping[str, Answer]) -> AskForLesson:
+            return AskForLesson(
+                actor=student.actor,
+                character_id=self.character_id,
+                teacher_id=self.teacher_id,
+                season=self.season,
+                activity=picked(given)[1],
+            )
+
         return FormRequest(
             title="Ask for a Lesson",
-            asks=lambda _: Asked(questions=()),
-            build=lambda _: command,
+            asks=lambda given: picked(given)[0].asked(),
+            build=build,
             confirm="Ask",
         )
 
@@ -131,8 +142,8 @@ def request_act(request: TeachingRequest, answer: _Answer, in_full: str) -> Act:
 
 def to_teach(student: RuleContext, activity: Activity) -> str:
     """What is asked for, which is by Teaching unless it says so."""
-    subject = subject_label(student, activity.subjects[0])
-    return f"{subject} (Training)" if activity.name == "trained" else subject
+    about = subject_label(student, activity.subjects[0])
+    return f"{about} (Training)" if activity.name == "trained" else about
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)

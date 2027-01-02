@@ -51,10 +51,11 @@ def _hermetic(context: RuleContext) -> Hindrance | None:
     if "hermetic_magic" not in taught:
         words = f"{name} has no training in Hermetic magic"
         return Hindrance(words=words, citation=TAUGHT_CITATION)
-    return _barred(context, "hermetic_magic", "Hermetic magic")
+    return barred(context, "hermetic_magic", "Hermetic magic")
 
 
-def _barred(context: RuleContext, target: Barrable, called: str) -> Hindrance | None:
+def barred(context: RuleContext, target: Barrable, called: str) -> Hindrance | None:
+    """That something they hold keeps them from `target`; None if nothing does."""
     for entry, taken, fact in facts_in_force(context, BarredFrom):
         if fact.target == target:
             label = context.catalog.label(taken)
@@ -73,7 +74,7 @@ def hindrance(context: RuleContext, tradition: Tradition) -> Hindrance | None:
 
 def arts_hindrance(context: RuleContext) -> Hindrance | None:
     """What stops them improving a Hermetic Art; None if nothing does."""
-    return hindrance(context, "hermetic_magic") or _barred(
+    return hindrance(context, "hermetic_magic") or barred(
         context, "improving_arts", "improving Hermetic Arts"
     )
 

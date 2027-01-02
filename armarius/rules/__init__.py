@@ -93,6 +93,7 @@ from .creation_limits import (
     creation_ability_cap,
     halvings,
 )
+from .decided_rolls import decided_xp, with_decided_xp
 from .dice import (
     MOST_ENTERED_FACES,
     DieMode,
@@ -260,7 +261,7 @@ from .mythic_kinds import (
     is_free_from_kind,
     open_kinds,
 )
-from .openings import covered
+from .openings import covered, untaught_closer
 from .options import (
     OPTIONS,
     RULE_GROUPS,
@@ -291,8 +292,10 @@ from .reading import (
     BOOK_TAKEN,
     IGNORANCE_CITATION,
     READING_CITATION,
+    asks_presence,
     is_same_text,
     language_score,
+    latin_hindrance,
     rereading_hindrance,
     unread_subjects,
 )
@@ -359,6 +362,13 @@ from .rolls import (
     with_every_roll,
 )
 from .scores import ART_STEP, round_down, round_up, score_progress, xp_for_score
+from .season_study import (
+    improves_once_a_year,
+    insight_hindrance,
+    insight_picks,
+    studied_twice,
+    within_year,
+)
 from .seasons import (
     DefaultGroup,
     activity_label,
@@ -376,6 +386,7 @@ from .seasons import (
     season_told,
     season_use,
     seasons_until,
+    stopped,
     teaching_use,
     with_gains,
 )
@@ -596,6 +607,7 @@ __all__ = [
     "as_new_type",
     "as_taken",
     "as_they_were",
+    "asks_presence",
     "asks_whose_subject",
     "attunements",
     "aura_changes_of",
@@ -660,6 +672,7 @@ __all__ = [
     "days_hurt_after",
     "days_hurt_in",
     "days_hurt_words",
+    "decided_xp",
     "declare_lab_seasons",
     "declared_circumstances",
     "default_activity",
@@ -725,7 +738,10 @@ __all__ = [
     "highest_reputations",
     "hindrance",
     "holder_of",
+    "improves_once_a_year",
     "in_points",
+    "insight_hindrance",
+    "insight_picks",
     "interrupting",
     "is_a",
     "is_abandoned_apprentice",
@@ -756,6 +772,7 @@ __all__ = [
     "killed",
     "label_of",
     "language_score",
+    "latin_hindrance",
     "learning_limit",
     "limit_reached",
     "load_total",
@@ -855,7 +872,9 @@ __all__ = [
     "states_offered",
     "status_refusal",
     "steps_emptied",
+    "stopped",
     "strongest",
+    "studied_twice",
     "subject_label",
     "subject_score",
     "subject_xp",
@@ -879,12 +898,14 @@ __all__ = [
     "unexposed",
     "unread_subjects",
     "unsettled_hungers",
+    "untaught_closer",
     "virtue_points",
     "vis_for_hunger",
     "vis_handed_over",
     "vis_in_order",
     "vis_words",
     "with_copy_ids",
+    "with_decided_xp",
     "with_every_roll",
     "with_gains",
     "with_gear_ids",
@@ -894,6 +915,7 @@ __all__ = [
     "with_type_gifts",
     "with_vis_used",
     "with_wounds",
+    "within_year",
     "without_ended_hungers",
     "worn_armor",
     "worst",

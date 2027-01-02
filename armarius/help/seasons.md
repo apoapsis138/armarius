@@ -28,7 +28,7 @@ Every character who is In Play has a **Planning** chapter on their sheet.
 
 - **Activity** opens a list you can search, with what they did last at the front. See [Ways to Learn](help:ways-to-learn) for what each one gives.
 - **For** is this season only, several seasons, or [until done](help:planning-runs).
-- **Storyguide's Ruling** has the days they are away, and lets a season count as work when they owe more than they have left. It also lets someone [read a book](help:ways-reading) that somebody else has. Only their storyguide sees it.
+- **Storyguide's Ruling** has the days they are away, and lets a season count as work when they owe more than they have left. It also lets someone [read a book](help:ways-reading) that somebody else has, and allows a score to rise when a Flaw stops it. Only their storyguide sees it.
 
 ### Choose an Activity
 <!-- help: plan-season-activity -->
@@ -69,7 +69,7 @@ Someone whose wounds take the whole season never holds it up. If they were away 
 ### When the season ends
 <!-- help: planning-seasons-end -->
 
-Every plan for the season is worked out as it ends, all of them from how the saga stood before any was. The plan then stays as the record of what the character did and gained, and is never worked out again. Undoing the move to the next season puts back every character and every plan.
+Every plan for the season is worked out as it ends, all of them from how the saga stood before any was. The plan then stays as the record of what the character did and gained, and is never worked out again. The Diary says what the season gave them in all, and in each subject. Undoing the move to the next season puts back every character and every plan.
 
 Each character's Diary says what they did, the book they read or who taught them, and the experience they gained, in all and in each Ability or Art. Someone who doesn't know of the book or the teacher reads "a book" or "a teacher" instead.
 
@@ -80,7 +80,7 @@ A season can't end while a player's magus or companion has no plan, or has one t
 
 A grog, or a character no player has, who has no plan they can carry out gains Exposure:
 
-- a magus in Magic Theory;
+- a magus in Magic Theory, or as anyone else does if [Master of None](help:ways-virtues-and-flaws) keeps them from it;
 - anyone else in their highest Ability that isn't a language, or the first by name of several as high.
 
 The storyguide can choose something else, which counts as a season of work whatever it is:
@@ -204,7 +204,7 @@ Only teachers and Places you know of are listed.
 ### Asking for a lesson
 <!-- help: lessons-requests -->
 
-A character whose teacher belongs to another player can ask for a lesson in one Ability or Art in one season. Choose Taught or Trained on [Plan Season](help:plan-season) and press **Ask** on a teacher's row in **Could teach you**, which then says **Waiting**. Asking plans nothing, and a season that has a plan already can't be asked for. The teacher's player finds the request in [Needs You](help:needs-you), and so does a storyguide who runs the teacher.
+A character whose teacher belongs to another player can ask for a lesson in one Ability or Art in one season. Choose Taught or Trained on [Plan Season](help:plan-season) and press **Ask** on a teacher's row in **Could teach you**, which then says **Waiting**. Asking plans nothing, and a season that has a plan already can't be asked for. Someone with [Secondary Insight](help:ways-virtues-and-flaws) picks its Arts as they ask for a lesson in an Art, and the plan keeps them. The teacher's player finds the request in [Needs You](help:needs-you), and so does a storyguide who runs the teacher.
 
 - **Accept** plans the lesson for the teacher and puts the student in it. If the teacher is to give that lesson already, the student joins it. Nothing is planned if either has other plans for that season or the lesson can't be given, and the request goes on waiting.
 - **Decline** says no. The student can ask again.
@@ -381,6 +381,34 @@ The book works out a season in three steps (DE p. 376):
 
 When a season is split, the Abilities or Arts share its Source Quality. Each then has an Advancement Total and experience gained of its own.
 
+### Virtues and Flaws that change a season
+<!-- help: ways-virtues-and-flaws -->
+
+- **Elemental Magic.** A season spent on Aquam, Auram, Ignem or Terram gives half the Source Quality, rounded up, in each of the other three. So a Source Quality of 13 gives 7 in each (DE p. 77).
+- **Magian Lineage.** A season spent on one of its three Abilities gives half the Source Quality, rounded up, in each of the other two. What would go into a Supernatural Ability they don't have is lost (DE p. 92).
+- **Secondary Insight.** Studying a Technique from a book or a teacher gives 1 experience in each of four Forms, and studying a Form gives 1 in each of two Techniques. Pick them under **Secondary Insight** on the plan. They can be different ones each season (DE pp. 106-107).
+- **Master of None.** A season's study can't improve an Ability or Art that one has improved already that year (DE pp. 136-137). A plan that would is refused. So is one made earlier in the year than another for the same thing.
+- **Study Bonus.** Reading about an Art where that Art is present adds 2 to the Quality of the book (DE p. 110). Tick **In the presence of the Art** on the plan. The higher their score in the Art, the more of it there has to be:
+
+| Art Score | The least that will do |
+| --- | --- |
+| 0 | A candle flame (Ignem), a magic aura (Vim), a dying insect (Perdo) |
+| 5 | A pond (Aquam), a painting (Imaginem), a caterpillar and butterfly (Muto) |
+| 10 | A breezy place in the open air (Auram), a live animal at least the size of a cat (Animal), half a dozen plants at different stages of growth (Creo) |
+| 15 | An area of bare natural rock, such as a mountainside (Terram), a human corpse to dissect (Corpus), at least one book on each of a dozen mundane subjects (Intellego) |
+| 20 | In a forest (Herbam), at a gathering of scholars (Mentem), at a law court (Rego) |
+| 25 | In a boat on a large body of water (Aquam), in a strong (6+) magic aura (Vim), in a hospital full of people dying of pestilence (Perdo) |
+| 30 | In the middle of a large fire (Ignem), in a building covered with elaborate figured decoration in many media, where music is constantly played (Imaginem), in the presence of a magical shapeshifter whose transformations you can control (Muto) |
+| 35 | Flying in the middle of a hurricane (Auram), while dissecting several magical animals (Animal), while surrounded by scrying devices showing every detail of the country for miles around (Intellego) |
+
+- **Study Requirement.** They can't read about an Art unless it is present in the same way (DE p. 145). Someone can have both this and Study Bonus.
+- **Suppressed Gift.** They can't learn or improve an Art (DE p. 146).
+- **Custos.** One who took Martial or Arcane Abilities may learn to speak Latin, and can't read or write it (DE p. 75). They can't write a book in Latin, and a copy they make of one is corrupted.
+- **Restricted Learning.** They learn all but their five chosen Abilities, and the Supernatural Abilities their Virtues give, from a teacher or a master alone (DE p. 143).
+- **Gorgiastic.** Enigmatic Wisdom stops at 4, unless their storyguide allows more for help from Criamon magi or a magical breakthrough (DE p. 83). The score stays there until they tick **Allow Enigmatic Wisdom above 4** on the plan.
+- **Corrupted Abilities.** A roll that succeeds only for its +3 gives 5 experience in the Ability at once, and one that fails only for its -3 takes 5 away (DE p. 123).
+- **Learn (Ability) from Mistakes.** The first time in a session that they botch a roll with it, or fail one by exactly 1, they gain 5 experience in it (DE pp. 89-90). Their storyguide adds it with **Edit**.
+
 ### How Armarius reads this
 <!-- help: ways-readings -->
 
@@ -394,6 +422,12 @@ When a season is split, the Abilities or Arts share its Source Quality. Each the
 - **A specialty in Teaching.** The book adds 1 to a score whose specialty applies. Armarius adds it before counting the places in a class, and once for the whole lesson. A specialty in a kind of student should fit every one of them, and Armarius takes your word that it does.
 - **Academic Concentration.** It gives +3 to Artes Liberales in the chosen subject and -1 in the others, in "every total that Artes Liberales is used for" (DE p. 69). Armarius counts that in the Source Quality of Training, so a master who has it has to say which the lesson is in. Their score without it is the Gain Limit, and is what must be 2 or more and higher than the apprentice's. What a student concentrates on changes nothing.
 - **The master's work.** An apprentice may only be trained in what "the master is using to earn a living over the whole season" (DE p. 377). Armarius takes the word of whoever plans it.
+- **Linked Abilities and Arts.** What Elemental Magic, Magian Lineage and Secondary Insight add comes straight from the source, and "nothing modifies the number" then (DE p. 376). So no Affinity raises it, no Gain Limit holds it back but the one from Gorgiastic, and no time lost takes from it. If the season gives nothing in what they study, it adds nothing either.
+- **A source "dedicated to" one Art.** Armarius takes any season spent on one thing as dedicated to it, Exposure too. Exposure split between two is dedicated to neither.
+- **Once a year.** A year runs from Spring to Winter. What linked Abilities and Arts give neither counts toward Master of None nor is stopped by it. A teacher, writer or copyist with that Flaw who is exposed to the same thing twice in a year can still do the work, and gains nothing in it the second time.
+- **An Art's presence.** The book gives examples and leaves the rest to the troupe. Armarius takes the word of whoever makes the plan.
+- **Custos and Latin.** The book says that such a Custos can't read or write Latin, and names nothing that changes it. Armarius takes it as for good. It takes a copy they make of a Latin book as one made by a copyist who can't read it, so it is corrupted.
+- **Restricted Learning and Arts.** The Flaw speaks of Abilities, so Armarius limits no Art by it.
 - **An Affinity in play.** It counts for experience gained from a season. Experience that is already on the sheet stays as it is.
 - **What was used all season.** The book asks for Abilities or Arts "which were being used consistently". Armarius takes the word of whoever makes the plan, as the troupe would at the table.
 - **Experience in something new.** Exposure to an Ability the character doesn't have yet adds it to their sheet with the experience gained, and no score until there is enough for one.

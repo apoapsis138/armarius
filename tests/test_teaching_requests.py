@@ -37,6 +37,7 @@ from lesson_kit import (
     admit,
     change,
     join,
+    magi,
     scores,
     taught,
     teaching,
@@ -70,6 +71,7 @@ from armarius.commands import (
     WholeSaga,
     WithdrawRequest,
     asked_for,
+    revealed_by_accepting,
     status_now,
 )
 from armarius.port import DeleteCharacterForm
@@ -77,6 +79,8 @@ from armarius.port.diary import DiaryAsk, diary_page
 from armarius.records import (
     FIRST_YEAR,
     AbilityXp,
+    Activity,
+    Art,
     Character,
     Chosen,
     PlanSubject,
@@ -94,6 +98,7 @@ from armarius.store.schema import MIGRATIONS
 from armarius.store.writer import create
 
 CLEO = Seat("cleo")
+SUMMER = SeasonYear("Summer", 1220)
 ARTES = PlanSubject(ability_id="ab_artes_liberales")
 #: Ben's, who can teach what Marcus asks for.
 TUTOR = replace(JULIA, abilities=scores(awareness=5, teaching=1))
@@ -284,6 +289,41 @@ def test_what_couldnt_be_taught_isnt_asked_for(path: Path, writer: SingleWriter)
         assert_refused_unchanged(writer, path, asking(**said), match=words)
     done(writer, planning(path, ANA))
     assert_refused_unchanged(writer, path, asking(), match="already has a plan")
+
+
+def test_what_was_improved_that_year_isnt_asked_for_or_accepted(
+    path: Path, writer: SingleWriter
+):
+    """One who improves each thing once a year (DE pp. 136-137)."""
+    once = TakenEntry(id="vf_master_of_none")
+    done(writer, asking(season=SUMMER))
+    learns = Activity(name="exposure", subjects=(AWARENESS,))
+    done(writer, planning(path, ANA, activity=learns))
+    change(writer, path, "marcus", virtues_and_flaws=(once,))
+    with SagaReader.open(path) as saga:
+        (waits,) = (each.record for each in saga.teaching_requests())
+        others = Viewer("ben", "player")
+        assert revealed_by_accepting(saga, CATALOG, waits, others) == ()
+    for refused in (answer(path), asking(season=SUMMER, teacher_id="otto")):
+        assert_refused_unchanged(writer, path, refused, match="only once a year")
+
+
+def test_the_arts_picked_as_they_ask_are_those_planned(
+    tmp_path: Path,
+):
+    """Secondary Insight (DE pp. 106-107)."""
+    path, creo = magi(tmp_path / "magi", "creo"), taught(PlanSubject(art="creo"))
+    forms: tuple[Art, ...] = ("animal", "corpus", "herbam", "vim")
+    picked = replace(creo, secondary_insight_arts=forms)
+    with writer_on(path) as writer:
+        admit(writer)
+        for few in ((), forms[:3]):
+            refused = asking(activity=replace(creo, secondary_insight_arts=few))
+            words = "Pick 4 different Forms"
+            assert_refused_unchanged(writer, path, refused, match=words)
+        done(writer, asking(activity=picked))
+        done(writer, answer(path))
+    assert {each.activity for each in plans(path) if each.teacher_id} == {picked}
 
 
 def test_a_character_has_one_request_of_a_kind_and_only_so_many_waiting(

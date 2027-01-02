@@ -41,9 +41,10 @@ from .typed_gear import drop_all_typed_gear
 #: that says only that somebody is away, and kept neither how many days away were
 #: settled nor a saga's default plans. An export of version 8 or before says
 #: nothing of who was told of what, and one of version 9 or before gives no Diary
-#: entry a kind. One of version 10 or before is read as having no requests to be
-#: taught.
-FORMAT_VERSION: Final = 11
+#: entry a kind. One of version 10 or before says of no season which Arts Secondary
+#: Insight adds to, that an Art was present, or that a score may be passed, and one
+#: of version 11 or before is read as having no requests to be taught.
+FORMAT_VERSION: Final = 12
 
 
 @dataclass(frozen=True, slots=True)

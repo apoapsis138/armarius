@@ -29,6 +29,7 @@ from ..rules import (
     default_activity,
     has_days,
     subject_label,
+    within_year,
 )
 from ..store import Stored
 from .forms import Act
@@ -116,7 +117,8 @@ def _read(
     planned = drawn_plans(viewed, read)
     by_season = {each.season: each for each in planned}
     idle = plans_their_own(who) or viewed.standing == "anyone" or not has_days(who)
-    usual = None if idle else default_activity(context)
+    first = None if idle else default_activity(context)
+    plans = [each.record for each in read.plans]
     away = {
         when(each.record): each.record.days_away
         for each in read.plans
@@ -127,6 +129,8 @@ def _read(
         if plan := by_season.get(season):
             return _Season(season, plan=plan)
         days = away.get(season, 0)
+        there = within_year(context, season, plans)
+        usual = first if idle or there is context else default_activity(there)
         if usual is None:
             return _Season(season, unplanned_away=days)
         made = SeasonPlan(
@@ -137,7 +141,10 @@ def _read(
             activity=usual,
             days_away=days,
         )
-        default = replace(drawn(viewed, read, Stored(made, 0), usual), place=read.home)
+        plans.append(made)
+        around = replace(read, around={**read.around, made.id: there})
+        given = drawn(viewed, around, Stored(made, 0), usual)
+        default = replace(given, place=read.home)
         return _Season(season, default=default, unplanned_away=days)
 
     ahead: list[SeasonYear] = []

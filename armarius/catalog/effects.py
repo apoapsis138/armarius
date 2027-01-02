@@ -196,8 +196,12 @@ class Studying(Authored):
     kind: ClassVar[Literal["studying"]] = "studying"
     sources: tuple[StudySource, ...] = ()
     role: StudyRole = "learner"
+    #: Whether it is so only where the Art they study is present (DE p. 110).
+    in_presence_of_art: bool = False
 
     def __post_init__(self) -> None:
+        if self.in_presence_of_art and self.role != "learner":
+            raise BadField("only the learner is in an Art's presence", "role")
         if len(set(self.sources)) != len(self.sources):
             raise BadField("each is named once", "sources")
         if self.role == "learner" and "writing" in self.sources:

@@ -35,6 +35,7 @@ from ..rules import (
     WorkShort,
     has_days,
     has_reached,
+    insight_hindrance,
     is_dead,
     joined,
     rereading_hindrance,
@@ -42,6 +43,7 @@ from ..rules import (
     season_label,
     seasons_to_finish,
     seasons_until,
+    studied_twice,
     time_lost,
     too_little_work,
 )
@@ -80,6 +82,9 @@ class SeasonRuling:
     #: Whether they may read a book somebody else is reading too. None leaves that
     #: as it was, unless they are to read another.
     shares_book: bool | None = None
+    #: Whether they may learn past a score that something they hold stops them at.
+    #: None leaves that as it was, unless they are to do something else.
+    lifts_limit: bool | None = None
 
 
 class TooLittleWork(Refusal):
@@ -354,6 +359,8 @@ class PlanSeason(Command):
         new = [each.plan for each in first]
         if not self.later and not self._stays_in_run(changing, new[0], plans):
             new += self._rest_of_run(context, new[0], plans, placed)
+        if stops := studied_twice(context, new, plans.values()):
+            raise Refusal(stops.words)
         owing = [when(each) for each in new if not each.work_excused]
         self._refuse_too_little_work(context, plans, owing)
         return new
@@ -521,6 +528,7 @@ class PlanSeason(Command):
             days_away=days,
             days_away_settled=settled,
             work_excused=self._is_excused(old if old.id else None),
+            limit_lifted=self.may_pass(old if old.id else None),
             work=work,
             making_id=making_id,
             source_ids=source_ids,
@@ -662,7 +670,12 @@ class PlanSeason(Command):
             )
         plan, context = found.plan, found.context
         lost = time_lost(context.character, when(plan), plan.days_away)
-        if stops := season_hindrance(context, self.activity, lost):
+        # First, since which of a hidden book's hindrances it gave way to would tell
+        # them apart.
+        stops = insight_hindrance(context, self.activity) or season_hindrance(
+            context, self.activity, lost
+        )
+        if stops:
             told = stops.told(knows_source=found.knows_source)
             raise BookTaken(told) if stops is BOOK_TAKEN else Refusal(told)
         return found
@@ -684,6 +697,7 @@ class PlanSeason(Command):
             days_away=0,
             days_away_settled=0,
             work_excused=self._is_excused(None),
+            limit_lifted=self.may_pass(None),
             book_shared=self._shares_book(None),
         )
         rest: list[SeasonPlan] = []
@@ -701,6 +715,9 @@ class PlanSeason(Command):
                 found = placed(new, old)
                 lost = time_lost(context.character, season, new.days_away)
                 if not found or season_hindrance(found.context, self.activity, lost):
+                    break
+                before = (first, *rest, *plans.values())
+                if studied_twice(context, [new], before):
                     break
             if held and held.activity:
                 name = context.character.name or UNNAMED
@@ -752,6 +769,21 @@ class PlanSeason(Command):
             and is_same_activity(held.activity, self.activity)
         )
 
+    def may_pass(self, held: SeasonPlan | None) -> bool:
+        """Whether a season that was planned as `held` may take them past a score
+        they would stop at."""
+        if self.ruling is not None and self.ruling.lifts_limit is not None:
+            return self.ruling.lifts_limit
+        if held is None or self.activity is None:
+            return False
+        work = self.work or held.work
+        learns = work.exposure if work else self.activity.learnt
+        return (
+            held.limit_lifted
+            and is_same_activity(held.activity, self.activity)
+            and {each.key for each in learns} == {each.key for each in held.learnt}
+        )
+
     def _ruled(self) -> str:
         """What the Diary adds of a storyguide's ruling."""
         if self.ruling is None:
@@ -760,10 +792,12 @@ class PlanSeason(Command):
         away = f" They are away for {_days_of(self.season, days)}."
         excused = " It counts as work they owe."
         shared = " They may read it while another does."
+        lifted = " They may pass a score they would stop at."
         return (
             away * (days > 0)
             + excused * bool(self.ruling.work_excused)
             + shared * bool(self.ruling.shares_book and self._reads_book)
+            + lifted * bool(self.ruling.lifts_limit)
         )
 
     @property

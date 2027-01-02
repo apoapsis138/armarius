@@ -24,10 +24,10 @@ from .conditions import (
     BY_NAME,
     Fact,
     Opens,
-    check_facts,
 )
 from .creation import CreationRules, CreationXp, KnownAdvice, MustSpend
 from .effects import AnyModifier, NumberChange
+from .fact_checks import check_facts
 from .grants import GivenReputation, Grants, OpenSlot, TraitLimit, check_chosen
 from .named import answers_named
 from .requirements import Requirement
