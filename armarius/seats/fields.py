@@ -312,7 +312,12 @@ FIELDS: Table = {
     ),
     PlanSubject: _open("art", "ability_id", "detail"),
     Activity: _open(
-        "name", "subjects", "exposure", "with_specialty", "in_their_subject"
+        "name",
+        "subjects",
+        "exposure",
+        "with_specialty",
+        "in_their_subject",
+        "secondary_insight_arts",
     ),
     DefaultPlans: _open("magi", "companions", "grogs"),
     PlanGain: _open("subject", "xp"),

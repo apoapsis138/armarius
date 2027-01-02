@@ -17,7 +17,8 @@ from .context import Reading, RuleContext
 from .counted_xp import ability_score
 from .ledger import label_of
 from .modifiers import facts_in_force
-from .study import Study, source_quality, study_gain
+from .season_study import studied
+from .study import Study
 from .subjects import closed, is_language, subject_score
 from .time_lost import TimeLost
 from .traditions import Hindrance
@@ -79,15 +80,14 @@ def reader_gains(
         citation=READING_CITATION,
     )
     study = Study(source="reading", quality=(quality,), teacher=reading.author)
-    gain = study_gain(
+    return studied(
         context,
         study,
         subject,
-        source_quality(context, study).total,
+        lost,
         gain_limit=reading.book.level,
-        lost=lost,
+        insight=activity.secondary_insight_arts,
     )
-    return (PlanGain(subject=subject, xp=gain.xp),) if gain.xp else ()
 
 
 def rereading_hindrance(

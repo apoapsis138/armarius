@@ -883,6 +883,10 @@ _V40 = (
     """,
 )
 
+#: What a season goes to may say which Arts Secondary Insight adds to. One saved
+#: before this names none, and is read so, as with `_V29`.
+_V41: tuple[str, ...] = ()
+
 
 MIGRATIONS: tuple[Migration, ...] = (
     _statements(_V1),
@@ -925,4 +929,5 @@ MIGRATIONS: tuple[Migration, ...] = (
     _statements(_V38),
     _statements(_V39),
     _statements(_V40),
+    _statements(_V41),
 )

@@ -12,6 +12,7 @@ from .conditions import (
     FactOfBlank,
     HungersForVis,
     Opens,
+    StudiesTogether,
     ZeroAlwaysBotches,
 )
 from .creation import XpIncrease
@@ -108,6 +109,11 @@ def check_blanks(entry: VirtueOrFlaw) -> None:
             raise BadField(
                 "the entry has no such blank for a Form", "facts", index, "chosen"
             )
+        if isinstance(fact, StudiesTogether) and not all(
+            blank in once and kinds[blank] == "ability" for blank in fact.abilities
+        ):
+            words = "the entry has no such blank for one Ability"
+            raise BadField(words, "facts", index, "abilities")
         if not isinstance(fact, FactOfBlank) or not fact.chosen:
             continue
         if kinds.get(fact.chosen) != "ability":

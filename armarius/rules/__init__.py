@@ -335,6 +335,12 @@ from .rolls import (
     with_every_roll,
 )
 from .scores import ART_STEP, round_down, round_up, score_progress, xp_for_score
+from .season_study import (
+    improves_once_a_year,
+    insight_hindrance,
+    studied_twice,
+    within_year,
+)
 from .seasons import (
     DefaultGroup,
     activity_label,
@@ -686,7 +692,9 @@ __all__ = [
     "highest_reputations",
     "hindrance",
     "holder_of",
+    "improves_once_a_year",
     "in_points",
+    "insight_hindrance",
     "interrupting",
     "is_a",
     "is_abandoned_apprentice",
@@ -807,6 +815,7 @@ __all__ = [
     "status_refusal",
     "steps_emptied",
     "strongest",
+    "studied_twice",
     "subject_label",
     "subject_score",
     "subject_xp",
@@ -843,6 +852,7 @@ __all__ = [
     "with_type_gifts",
     "with_vis_used",
     "with_wounds",
+    "within_year",
     "without_ended_hungers",
     "worn_armor",
     "worst",

@@ -1,0 +1,178 @@
+"""What a whole season's study of one thing gives: its own gain, and what single
+Virtues and Flaws give beside it or stop (DE pp. 77, 92, 106-107 and 136-137)."""
+
+from __future__ import annotations
+
+from collections.abc import Iterable, Iterator, Sequence
+from dataclasses import replace
+from typing import Final
+
+from ..calendarium import SeasonYear
+from ..catalog import (
+    DE_BOOK,
+    Citation,
+    GivesInsight,
+    ImprovesOnceAYear,
+    StudiesTogether,
+)
+from ..records import (
+    SEASONS,
+    TECHNIQUES,
+    AbilityKey,
+    Activity,
+    Art,
+    PlanGain,
+    PlanSubject,
+    SeasonPlan,
+)
+from .context import RuleContext
+from .ledger import joined
+from .modifiers import facts_in_force
+from .study import Study, source_quality, study_gain
+from .subjects import closed, is_first_learned, subject_label
+from .time_lost import TimeLost
+from .traditions import Hindrance
+
+INSIGHT_CITATION: Final = Citation(book=DE_BOOK, page=106, verified=True)
+
+
+def studied(
+    context: RuleContext,
+    study: Study,
+    subject: PlanSubject,
+    lost: TimeLost,
+    *,
+    gain_limit: int | None = None,
+    least: int = 1,
+    insight: tuple[Art, ...] = (),
+) -> tuple[PlanGain, ...]:
+    """What a season given to `subject` alone gives: nothing at all unless that is
+    `least` experience in it. Nothing raises or lowers what comes beside it, since
+    "if a source directly grants experience points, nothing modifies the number"
+    (DE p. 376)."""
+    if subject.key in context.improved_this_year:
+        return ()
+    quality = source_quality(context, study).total
+    gain = study_gain(
+        context, study, subject, quality, gain_limit=gain_limit, lost=lost
+    )
+    if gain.xp < least:
+        return ()
+    gains = {subject.key: PlanGain(subject=subject, xp=gain.xp)}
+    for each in _linked(context, subject):
+        if quality > 0 and _can_take(context, each):
+            gains.setdefault(each.key, PlanGain(subject=each, xp=(quality + 1) // 2))
+    for art in insight[: insight_picks(context, subject)]:
+        gains.setdefault(art, PlanGain(subject=PlanSubject(art=art), xp=1))
+    return tuple(gains.values())
+
+
+def insight_picks(context: RuleContext, subject: PlanSubject) -> int:
+    """How many Arts of the other kind they pick to gain 1 in each, as they study
+    `subject` from a book, a teacher or vis (DE pp. 106-107)."""
+    if subject.art is None:
+        return 0
+    return max(
+        (
+            fact.forms if subject.art in TECHNIQUES else fact.techniques
+            for *_, fact in facts_in_force(context, GivesInsight)
+        ),
+        default=0,
+    )
+
+
+def insight_hindrance(context: RuleContext, activity: Activity) -> Hindrance | None:
+    """That the Arts they picked beside their study aren't as many as they are to
+    pick; None if they are."""
+    most = insight_picks(context, activity.subjects[0]) if activity.studies_art else 0
+    if len(activity.secondary_insight_arts) == most:
+        return None
+    words = "Only somebody with Secondary Insight picks other Arts to learn of."
+    if most:
+        kind = "Forms" if activity.subjects[0].art in TECHNIQUES else "Techniques"
+        words = f"Pick {most} different {kind} for Secondary Insight."
+    return Hindrance(words=words, citation=INSIGHT_CITATION)
+
+
+def improved_already(context: RuleContext, activity: Activity) -> Hindrance | None:
+    """That a study earlier in the year improved what they are to study, where
+    they hold what allows one a year. What a lesson exposes its teacher to doesn't
+    stop them giving it."""
+    if activity.is_given:
+        return None
+    again = [e for e in activity.subjects if e.key in context.improved_this_year]
+    held = next(facts_in_force(context, ImprovesOnceAYear), None)
+    if held is None or not again:
+        return None
+    entry, taken, _ = held
+    named = joined([subject_label(context, each) for each in again])
+    label = context.catalog.label(taken)
+    words = f"{label} lets them improve {named} by study only once a year."
+    return Hindrance(words=words, citation=entry.citation)
+
+
+def improves_once_a_year(context: RuleContext) -> bool:
+    """Whether study improves each thing they learn in one season a year."""
+    return any(True for _ in facts_in_force(context, ImprovesOnceAYear))
+
+
+def within_year(
+    context: RuleContext, season: SeasonYear, plans: Iterable[SeasonPlan]
+) -> RuleContext:
+    """`context` with what their `plans` earlier in the year of `season` improve by
+    study, or did, for one who may improve each once a year."""
+    found: set[Art | AbilityKey] = set()
+    for each in plans:
+        doing = each.activity
+        if doing is None or each.missed or each.year != season.year:
+            continue
+        if SEASONS.index(each.season) >= SEASONS.index(season.season):
+            continue
+        gained = {gain.subject.key for gain in each.gains}
+        found |= {
+            one.key
+            for one in doing.exposure or doing.subjects
+            if not each.applied or one.key in gained
+        }
+    return replace(context, improved_this_year=frozenset(found))
+
+
+def studied_twice(
+    context: RuleContext, new: Sequence[SeasonPlan], others: Iterable[SeasonPlan]
+) -> Hindrance | None:
+    """What keeps them from both one of their `new` plans and another of their
+    plans, that year; None if nothing does. Any of `others` for a season of one
+    that is new makes way for it."""
+    if not improves_once_a_year(context):
+        return None
+    seasons = {(each.year, each.season) for each in new}
+    kept = [each for each in others if (each.year, each.season) not in seasons]
+    for each in (*new, *kept):
+        if each.activity is None or each.applied:
+            continue
+        before = (*new, *kept) if (each.year, each.season) in seasons else new
+        at = within_year(context, SeasonYear(each.season, each.year), before)
+        if stops := improved_already(at, each.activity):
+            return stops
+    return None
+
+
+def _linked(context: RuleContext, subject: PlanSubject) -> Iterator[PlanSubject]:
+    """What they learn of whenever they study `subject`, each once."""
+    found: dict[object, PlanSubject] = {}
+    for entry, taken, fact in facts_in_force(context, StudiesTogether):
+        group = [PlanSubject(art=each) for each in fact.arts]
+        group += [
+            PlanSubject(ability_id=each.value, detail=each.detail)
+            for blank in fact.abilities
+            for each in context.catalog.all_aimed_at(entry, taken, blank)
+        ]
+        if any(each.key == subject.key for each in group):
+            found |= {each.key: each for each in group}
+    found.pop(subject.key, None)
+    yield from found.values()
+
+
+def _can_take(context: RuleContext, subject: PlanSubject) -> bool:
+    """Whether experience in it isn't lost on them (DE p. 92)."""
+    return closed(context, subject) is None and not is_first_learned(context, subject)

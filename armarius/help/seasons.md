@@ -77,7 +77,7 @@ A season can't end while a player's magus or companion has no plan, or has one t
 
 A grog, or a character no player has, who has no plan they can carry out gains Exposure:
 
-- a magus in Magic Theory;
+- a magus in Magic Theory, or as anyone else does if [Master of None](help:ways-virtues-and-flaws) keeps them from it;
 - anyone else in their highest Ability that isn't a language, or the first by name of several as high.
 
 The storyguide can choose something else, which counts as a season of work whatever it is:
@@ -290,6 +290,14 @@ The book works out a season in three steps (DE p. 376):
 
 When a season is split, the Abilities or Arts share its Source Quality. Each then has an Advancement Total and experience gained of its own.
 
+### Virtues and Flaws that change a season
+<!-- help: ways-virtues-and-flaws -->
+
+- **Elemental Magic.** A season spent on Aquam, Auram, Ignem or Terram gives half the Source Quality, rounded up, in each of the other three. So a Source Quality of 13 gives 7 in each (DE p. 77).
+- **Magian Lineage.** A season spent on one of its three Abilities gives half the Source Quality, rounded up, in each of the other two. What would go into a Supernatural Ability they don't have is lost (DE p. 92).
+- **Secondary Insight.** Studying a Technique from a book or a teacher gives 1 experience in each of four Forms, and studying a Form gives 1 in each of two Techniques. Pick them on the plan. They can be different ones each season (DE pp. 106-107).
+- **Master of None.** A season's study can't improve an Ability or Art that one has improved already that year (DE pp. 136-137). A plan that would is refused. So is one made earlier in the year than another for the same thing.
+
 ### How Armarius reads this
 <!-- help: ways-readings -->
 
@@ -300,6 +308,9 @@ When a season is split, the Abilities or Arts share its Source Quality. Each the
 - **A specialty in Teaching.** The book adds 1 to a score whose specialty applies. Armarius adds it before counting the places in a class, and once for the whole lesson. A specialty in a kind of student should fit every one of them, and Armarius takes your word that it does.
 - **Academic Concentration.** It gives +3 to Artes Liberales in the chosen subject and -1 in the others, in "every total that Artes Liberales is used for" (DE p. 69). Armarius counts that in the Source Quality of Training, so a master who has it has to say which the lesson is in. Their score without it is the Gain Limit, and is what must be 2 or more and higher than the apprentice's. What a student concentrates on changes nothing.
 - **The master's work.** An apprentice may only be trained in what "the master is using to earn a living over the whole season" (DE p. 377). Armarius takes the word of whoever plans it.
+- **Linked Abilities and Arts.** What Elemental Magic, Magian Lineage and Secondary Insight add comes straight from the source, and "nothing modifies the number" then (DE p. 376). So no Affinity raises it, no Gain Limit holds it back and no time lost takes from it. If the season gives nothing in what they study, it adds nothing either.
+- **A source "dedicated to" one Art.** Armarius takes any season spent on one thing as dedicated to it, Exposure too. Exposure split between two is dedicated to neither.
+- **Once a year.** A year runs from Spring to Winter. What linked Abilities and Arts give neither counts toward Master of None nor is stopped by it. A teacher with that Flaw who is exposed to the same thing twice in a year can still teach, and gains nothing in it the second time.
 - **An Affinity in play.** It counts for experience gained from a season. Experience that is already on the sheet stays as it is.
 - **What was used all season.** The book asks for Abilities or Arts "which were being used consistently". Armarius takes the word of whoever makes the plan, as the troupe would at the table.
 - **Experience in something new.** Exposure to an Ability the character doesn't have yet adds it to their sheet with the experience gained, and no score until there is enough for one.

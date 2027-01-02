@@ -1097,6 +1097,9 @@ class Activity(Kept):
     #: Whether what one who trains another trains them in is the subject they
     #: have an Academic Concentration in (DE p. 69); None if nobody said.
     in_their_subject: bool | None = None
+    #: The Arts of the other kind that Secondary Insight gives them one experience
+    #: in each of, beside the Art they study (DE pp. 106-107).
+    secondary_insight_arts: tuple[Art, ...] = ()
 
     def __post_init__(self) -> None:
         if not 1 <= len(self.subjects) <= MOST_SUBJECTS:
@@ -1122,6 +1125,23 @@ class Activity(Kept):
                 raise ValueError(
                     "Only one who trains another says whose subject it is."
                 )
+        self._check_insight()
+
+    def _check_insight(self) -> None:
+        picks = self.secondary_insight_arts
+        _check_distinct(picks, "secondary_insight_arts")
+        if picks and not self.studies_art:
+            raise ValueError("Only one who studies an Art picks others beside it.")
+        others = FORMS if self.subjects[0].art in TECHNIQUES else TECHNIQUES
+        if not set(picks) <= set(others):
+            raise ValueError(
+                "The Arts picked are of the other kind than the one studied."
+            )
+
+    @property
+    def studies_art(self) -> bool:
+        """Whether it is learning an Art from a book or a teacher."""
+        return self.name in ("reading", "taught") and self.subjects[0].art is not None
 
     @property
     def is_given(self) -> bool:

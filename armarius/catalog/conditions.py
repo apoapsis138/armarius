@@ -10,6 +10,7 @@ from typing import Annotated, ClassVar, Final, Literal, get_args
 
 from ..records import (
     AbilityKey,
+    Art,
     SupernaturalRealm,
     check_catalog_id,
     check_int,
@@ -358,6 +359,47 @@ class PondersUnreadBooks(AnyFact):
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
+class StudiesTogether(AnyFact):
+    """Each Art or Ability of a group, studied alone, gives half the Source
+    Quality to every other. The group is Arts it names, or what fills blanks."""
+
+    name: ClassVar[Literal["studies_together"]] = "studies_together"
+    arts: tuple[Art, ...] = ()
+    #: The blanks that name the Abilities.
+    abilities: tuple[str, ...] = ()
+
+    def __post_init__(self) -> None:
+        if bool(self.arts) == bool(self.abilities):
+            raise ValueError("its group is either of Arts or of Abilities")
+        group = self.arts or self.abilities
+        if len(group) < 2 or len(set(group)) != len(group):
+            raise ValueError("a group is of two or more, each named once")
+        AnyFact.__post_init__(self)
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class GivesInsight(AnyFact):
+    """Studying an Art from a book, a teacher or vis gives a point in each of
+    some Arts of the other kind, which they pick."""
+
+    name: ClassVar[Literal["gives_insight"]] = "gives_insight"
+    #: How many Forms a Technique gives one in, and Techniques a Form does.
+    forms: int
+    techniques: int
+
+    def __post_init__(self) -> None:
+        check_counts(self, "forms", "techniques", least=1)
+        AnyFact.__post_init__(self)
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class ImprovesOnceAYear(AnyFact):
+    """Study improves each Ability and Art of theirs in one season a year."""
+
+    name: ClassVar[Literal["improves_once_a_year"]] = "improves_once_a_year"
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
 class HungersForVis(AnyFact):
     """They need a pawn of vis of a Form each season, or lose a Long-Term
     Fatigue level that only one gives back."""
@@ -523,6 +565,9 @@ Fact = (
     | CannotOwnVis
     | HungersForVis
     | BoundToAura
+    | StudiesTogether
+    | GivesInsight
+    | ImprovesOnceAYear
 )
 
 

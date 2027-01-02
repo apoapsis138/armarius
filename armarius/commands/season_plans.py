@@ -32,11 +32,13 @@ from ..rules import (
     WorkShort,
     has_days,
     has_reached,
+    insight_hindrance,
     is_dead,
     rereading_hindrance,
     season_hindrance,
     season_label,
     seasons_until,
+    studied_twice,
     time_lost,
     too_little_work,
 )
@@ -266,6 +268,8 @@ class PlanSeason(Command):
         new = [each.plan for each in first]
         if not self.later:
             new += self._rest_of_run(context, new[0], plans, placed)
+        if stops := studied_twice(context, new, plans.values()):
+            raise Refusal(stops.words)
         owing = [when(each) for each in new if not each.work_excused]
         self._refuse_too_little_work(context, plans, owing)
         return new
@@ -451,7 +455,10 @@ class PlanSeason(Command):
             )
         plan, context = found.plan, found.context
         lost = time_lost(context.character, when(plan), plan.days_away)
-        if stops := season_hindrance(context, self.activity, lost):
+        stops = season_hindrance(context, self.activity, lost)
+        if stops is None or stops is BOOK_TAKEN:
+            stops = insight_hindrance(context, self.activity) or stops
+        if stops:
             told = stops.told(knows_source=found.knows_source)
             raise BookTaken(told) if stops is BOOK_TAKEN else Refusal(told)
         return found
@@ -489,6 +496,9 @@ class PlanSeason(Command):
                 found = placed(new, old)
                 lost = time_lost(context.character, season, new.days_away)
                 if not found or season_hindrance(found.context, self.activity, lost):
+                    break
+                before = (first, *rest, *plans.values())
+                if studied_twice(context, [new], before):
                     break
             if held and held.activity:
                 name = context.character.name or UNNAMED

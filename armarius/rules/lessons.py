@@ -23,7 +23,8 @@ from .context import InLesson, Lesson, RuleContext
 from .counted_xp import ability_score, art_score
 from .exposure import FIRST_LEARNED_CITATION, unexposed
 from .modifiers import collect_modifiers
-from .study import Study, source_quality, study_gain
+from .season_study import studied
+from .study import Study
 from .subjects import closed, is_first_learned, is_language, subject_score
 from .the_gift import gift_line, other_person, usable_parma
 from .time_lost import Effort, TimeLost, kept_from, time_lost
@@ -130,16 +131,15 @@ def learner_gains(
         ),
         teacher=teacher,
     )
-    gain = study_gain(
+    return studied(
         context,
         study,
         subject,
-        source_quality(context, study).total,
+        lost,
         gain_limit=subject_score(teacher, subject),
-        lost=lost,
+        least=LEAST_FIRST_XP if is_first_learned(context, subject) else 1,
+        insight=activity.secondary_insight_arts,
     )
-    least = LEAST_FIRST_XP if is_first_learned(context, subject) else 1
-    return (PlanGain(subject=subject, xp=gain.xp),) if gain.xp >= least else ()
 
 
 def places_in(teacher: RuleContext, activity: Activity) -> int:

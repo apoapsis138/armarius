@@ -41,10 +41,10 @@ from armarius.rules import (
     Lesson,
     RuleContext,
     TimeLost,
-    lessons,
     places_in,
     season_gains,
     season_hindrance,
+    season_study,
     season_use,
     unattended,
 )
@@ -175,7 +175,7 @@ def test_a_student_isnt_told_which_specialty_their_teacher_has(
         asked.append(study)
         return source_quality(context, study)
 
-    monkeypatch.setattr(lessons, "source_quality", heard)
+    monkeypatch.setattr(season_study, "source_quality", heard)
     xp(ANN, kind, teaching(with_specialty=True))
     labels = [line.label for line in asked[0].quality]
     assert "Specialty" in labels

@@ -12,7 +12,15 @@ from dataclasses import dataclass, replace
 
 from ..calendarium import SeasonYear
 from ..records import Book, Character, SeasonPlan
-from ..rules import NO_AURA, Reading, RuleContext, has_days, is_same_text
+from ..rules import (
+    NO_AURA,
+    Reading,
+    RuleContext,
+    has_days,
+    improves_once_a_year,
+    is_same_text,
+    within_year,
+)
 from ..store import SagaReads
 from .lessons import in_their_lesson
 
@@ -121,11 +129,24 @@ def with_their_book(
     return replace(context, reading=found.reading(season, shared=plan.book_shared))
 
 
+def in_their_year(
+    saga: SagaReads, context: RuleContext, season: SeasonYear
+) -> RuleContext:
+    """`context` with what its character studies earlier in the year of `season`,
+    where that bears on what they can."""
+    if not improves_once_a_year(context):
+        return context
+    plans = saga.season_plans(character_id=context.character.id)
+    return within_year(context, season, (each.record for each in plans))
+
+
 def in_their_season(
     saga: SagaReads, context: RuleContext, plan: SeasonPlan
 ) -> RuleContext:
-    """`context` with what others bring to what its character is to do by `plan`:
-    the lesson they give or are in, or the book they read."""
+    """`context` with what bears on what its character is to do by `plan`: what
+    they study earlier in its year, and the lesson they give or are in or the book
+    they read."""
+    context = in_their_year(saga, context, SeasonYear(plan.season, plan.year))
     if plan.activity and plan.activity.is_reading:
         return with_their_book(saga, context, plan)
     return in_their_lesson(saga, context, plan)

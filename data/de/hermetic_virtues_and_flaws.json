@@ -289,12 +289,18 @@
           }
         ]
       },
-      "not_applied": [
+      "facts": [
         {
-          "effect": "When studying one elemental Form, gain half the Source Quality (rounded up) in each of the other three",
-          "moment": "Play a season",
-          "rules": "Experience, advancement, and seasonal activities"
-        },
+          "name": "studies_together",
+          "arts": [
+            "aquam",
+            "auram",
+            "ignem",
+            "terram"
+          ]
+        }
+      ],
+      "not_applied": [
         {
           "effect": "When an elemental Form spell has another elemental Form as a requisite, use the primary Form even if lower",
           "moment": "Roll at the table",
@@ -1043,11 +1049,11 @@
       "page": 106,
       "verified": true,
       "text": "Your method of magical study is especially versatile. When you spend a season studying one of the magical Techniques from a book, a teacher, or raw vis, you also gain a single experience point in any 4 Forms of your choosing. When studying one of the magical Forms, you also gain a single experience point in any 2 separate Techniques of your choosing. You may not put more than one bonus experience point into a single Art, and may choose different Arts to receive the bonus experience points in each season, even when continuing to study the same Art from the same source. These bonus experience points are not increased by Affinities or any other factors.",
-      "not_applied": [
+      "facts": [
         {
-          "effect": "Studying a Technique gives 1 bonus xp in each of 4 chosen Forms; studying a Form gives 1 bonus xp in each of 2 chosen Techniques (unaffected by Affinities)",
-          "moment": "Play a season",
-          "rules": "Experience, advancement, and seasonal activities"
+          "name": "gives_insight",
+          "forms": 4,
+          "techniques": 2
         }
       ]
     },

@@ -34,6 +34,7 @@ from ..rules import (
     season_gains,
     season_hindrance,
     season_label,
+    studied_twice,
     time_lost,
     too_little_work,
     unattended,
@@ -43,7 +44,7 @@ from ..seats import TABLE, can_read
 from ..store import SagaReads
 from .due import SeasonWorking
 from .lessons import lesson_given
-from .reading import in_their_season
+from .reading import in_their_season, in_their_year
 
 
 def when(plan: SeasonPlan) -> SeasonYear:
@@ -129,6 +130,8 @@ def _spending(saga: SagaReads, catalog: Catalog) -> list[_Spending]:
             )
             if plan is not None:
                 context = in_their_season(saga, context, plan)
+            else:
+                context = in_their_year(saga, context, now)
             lost = time_lost(who, now, plan.days_away if plan else 0)
             hurt = days_hurt_after(context, last_night(now))
             gone = time_lost(replace(who, days_hurt=hurt), now).all_to_wounds
@@ -386,6 +389,7 @@ def _next_to_spend(
         if (
             more is not None
             and season not in taken
+            and not studied_twice(context, [more], plans)
             and (
                 spent.work_excused
                 or not too_little_work(context, season.year, activity, others=others)

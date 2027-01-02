@@ -31,6 +31,7 @@ from .lessons import (
 )
 from .modifiers import facts_in_force
 from .reading import reader_gains, reader_hindrance
+from .season_study import improved_already
 from .study import add_experience
 from .subjects import is_language, subject_label, subject_score
 from .time_lost import NO_TIME_LOST, Effort, TimeLost, kept_from
@@ -135,8 +136,10 @@ def season_hindrance(
 ) -> Hindrance | None:
     """What stops them spending a season so; None if nothing does."""
     doing = ACTIVITIES[activity.name]
-    return doing.hindrance(context, activity) or kept_from(
-        doing.effort(context, activity), lost
+    return (
+        improved_already(context, activity)
+        or doing.hindrance(context, activity)
+        or kept_from(doing.effort(context, activity), lost)
     )
 
 
@@ -185,15 +188,17 @@ def chosen_default(context: RuleContext) -> Activity | None:
 def default_activity(context: RuleContext) -> Activity | None:
     """What they do with a season nobody planned: what a storyguide set, or
     Exposure to Magic Theory for a magus and to their best Ability that is no
-    language for anyone else, the first by name of several as good. None if
-    they have nothing they could learn so."""
+    language for anyone else, or for a magus whom that could teach no more this
+    year, the first by name of several as good. None if they have nothing they
+    could learn so."""
     character = context.character
     if chosen := chosen_default(context):
         return chosen
-    if character.type == "magus":
-        theory = context.catalog.magus_default()
-        likely = [PlanSubject(ability_id=theory.id)] if theory else []
-    else:
+    theory = context.catalog.magus_default() if character.type == "magus" else None
+    likely = [PlanSubject(ability_id=theory.id)] if theory else []
+    if character.type != "magus" or any(
+        each.key in context.improved_this_year for each in likely
+    ):
         likely = [
             PlanSubject(ability_id=held.id, detail=held.detail)
             for held in sorted(

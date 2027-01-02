@@ -25,7 +25,9 @@ from ..catalog import (
 from ..records import (
     REALMS,
     STRONGEST_AURA,
+    AbilityKey,
     Activity,
+    Art,
     Book,
     Character,
     Realm,
@@ -218,6 +220,9 @@ class RuleContext:
     lesson: Lesson | None = None
     #: The book they are to read, if there is one and they have it.
     reading: Reading | None = None
+    #: What study improved earlier in the season's year, for one whom something
+    #: they hold allows that once a year.
+    improved_this_year: frozenset[Art | AbilityKey] = frozenset()
 
     @property
     def year(self) -> int:
