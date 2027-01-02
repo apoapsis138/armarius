@@ -647,6 +647,8 @@ def blanket_noqa_f401_violations(paths: Iterable[Path], root: Path = REPO) -> li
     for path in sorted(paths):
         rel = path.relative_to(root).as_posix()
         source = path.read_text(encoding="utf-8")
+        if "noqa" not in source.lower():
+            continue
         tree = parsed(path)
         comments: dict[int, str] = {}
         open_parens: list[tuple[int, int]] = []
@@ -760,6 +762,15 @@ def test_guard_catches_blanket_noqa_f401_on_multi_imports(tmp_path: Path):
         "bad.py:22: # noqa: F401",
         "bad.py:24: # noqa",
     ]
+    for name, comment in (
+        ("upper.py", "# NOQA"),
+        ("mixed.py", "# ruff: NoQa: F401"),
+    ):
+        path = tmp_path / name
+        path.write_text(f"import os, sys  {comment}\n", encoding="utf-8")
+        assert blanket_noqa_f401_violations([path], tmp_path) == [
+            f"{name}:1: {comment}"
+        ]
 
 
 class _SagaFacts(NamedTuple):
