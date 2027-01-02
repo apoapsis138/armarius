@@ -761,7 +761,7 @@ Choose an entry to read all of it in the Inspector, with the day of the week, th
 
 The character's player and their storyguide read it. Put secrets in a [Secret](help:tab-secrets), not here.
 
-Right-clicking an entry someone wrote (or pressing `Menu` or `Shift+F10`) opens a menu of what you can do with it.
+Right-clicking an entry (or pressing `Menu` or `Shift+F10`) opens a menu of what you can do with it, then **Add**, and the `Delete` key asks to Remove one you may Remove.
 
 - **Edit** is for whoever wrote it. Only the newest words are kept, and the entry is marked **Edited**.
 - **Remove** takes an entry off the list. You can Remove your own, and a storyguide can Remove a player's.
