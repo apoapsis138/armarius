@@ -30,6 +30,7 @@ from ..records import (
     Covenant,
     PlanSubject,
     SeasonPlan,
+    is_same_activity,
     is_whole_number,
 )
 from ..rules import (
@@ -48,7 +49,6 @@ from ..rules import (
     asks_presence,
     default_activity,
     has_the_gift,
-    insight_asked,
     insight_picks,
     subject_label,
     subject_score,
@@ -492,16 +492,19 @@ def _reading(saga: SagaReads, planner: Planner, began: Began) -> Asks:
         if not named:
             asking.wrong(_NO_BOOKS)
         if kept is not None and picked == KEPT:
-            return replace(kept, tables=tables)
-        if picked not in shelf.books:
-            return Doing(tables=tables)
-        book = shelf.books[picked]
-        learnt = _learnt_from(asking, book.book, was)
-        reads = Activity(name="reading", subjects=(learnt,)) if learnt else None
+            doing = kept
+        elif picked in shelf.books:
+            book = shelf.books[picked]
+            learnt = _learnt_from(asking, book.book, was)
+            activity = Activity(name="reading", subjects=(learnt,)) if learnt else None
+            doing = Doing(activity=activity, book=book)
+        else:
+            doing = Doing()
+        reads = doing.activity
         if reads and reads.studies_art:
             reads = with_insight(asking, asking.context, reads, before)
             reads = _in_presence(asking, reads, before)
-        return Doing(activity=reads, book=book, tables=tables)
+        return replace(doing, activity=reads, tables=tables)
 
     return asks
 
@@ -531,25 +534,25 @@ def with_insight(
     asking: Asking, context: RuleContext, doing: Activity, was: Activity | None
 ) -> Activity:
     """`doing`, the study of an Art by whoever `context` is of, with the others
-    they pick for Secondary Insight, if they have that. It starts from what they
+    they pick beside it, if what they hold lets them. It starts from what they
     picked before, for what it `was`."""
     subject = doing.subjects[0]
-    most = insight_picks(context, subject)
+    picking = insight_picks(context, subject)
     had = was.secondary_insight_arts if was else ()
     others: tuple[Art, ...] = FORMS if subject.art in TECHNIQUES else TECHNIQUES
     named = {str(each): each.capitalize() for each in others}
     picks: list[Art] = []
-    for nth in range(most):
+    for nth in range(picking.most if picking else 0):
         picked = asking.pick(
             f"insight_{nth}",
-            "…and" if nth else "Secondary Insight",
+            "…and" if nth or not picking else picking.label,
             named,
             had[nth] if nth < len(had) else "",
             unmade="(choose the Art...)",
         )
         picks.extend(each for each in others if each == picked)
-    if len(set(picks)) < len(picks):
-        asking.wrong(insight_asked(subject, most))
+    if picking and len(set(picks)) < len(picks):
+        asking.wrong(picking.asked)
         return doing
     return replace(doing, secondary_insight_arts=tuple(picks))
 
@@ -557,14 +560,15 @@ def with_insight(
 def _in_presence(asking: Asking, doing: Activity, was: Activity | None) -> Activity:
     """`doing`, with whether the Art they read of is present, asked only of one for
     whom that changes anything."""
-    cite = asking.context.catalog.cite
+    cite, subject = asking.context.catalog.cite, doing.subjects[0]
+    was_there = was is not None and was.in_presence_of_art
     if not (why := asks_presence(asking.context)):
         return doing
     present = asking.yes(
-        "presence",
+        f"presence_{subject.art}",
         "In the presence of the Art",
         " ".join(f"{label} ({cite(citation)})." for label, citation in why),
-        bool(was and was.in_presence_of_art),
+        was_there and is_same_activity(was, doing),
     )
     return replace(doing, in_presence_of_art=present)
 
@@ -630,7 +634,7 @@ def learnable(
 
 def _is_open(context: RuleContext, subject: PlanSubject) -> bool:
     """Whether they may learn it with no teacher. One whose kind is still to be
-    said is open if any kind may be."""
+    said counts as open, since only some kinds may be closed."""
     ability = context.catalog.get(subject.ability_id or "")
     if not isinstance(ability, Ability):
         return False

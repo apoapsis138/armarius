@@ -215,6 +215,10 @@ def spend_season(working: SeasonWorking) -> None:
         spending, key=lambda one: bool(one.planned and one.planned.is_taken)
     ):
         activity = None if each.problem else each.planned
+        if activity is None:
+            # What their storyguide allowed was for the plan alone.
+            bound = replace(each.context, limit_lifted=False)
+            each = replace(each, context=bound)
         if activity is None and not is_incapacitated(each.who):
             activity = default_activity(each.context)
         if activity is not None or each.planned is not None:

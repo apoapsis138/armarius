@@ -12,13 +12,7 @@ from dataclasses import dataclass, replace
 
 from ..calendarium import SeasonYear
 from ..records import Book, Character, SeasonPlan
-from ..rules import (
-    NO_AURA,
-    Reading,
-    RuleContext,
-    has_days,
-    is_same_text,
-)
+from ..rules import NO_AURA, Reading, RuleContext, has_days, is_same_text
 from ..store import SagaReads
 
 

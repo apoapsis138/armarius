@@ -4,12 +4,10 @@ Virtues and Flaws give beside it or stop (DE pp. 77, 92, 106-107 and 136-137).""
 from __future__ import annotations
 
 from collections.abc import Iterable, Iterator, Sequence
-from dataclasses import replace
-from typing import Final
+from dataclasses import dataclass, replace
 
 from ..calendarium import SeasonYear
 from ..catalog import (
-    DE_BOOK,
     Citation,
     GivesInsight,
     ImprovesOnceAYear,
@@ -28,12 +26,32 @@ from ..records import (
 from .context import RuleContext
 from .ledger import joined
 from .modifiers import facts_in_force
-from .study import Study, room_to, source_quality, stopped_at, study_gain
+from .study import (
+    STUDY_CITATION,
+    Study,
+    room_to,
+    source_quality,
+    stopped_at,
+    study_gain,
+)
 from .subjects import closed, is_first_learned, subject_label
 from .time_lost import TimeLost
 from .traditions import Hindrance
 
-INSIGHT_CITATION: Final = Citation(book=DE_BOOK, page=106, verified=True)
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class InsightPicks:
+    """How many Arts of the other kind they pick to gain 1 in each, and the
+    Virtue that lets them (DE pp. 106-107)."""
+
+    most: int
+    kind: str
+    label: str
+    citation: Citation
+
+    @property
+    def asked(self) -> str:
+        return f"Pick {self.most} different {self.kind} for {self.label}."
 
 
 def studied(
@@ -66,41 +84,42 @@ def studied(
                 xp = room_to(context, each, xp, stops.line.amount)
             if xp:
                 gains.setdefault(each.key, PlanGain(subject=each, xp=xp))
-    for art in insight[: insight_picks(context, subject)]:
+    picks = insight_picks(context, subject)
+    for art in insight[: picks.most if picks else 0]:
         gains.setdefault(art, PlanGain(subject=PlanSubject(art=art), xp=1))
     return tuple(gains.values())
 
 
-def insight_picks(context: RuleContext, subject: PlanSubject) -> int:
-    """How many Arts of the other kind they pick to gain 1 in each, as they study
-    `subject` from a book, a teacher or vis (DE pp. 106-107)."""
+def insight_picks(context: RuleContext, subject: PlanSubject) -> InsightPicks | None:
+    """What they pick as they study `subject` from a book, a teacher or vis; None
+    if nothing."""
     if subject.art is None:
-        return 0
-    return max(
-        (
-            fact.forms if subject.art in TECHNIQUES else fact.techniques
-            for *_, fact in facts_in_force(context, GivesInsight)
-        ),
-        default=0,
+        return None
+    of_forms = subject.art in TECHNIQUES
+    every = (
+        InsightPicks(
+            most=fact.forms if of_forms else fact.techniques,
+            label=context.catalog.label(taken),
+            citation=entry.citation,
+            kind="Forms" if of_forms else "Techniques",
+        )
+        for entry, taken, fact in facts_in_force(context, GivesInsight)
     )
+    return max(every, key=lambda each: each.most, default=None)
 
 
 def insight_hindrance(context: RuleContext, activity: Activity) -> Hindrance | None:
     """That the Arts they picked beside their study aren't as many as they are to
     pick; None if they are."""
-    most = insight_picks(context, activity.subjects[0]) if activity.studies_art else 0
-    if len(activity.secondary_insight_arts) == most:
+    picks = (
+        insight_picks(context, activity.subjects[0]) if activity.studies_art else None
+    )
+    if len(activity.secondary_insight_arts) == (picks.most if picks else 0):
         return None
-    words = "Only somebody with Secondary Insight picks other Arts to learn of."
-    if most:
-        words = insight_asked(activity.subjects[0], most)
-    return Hindrance(words=words, citation=INSIGHT_CITATION)
-
-
-def insight_asked(subject: PlanSubject, most: int) -> str:
-    """What one who is to pick that many Arts beside `subject` is asked for."""
-    kind = "Forms" if subject.art in TECHNIQUES else "Techniques"
-    return f"Pick {most} different {kind} for Secondary Insight."
+    if picks:
+        return Hindrance(words=picks.asked, citation=picks.citation)
+    words = "Nothing they hold lets them pick other Arts to learn of."
+    return Hindrance(words=words, citation=STUDY_CITATION)
 
 
 def improved_already(context: RuleContext, activity: Activity) -> Hindrance | None:
@@ -142,9 +161,7 @@ def within_year(
             continue
         gained = {gain.subject.key for gain in each.gains}
         found |= {
-            one.key
-            for one in doing.exposure or doing.subjects
-            if not each.applied or one.key in gained
+            one.key for one in each.learnt if not each.applied or one.key in gained
         }
     return replace(context, improved_this_year=frozenset(found))
 

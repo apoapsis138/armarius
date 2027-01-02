@@ -215,6 +215,10 @@ WRONG = {
         lineage("ab_guile", "ab_folk_ken", "ab_second_sight"),
         "must be an Ability of type Arcane or Supernatural",
     ),
+    "an Ability its blank leaves out": (
+        lineage("ab_magic_lore", "ab_true_names", "ab_second_sight"),
+        "can't be its second ability",
+    ),
     "one Ability for two of its blanks": (
         lineage("ab_magic_lore", "ab_magic_lore", "ab_second_sight"),
         "must differ",

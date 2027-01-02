@@ -361,7 +361,6 @@ from .rolls import (
 from .scores import ART_STEP, round_down, round_up, score_progress, xp_for_score
 from .season_study import (
     improves_once_a_year,
-    insight_asked,
     insight_hindrance,
     insight_picks,
     studied_twice,
@@ -733,7 +732,6 @@ __all__ = [
     "holder_of",
     "improves_once_a_year",
     "in_points",
-    "insight_asked",
     "insight_hindrance",
     "insight_picks",
     "interrupting",

@@ -300,9 +300,12 @@ def _language(context: RuleContext) -> str:
     spoken = {
         each.detail: language_score(context, each.detail)
         for each in context.character.abilities
-        if each.detail and is_language(context, each.id)
+        if each.detail
+        and is_language(context, each.id)
+        and not latin_hindrance(context, each.detail)
     }
-    if language_score(context, USUAL_LANGUAGE) >= LEAST_LANGUAGE:
+    usual = language_score(context, USUAL_LANGUAGE)
+    if usual >= LEAST_LANGUAGE and not latin_hindrance(context, USUAL_LANGUAGE):
         return USUAL_LANGUAGE
     best = max(spoken, key=lambda each: spoken[each], default=USUAL_LANGUAGE)
     return best if spoken.get(best, 0) >= LEAST_LANGUAGE else USUAL_LANGUAGE

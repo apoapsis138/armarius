@@ -6,12 +6,12 @@ from __future__ import annotations
 from dataclasses import replace
 
 from ..catalog import DecidedRollTeaches
-from ..records import AbilityKey, Character, PlanSubject
+from ..records import AbilityKey, Character
 from .abilities import ability_held
 from .context import RuleContext
+from .experience import with_ability
 from .modifiers import facts_in_force
 from .rolls import Roll
-from .study import add_experience
 
 
 def decided_xp(context: RuleContext, made: Roll, ability: AbilityKey) -> int:
@@ -42,9 +42,18 @@ def with_decided_xp(
     gained = decided_xp(context, made, ability)
     if not gained:
         raise ValueError("Nothing they hold decided that roll by itself.")
-    had = ability_held(context.character, ability.ability_id, ability.detail).xp
-    gained = max(gained, -had)
+    held = ability_held(context.character, ability.ability_id, ability.detail)
+    gained = max(gained, -held.xp)
     if not gained:
         raise ValueError("They have no experience in it to lose.")
-    subject = PlanSubject(ability_id=ability.ability_id, detail=ability.detail)
-    return add_experience(context.character, subject, gained), gained
+    left = held.xp + gained
+    # What they were given for free can be lost too.
+    given = min(held.granted_xp, left)
+    after = replace(
+        held,
+        xp=left,
+        granted_xp=given,
+        grants=held.grants if given else (),
+        specialty=held.specialty if left else "",
+    )
+    return with_ability(context.character, after), gained

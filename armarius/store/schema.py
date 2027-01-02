@@ -892,8 +892,9 @@ _V41 = (
     "CREATE INDEX season_plan_making ON season_plan (making_id)",
 )
 
-#: What a season goes to may say which Arts Secondary Insight adds to. One saved
-#: before this names none, and is read so, as with `_V29`.
+#: What a season goes to may say which Arts Secondary Insight adds to and whether
+#: the Art read of is present, and its plan whether it may pass a score they would
+#: stop at. One saved before this says none of them, and is read so, as with `_V29`.
 _V42: tuple[str, ...] = ()
 
 

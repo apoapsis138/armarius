@@ -1233,6 +1233,11 @@ class Activity(Kept):
         return self.name in ("reading", "taught") and self.subjects[0].art is not None
 
     @property
+    def learnt(self) -> tuple[PlanSubject, ...]:
+        """What it teaches whoever does it. Work on a book has that in its plan."""
+        return self.exposure or self.subjects
+
+    @property
     def is_given(self) -> bool:
         """Whether it is giving a lesson to others."""
         return self.name in LESSONS
@@ -1361,6 +1366,12 @@ class SeasonPlan(Record):
     #: A plan has neither of its own: its character's are what count.
     known: bool = False
     storyguide_id: str = ""
+
+    @property
+    def learnt(self) -> tuple[PlanSubject, ...]:
+        if self.work is not None:
+            return self.work.exposure
+        return self.activity.learnt if self.activity else ()
 
     def is_joined_by(self, student: SeasonPlan) -> bool:
         """Whether whoever has the plan `student` is to be in the lesson that

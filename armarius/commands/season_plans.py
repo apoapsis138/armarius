@@ -748,7 +748,13 @@ class PlanSeason(Command):
             return self.ruling.lifts_limit
         if held is None or self.activity is None:
             return False
-        return held.limit_lifted and is_same_activity(held.activity, self.activity)
+        work = self.work or held.work
+        learns = work.exposure if work else self.activity.learnt
+        return (
+            held.limit_lifted
+            and is_same_activity(held.activity, self.activity)
+            and {each.key for each in learns} == {each.key for each in held.learnt}
+        )
 
     def _ruled(self) -> str:
         """What the Diary adds of a storyguide's ruling."""

@@ -22,13 +22,14 @@ from lesson_kit import (
     HALL,
     HOME,
     LATIN,
+    OTTO,
     person,
     scores,
     taught,
     teaching,
     training,
 )
-from season_kit import SPRING, THEORY, advance, planning, plans
+from season_kit import LOST, SPRING, THEORY, advance, planning, plans
 
 from armarius.calendarium import SeasonYear
 from armarius.catalog import load_definitive_edition
@@ -38,6 +39,7 @@ from armarius.commands import (
     ConfirmDecidedRoll,
     Desk,
     RecordsRead,
+    Refused,
     RollAbility,
     SeasonRuling,
     Seat,
@@ -48,6 +50,7 @@ from armarius.commands import (
 from armarius.port import character_sheet, planned_seasons
 from armarius.port.forms import Answer, Asked, Question
 from armarius.port.plan_season import PlanSeasonForm
+from armarius.port.season_questions import subject_key
 from armarius.records import (
     AbilityXp,
     Activity,
@@ -55,8 +58,10 @@ from armarius.records import (
     Art,
     ArtXp,
     Book,
+    BookWork,
     Character,
     Chosen,
+    Grant,
     PlanSubject,
     Season,
     SeasonPlan,
@@ -86,6 +91,7 @@ def taken(vf_id: str, **choices: str) -> TakenEntry:
     )
 
 
+VEILED = replace(HOME, id="veiled", name="Val-Negra", known=False)
 ELEMENTAL = taken("vf_elemental_magic")
 INSIGHT = taken("vf_secondary_insight")
 ONCE = taken("vf_master_of_none")
@@ -128,6 +134,18 @@ def reads(subject: PlanSubject, **said: Any) -> dict[str, Any]:
 
 def watches(*subjects: PlanSubject) -> dict[str, Any]:
     return {"activity": Activity(name="exposure", subjects=subjects)}
+
+
+def copies(subject: PlanSubject) -> dict[str, Any]:
+    """What to ask of a season copying it, with Exposure to `subject`."""
+    work = BookWork(exposure=(subject,))
+    activity = Activity(name="copying")
+    return {"activity": activity, "work": work, "source_ids": ("summa",)}
+
+
+def now_is(path: Path, who: Character) -> None:
+    with SagaStore.open(path) as saga, saga.write() as tx:
+        tx.put(who)
 
 
 def done(writer: SingleWriter, asked: Command | UndoAdvance) -> None:
@@ -181,6 +199,8 @@ def test_elemental_magic_shares_half_the_source_quality_and_undo_takes_it_back(
         done(writer, UndoAdvance(actor=Desk()))
     with SagaReader.open(path) as saga:
         assert saga.get(Character, "marcus").record == who
+    (again,) = plans(path)
+    assert (again.applied, again.gains) == (False, ())
 
 
 @pytest.mark.parametrize(
@@ -255,7 +275,32 @@ def test_secondary_insight_is_only_for_who_has_it_and_an_art_they_are_taught(
     with writer_on(path) as writer:
         asked = reads(art("creo"), secondary_insight_arts=FOUR_FORMS)
         refused = planning(path, Desk(), **asked)
-        assert_refused_unchanged(writer, path, refused, match="Secondary Insight")
+        assert_refused_unchanged(writer, path, refused, match="pick other Arts")
+
+
+def test_secondary_insight_lost_before_the_season_ends_gives_nothing_more(
+    tmp_path: Path,
+):
+    path = new_saga(tmp_path, HALL, HOME, magus(INSIGHT), about(art("creo")))
+    asked = reads(art("creo"), secondary_insight_arts=FOUR_FORMS)
+    with writer_on(path) as writer:
+        done(writer, planning(path, Desk(), **asked))
+    now_is(path, magus())
+    with writer_on(path) as writer:
+        assert isinstance(advance(writer, path), Applied)
+    assert gained(path) == {"creo": 13}
+
+
+def test_what_work_on_a_book_teaches_is_improved_by_study_too(tmp_path: Path):
+    """DE pp. 136-137 and 376."""
+    path = new_saga(tmp_path, HALL, HOME, magus(ONCE), about(THEORY))
+    with writer_on(path) as writer:
+        done(writer, planning(path, Desk(), **copies(THEORY)))
+        for _ in range(2):
+            again = planning(path, Desk(), SUMMER, **reads(THEORY))
+            assert_refused_unchanged(writer, path, again, match="Master of None")
+            if not plans(path)[0].applied:
+                assert isinstance(advance(writer, path), Applied)
 
 
 def test_master_of_none_improves_each_thing_by_study_once_a_year(tmp_path: Path):
@@ -297,15 +342,25 @@ def test_the_arts_to_pick_are_asked_for_before_anything_of_the_book(
 ):
     """Else a wrong pick would tell of a book its reader can't see whether another
     is to read it or something else keeps them from it."""
-    who = magus(INSIGHT, arts=(ArtXp(art="creo", xp=15),))
-    other = replace(magus(), id="julia", name="Julia")
-    book = replace(about(art("creo")), level=level)
-    path = new_saga(tmp_path, HALL, HOME, who, other, book)
+    theirs: dict[str, Any] = {"owner": "ana", "covenant_id": "veiled"}
+    who = magus(**theirs)
+    other = replace(who, id="julia", name="Julia", owner="")
+    book = replace(about(art("creo")), covenant_id="veiled")
+    path = new_saga(tmp_path, HALL, VEILED, who, other, book)
     with writer_on(path) as writer:
+        done(writer, planning(path, Desk(), **reads(art("creo"))))
+    now_is(path, magus(INSIGHT, arts=(ArtXp(art="creo", xp=15),), **theirs))
+    with SagaStore.open(path) as saga, saga.write() as tx:
+        tx.put(replace(book, level=level))
+    with writer_on(path) as writer:
+        writer.admit("ana", "player")
         if level == 20:
-            done(writer, planning(path, Desk(), who="julia", **reads(art("creo"))))
-        refused = planning(path, Desk(), **reads(art("creo")))
-        assert_refused_unchanged(writer, path, refused, match="Secondary Insight")
+            shares = SeasonRuling(shares_book=True)
+            asked = reads(art("creo")) | {"who": "julia", "ruling": shares}
+            done(writer, planning(path, Desk(), **asked))
+        keeps = {"activity": reads(art("creo"))["activity"]}
+        refused = planning(path, Seat("ana"), **keeps)
+        assert_refused_unchanged(writer, path, refused, match="for Secondary Insight")
 
 
 def test_a_run_goes_on_without_arts_they_may_no_longer_pick(tmp_path: Path):
@@ -314,8 +369,7 @@ def test_a_run_goes_on_without_arts_they_may_no_longer_pick(tmp_path: Path):
     asked = reads(art("creo"), secondary_insight_arts=FOUR_FORMS)
     with writer_on(path) as writer:
         done(writer, planning(path, Desk(), until=5, **asked))
-    with SagaStore.open(path) as saga, saga.write() as tx:
-        tx.put(magus(ONCE))
+    now_is(path, magus(ONCE))
     with writer_on(path) as writer:
         assert isinstance(advance(writer, path), Applied)
     first, then = plans(path)
@@ -387,9 +441,13 @@ def test_what_an_arts_presence_gives_one_who_reads_of_it(
 
 
 def test_only_one_who_reads_of_an_art_can_be_in_its_presence():
-    for name, subject in (("reading", AWARENESS), ("exposure", IGNEM)):
+    odd: tuple[tuple[ActivityName, PlanSubject], ...] = (
+        ("reading", AWARENESS),
+        ("exposure", IGNEM),
+    )
+    for name, subject in odd:
         with pytest.raises(ValueError, match="presence"):
-            Activity(name=name, subjects=(subject,), in_presence_of_art=True)  # pyright: ignore[reportArgumentType]
+            Activity(name=name, subjects=(subject,), in_presence_of_art=True)
 
 
 @pytest.mark.parametrize(
@@ -428,18 +486,36 @@ FIVE = TakenEntry(
 
 
 @pytest.mark.parametrize("way", ["exposure", "reading", "taught", "trained"])
-def test_restricted_learning_leaves_all_but_five_to_a_teacher(tmp_path: Path, way: str):
-    """DE p. 143. It closes no Art."""
+def test_restricted_learning_leaves_all_but_five_to_a_teacher(
+    tmp_path: Path, way: ActivityName
+):
+    """DE p. 143. It closes no Art, and no Ability that a Virtue gave them."""
     otto = person(
         "otto", "Otto", known=True, abilities=scores(guile=5, awareness=5, teaching=1)
     )
-    who = magus(FIVE, abilities=(*magus().abilities, AbilityXp(id="ab_teaching", xp=5)))
+    given = Grant(
+        by="vf_second_sight",
+        by_copy="vf_second_sight",
+        reason="Second Sight",
+        book="Core",
+    )
+    who = magus(
+        FIVE,
+        taken("vf_second_sight"),
+        abilities=(
+            *magus().abilities,
+            AbilityXp(id="ab_teaching", xp=5),
+            AbilityXp(id="ab_second_sight", xp=5, granted_xp=5, grants=(given,)),
+        ),
+    )
     path = new_saga(tmp_path, HALL, HOME, otto, who, about(GUILE))
     with writer_on(path) as writer:
         if way == "exposure":
             refused = planning(path, Desk(), **watches(GUILE))
             assert_refused_unchanged(writer, path, refused, match="Restricted Learning")
             done(writer, planning(path, Desk(), **watches(AWARENESS, IGNEM)))
+            sight = PlanSubject(ability_id="ab_second_sight")
+            done(writer, planning(path, Desk(), **watches(sight)))
         elif way == "reading":
             refused = planning(path, Desk(), **reads(GUILE))
             assert_refused_unchanged(writer, path, refused, match="Restricted Learning")
@@ -449,7 +525,7 @@ def test_restricted_learning_leaves_all_but_five_to_a_teacher(tmp_path: Path, wa
                 path, Desk(), who="otto", activity=gives, place_id="hall"
             )
             done(writer, gives_it)
-            takes = Activity(name=way, subjects=(GUILE,))  # pyright: ignore[reportArgumentType]
+            takes = Activity(name=way, subjects=(GUILE,))
             done(writer, planning(path, Desk(), activity=takes, teacher_id="otto"))
             assert isinstance(advance(writer, path), Applied)
             assert gained(path)["ab_guile"] > 1
@@ -527,6 +603,44 @@ def test_what_the_storyguide_allows_past_four_holds_until_they_do_something_else
         assert lifted() == [False, True]
 
 
+def test_what_is_allowed_of_work_on_a_book_is_for_what_it_teaches(tmp_path: Path):
+    who = wise(50, GORGIASTIC)
+    path = new_saga(tmp_path, HALL, HOME, who, about(THEORY))
+    allows = SeasonRuling(lifts_limit=True)
+    with writer_on(path) as writer:
+        done(writer, planning(path, Desk(), **copies(WISDOM), ruling=allows))
+        for teaches, lifted in ((WISDOM, True), (THEORY, False), (WISDOM, False)):
+            done(writer, planning(path, Desk(), **copies(teaches)))
+            assert plans(path)[0].limit_lifted is lifted
+
+
+def test_what_is_allowed_of_a_plan_isnt_of_what_they_do_instead(tmp_path: Path):
+    who = replace(wise(50, GORGIASTIC), default_plan=watches(WISDOM)["activity"])
+    plan = SeasonPlan(
+        id="lost",
+        character_id="marcus",
+        year=1220,
+        season="Spring",
+        activity=LOST,
+        limit_lifted=True,
+    )
+    path = new_saga(tmp_path, HALL, HOME, who, plan)
+    with writer_on(path) as writer:
+        assert isinstance(advance(writer, path), Applied)
+    assert gained(path) == {}
+
+
+def test_one_custos_keeps_from_latin_writes_in_another_language(tmp_path: Path):
+    """DE p. 75."""
+    lettered = scores(dead_language=5, artes_liberales=1, magic_theory=3)
+    who = magus(taken("vf_custos", abilities="arcane"), abilities=lettered)
+    path = new_saga(tmp_path, HALL, HOME, who)
+    given: dict[str, Answer] = {"activity": "writing", "about": subject_key(LATIN)}
+    asked = form(path).asked(given | {"title": "On Words", "kind": "tractatus"})
+    assert "☞ It will be written in Occitan." in asked.advice
+    assert not asked.problem
+
+
 SIN, GOOD = "selfish_or_sinful_action", "neutral_or_selfless_action"
 CORRUPTED = taken("vf_corrupted_abilities", abilities="ab_guile")
 
@@ -555,6 +669,7 @@ def uses(actor: Seat, claimed: str, target: int | None) -> RollAbility:
         (SIN, 10, 5, None),
         (GOOD, 6, 5, 0),
         (GOOD, 4, 7, 2),
+        (GOOD, 5, 3, 0),
         (GOOD, 3, 5, None),
         (GOOD, 7, 5, None),
         (SIN, None, 5, None),
@@ -574,8 +689,9 @@ def test_a_corrupted_ability_learns_or_forgets_by_a_roll_it_alone_decided(
         virtues_and_flaws=(CORRUPTED,),
         abilities=(AbilityXp(id="ab_guile", xp=xp),),
     )
-    path = new_saga(tmp_path, who)
-    with writer_on(path, dice=Falls(5)) as writer:
+    julia = replace(who, id="julia", name="Julia", virtues_and_flaws=())
+    path = new_saga(tmp_path, who, julia)
+    with writer_on(path, dice=Falls(5, 5, 5)) as writer:
         writer.admit("ana", "player")
         for storyguide in ("sg", "other"):
             writer.admit(storyguide, "storyguide")
@@ -593,8 +709,21 @@ def test_a_corrupted_ability_learns_or_forgets_by_a_roll_it_alone_decided(
         for actor in ("ana", "other"):
             asked = confirms(actor)
             assert_refused_unchanged(writer, path, asked, reason="not permitted")
-        asked = confirms("sg", "no-such-roll")
-        assert_refused_unchanged(writer, path, asked, match="no such roll")
+        # One of another's, or of no Ability, is refused as one that isn't there.
+        asked = uses(Seat("sg"), claimed, target)
+        read = RecordsRead({"julia": 1})
+        hers = replace(asked, character_id="julia", read=read, claimed_circumstances=())
+        bare = replace(asked, ability_id=None, claimed_circumstances=())
+        others = ["no-such-roll"]
+        for odd in (hers, bare):
+            other = writer.submit(odd).result(10)
+            assert isinstance(other, Applied)
+            others += other.roll_ids
+        refused = {
+            refusal_of(writer.submit(confirms("sg", each)).result(10))
+            for each in others
+        }
+        assert refused == {"There is no such roll with an Ability to settle."}
         if left is None:
             asked = confirms("sg")
             assert_refused_unchanged(writer, path, asked, match="decided that roll")
@@ -615,6 +744,64 @@ def test_a_corrupted_ability_learns_or_forgets_by_a_roll_it_alone_decided(
             points=1,
         )
         assert_refused_unchanged(writer, path, spend, match="no longer")
+
+
+def refusal_of(result: object) -> str:
+    assert isinstance(result, Refused)
+    return result.words
+
+
+@pytest.mark.parametrize(
+    ("xp", "left"), [(5, None), (7, (2, 2)), (12, (7, 5))], ids=["all", "most", "own"]
+)
+def test_what_was_given_for_free_can_be_forgotten_too(
+    tmp_path: Path, xp: int, left: tuple[int, int] | None
+):
+    """DE p. 123."""
+    given = Grant(reason="Given.", book="Core")
+    knows = AbilityXp(
+        id="ab_guile", xp=xp, granted_xp=5, grants=(given,), specialty="lies"
+    )
+    who = person("marcus", "Marcus", virtues_and_flaws=(CORRUPTED,), abilities=(knows,))
+    path = new_saga(tmp_path, who)
+    with writer_on(path, dice=Falls(5)) as writer:
+        made = writer.submit(uses(Desk(), GOOD, 6)).result(10)
+        assert isinstance(made, Applied)
+        read = RecordsRead({"marcus": 1})
+        (roll_id,) = made.roll_ids
+        done(
+            writer,
+            ConfirmDecidedRoll(
+                actor=Desk(), read=read, character_id="marcus", roll_id=roll_id
+            ),
+        )
+    with SagaReader.open(path) as saga:
+        held = saga.get(Character, "marcus").record.abilities
+    assert [(e.xp, e.granted_xp) for e in held] == ([left] if left else [])
+
+
+def test_a_botch_costs_nothing_and_neither_does_what_they_dont_have(tmp_path: Path):
+    for xp, mode, faces, said in (
+        (5, "stress", (0, 0), "Nothing they hold decided"),
+        (0, "simple", (5,), "no experience in it to lose"),
+    ):
+        knows = (AbilityXp(id="ab_guile", xp=xp),) if xp else ()
+        who = person("marcus", "Marcus", virtues_and_flaws=(CORRUPTED,))
+        folder = tmp_path / mode
+        folder.mkdir()
+        path = new_saga(folder, replace(who, abilities=knows))
+        with writer_on(path, dice=Falls(*faces)) as writer:
+            target = 5 if not xp else -2
+            asked = replace(uses(Desk(), GOOD, target), mode=mode)
+            made = writer.submit(asked).result(10)
+            assert isinstance(made, Applied)
+            settles = ConfirmDecidedRoll(
+                actor=Desk(),
+                read=RecordsRead({"marcus": 1}),
+                character_id="marcus",
+                roll_id=made.roll_ids[0],
+            )
+            assert_refused_unchanged(writer, path, settles, match=said)
 
 
 ANA = Viewer(id="ana", role="player")
@@ -726,17 +913,63 @@ def test_the_arts_are_picked_for_a_student_whoever_plans_the_lesson(
 def test_an_arts_presence_is_asked_of_whoever_it_matters_to(
     tmp_path: Path, held: tuple[TakenEntry, ...], note: str
 ):
-    path = new_saga(tmp_path, HALL, HOME, magus(*held), about(IGNEM))
+    other = replace(about(art("creo")), id="other", title="On Another")
+    path = new_saga(tmp_path, HALL, HOME, magus(*held), about(IGNEM), other)
     given: dict[str, Answer] = {"activity": "reading", "book": "summa"}
-    tick = told(form(path).asked(given), "presence")
+    tick = told(form(path).asked(given), "presence_ignem")
     assert (tick.label, tick.note, tick.now) == (
         "In the presence of the Art",
         note,
         False,
     )
     with writer_on(path) as writer:
-        saves(writer, form(path), **given, presence=True)
+        saves(writer, form(path), **given, presence_ignem=True)
     assert plans(path)[0].activity.in_presence_of_art
+    again = form(path, season=SPRING)
+    assert told(again.asked({}), "presence_ignem").now is True
+    # That Ignem was there says nothing of another Art.
+    assert told(again.asked({"book": "other"}), "presence_creo").now is False
+
+
+@pytest.mark.parametrize("way", ["reading", "taught"])
+def test_what_they_keep_unseen_is_still_asked_about_once_they_change(
+    tmp_path: Path, way: str
+):
+    """Else their player could change nothing of a season with a book or a teacher
+    they can't read."""
+    theirs: dict[str, Any] = {"owner": "ana", "covenant_id": "veiled"}
+    otto = replace(
+        OTTO,
+        type="magus",
+        known=False,
+        virtues_and_flaws=MAY_CAST,
+        arts=(ArtXp(art="creo", xp=55),),
+    )
+    book = replace(about(art("creo")), covenant_id="veiled")
+    path = new_saga(tmp_path, HALL, VEILED, magus(**theirs), otto, book)
+    with writer_on(path) as writer:
+        asked = reads(art("creo"))
+        if way == "taught":
+            gives = teaching(art("creo"))
+            lesson = planning(path, Desk(), who="otto", activity=gives, place_id="hall")
+            done(writer, lesson)
+            takes = Activity(name="taught", subjects=(art("creo"),))
+            asked = {"activity": takes, "teacher_id": "otto"}
+        done(writer, planning(path, Desk(), **asked))
+    now_is(path, magus(INSIGHT, STUDY_REQUIREMENT, **theirs))
+    with writer_on(path) as writer:
+        writer.admit("ana", "player")
+        edits = form(path, viewer=ANA, season=SPRING)
+        now = edits.asked({})
+        assert "Secondary Insight" in labels(now)
+        assert ("In the presence of the Art" in labels(now)) is (way == "reading")
+        given = insight(*FOUR_FORMS)
+        if way == "reading":
+            given["presence_creo"] = True
+        saves(writer, edits, **given)
+    (plan,) = plans(path)
+    assert plan.activity and plan.activity.secondary_insight_arts == FOUR_FORMS
+    assert (plan.book_id, plan.teacher_id).count(None) == 1
 
 
 def test_a_storyguide_is_asked_about_a_score_the_season_would_stop_at(tmp_path: Path):
@@ -776,6 +1009,15 @@ def test_a_storyguide_is_asked_about_a_score_the_season_would_stop_at(tmp_path: 
         assert told(again.asked({}), "lifted").now is True
         saves(writer, again, days_away=3)
         assert [each.limit_lifted for each in plans(path)] == [True]
+        # Seasons added to it are allowed what is ticked too.
+        again = form(path, season=SPRING)
+        until: dict[str, Answer] = {"for": "until", "until": 5}
+        note = told(again.asked(until), "until").note
+        assert note == "1 season to a score of 5."
+        note = told(again.asked(until | {"lifted": False}), "until").note
+        assert note.startswith("They won't come to a score of 5")
+        saves(writer, again, **{"for": "several"}, times=2)
+        assert [each.limit_lifted for each in plans(path)] == [True, True]
 
 
 def test_what_only_a_teacher_may_teach_them_isnt_offered(tmp_path: Path):

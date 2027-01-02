@@ -86,7 +86,7 @@ def teacher_hindrance(context: RuleContext, activity: Activity) -> Hindrance | N
         stops = _no_exposure(context, activity) or _no_teaching(context, activity)
     else:
         stops = _no_subject_said(context, activity)
-    return stops or unexposed(context, activity.exposure or activity.subjects)
+    return stops or unexposed(context, activity.learnt)
 
 
 def unattended(context: RuleContext, activity: Activity) -> Hindrance | None:

@@ -56,6 +56,7 @@ from ..rules import (
     time_lost,
     unattended,
     with_gains,
+    within_year,
 )
 from ..seats import Viewer
 from ..store import SagaReads
@@ -368,6 +369,7 @@ class _Planning:
             source_ids=doing.source_ids,
         )
         command, judged = self._ruled(asking, command, doing, days, at_place)
+        self._say_how_far(asking, doing, command, at_place)
         refusal = judged if isinstance(judged, Refusal) else None
         exposed = list[Exposed]()
         if isinstance(judged, Refusal):
@@ -377,14 +379,8 @@ class _Planning:
         asking.advice += told_by_lessons(exposed)
         problem = ""
         if 0 <= days <= days_in(season):
-            planned = self._as_judged(command, at_place)
             taken = isinstance(refusal, BookTaken)
-            context = doing.around(
-                as_planned(self.found.context, planned, self.plans),
-                season,
-                at_place,
-                shared=not taken,
-            )
+            context = self._around(command, doing, at_place, shared=not taken)
             lost = time_lost(context.character, season, days)
             problem = season_problem(
                 context, activity, season, lost, knows_source=doing.knows_source
@@ -413,18 +409,18 @@ class _Planning:
         away = days if 0 <= days <= days_in(season) else 0
         return the_work(context, time_lost(context.character, season, away))
 
-    def _as_judged(self, command: PlanSeason, place_id: str | None) -> SeasonPlan:
-        """That season as it would be planned, whatever else may stop it."""
-        season = command.season
-        return SeasonPlan(
-            id="",
-            character_id=self.found.character.id,
-            year=season.year,
-            season=season.season,
-            activity=command.activity,
-            place_id=place_id,
-            limit_lifted=command.may_pass(self.held),
-        )
+    def _around(
+        self,
+        command: PlanSeason,
+        doing: Doing,
+        place_id: str | None,
+        *,
+        shared: bool = True,
+    ) -> RuleContext:
+        """All that bears on that season as it would be planned."""
+        there = within_year(self.found.context, command.season, self.plans)
+        there = replace(there, limit_lifted=command.may_pass(self.held))
+        return doing.around(there, command.season, place_id, shared=shared)
 
     def _lifts(
         self,
@@ -440,13 +436,7 @@ class _Planning:
         season, activity = command.season, command.activity
         if activity is None or not 0 <= days <= days_in(season):
             return None
-        planned = self._as_judged(command, place_id)
-        context = doing.around(
-            as_planned(self.found.context, planned, self.plans),
-            season,
-            place_id,
-            shared=True,
-        )
+        context = self._around(command, doing, place_id)
         lost = time_lost(context.character, season, days)
         if season_hindrance(context, activity, lost):
             return None
@@ -454,7 +444,7 @@ class _Planning:
         if stop is None:
             return None
         name, most = subject_label(context, stop.subject), stop.line.amount
-        before = planned.limit_lifted
+        before = context.limit_lifted
         allowed = asking.yes("lifted", f"Allow {name} above {most}", "", before)
         cite = context.catalog.cite(stop.line.citation)
         note = (
@@ -462,7 +452,8 @@ class _Planning:
             f"Allow more {stop.unless}."
         )
         asking.questions[-1] = replace(asking.questions[-1], note=note)
-        return None if allowed and before else allowed
+        # Left as it was, it would be for none of the seasons a new run adds.
+        return None if allowed and before and command.later else allowed
 
     def _ruled(
         self,
@@ -598,21 +589,33 @@ class _Planning:
         context = doing.around(self.found.context, season, shared=True)
         activity = doing.activity
         scores = (
-            [subject_score(context, s) for s in activity.exposure or activity.subjects]
+            [subject_score(context, each) for each in activity.learnt]
             if activity
             else []
         )
         until = asking.number(
             "until", "Up to a score of", goal or min(scores, default=0) + 1
         )
-        known = doing.knows_source and activity
-        if known and season_hindrance(context, known) is None:
-            last = asking.questions[-1]
-            said = how_far(context, known, until)[1]
-            if self.run:
-                said += f" {len(self.run)} are planned."
-            asking.questions[-1] = replace(last, note=said)
         return doing, 1, until
+
+    def _say_how_far(
+        self, asking: Asking, doing: Doing, command: PlanSeason, place_id: str | None
+    ) -> None:
+        """Say beside the score a run is to reach how many seasons it takes, with
+        what their storyguide allows."""
+        activity, until = command.activity, command.until
+        if activity is None or until is None or not doing.knows_source:
+            return
+        context = self._around(command, doing, place_id)
+        if season_hindrance(context, activity):
+            return
+        said = how_far(context, activity, until)[1]
+        if self.run:
+            said += f" {len(self.run)} are planned."
+        asking.questions[:] = [
+            replace(each, note=said) if each.key == "until" else each
+            for each in asking.questions
+        ]
 
     def _days_away(self, asking: Asking, season: SeasonYear | None) -> int:
         """How many days of it they are away, which only their storyguide says."""
@@ -733,10 +736,9 @@ def would_give(
     after = replace(context, character=with_gains(context.character, gains))
     given = {each.subject.key: each.xp for each in gains}
     stops = () if context.limit_lifted else stopped(context, activity, lost)
-    learnt = activity.exposure or activity.subjects
+    learnt = activity.learnt
     if context.making:
         learnt = context.making.work.exposure
-    # What comes beside it, after what they study.
     beside = {each.subject.key: each.subject for each in (*gains, *stops)}
     for each in learnt:
         beside.pop(each.key, None)

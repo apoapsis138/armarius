@@ -298,8 +298,7 @@ def _learning(name: ActivityName) -> Reads:
             joins, could = listed(season, days_said(asking))
             doing = _learnt(asking, joins, could, rows.starts(joins, could))
             takes = doing.activity
-            # Of a lesson they can't read, they keep what was picked as well.
-            if takes is None or not takes.studies_art or not doing.knows_source:
+            if takes is None or not takes.studies_art:
                 return doing
             picked = with_insight(asking, asking.context, takes, began.activity)
             return replace(doing, activity=picked)

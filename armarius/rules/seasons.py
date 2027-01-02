@@ -260,8 +260,7 @@ def default_activity(context: RuleContext) -> Activity | None:
 
 def has_reached(context: RuleContext, activity: Activity, goal: int) -> bool:
     """Whether each subject they gain experience in has that score."""
-    learned = activity.exposure or activity.subjects
-    return all(subject_score(context, each) >= goal for each in learned)
+    return all(subject_score(context, each) >= goal for each in activity.learnt)
 
 
 def seasons_until(

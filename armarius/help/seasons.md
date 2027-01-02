@@ -381,7 +381,7 @@ When a season is split, the Abilities or Arts share its Source Quality. Each the
 - **Suppressed Gift.** They can't learn or improve an Art (DE p. 146).
 - **Custos.** One who took Martial or Arcane Abilities may learn to speak Latin, and can't read or write it (DE p. 75). They can't write a book in Latin, and a copy they make of one is corrupted.
 - **Restricted Learning.** They learn all but their five chosen Abilities, and the Supernatural Abilities their Virtues give, from a teacher or a master alone (DE p. 143).
-- **Gorgiastic.** Enigmatic Wisdom stops at 4, unless their storyguide allows more for help from Criamon magi or a magical breakthrough (DE p. 83). Until they tick **Allow Enigmatic Wisdom above 4** on the plan, **✘** marks the season as stopped.
+- **Gorgiastic.** Enigmatic Wisdom stops at 4, unless their storyguide allows more for help from Criamon magi or a magical breakthrough (DE p. 83). The score stays there until they tick **Allow Enigmatic Wisdom above 4** on the plan.
 - **Corrupted Abilities.** A roll that succeeds only for its +3 gives 5 experience in the Ability at once, and one that fails only for its -3 takes 5 away (DE p. 123).
 - **Learn (Ability) from Mistakes.** The first time in a session that they botch a roll with it, or fail one by exactly 1, they gain 5 experience in it (DE pp. 89-90). Their storyguide adds it with **Edit**.
 

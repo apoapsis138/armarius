@@ -194,8 +194,9 @@ class Change:
     #: Every throw of the latest roll `viewer` asked for of each character, by
     #: the character's id, as the last Command left it.
     latest_rolls: Mapping[str, tuple[RollEvent, ...]]
-    #: The throw of that id in the latest roll anyone asked for of that character,
-    #: whoever asked; None if there is none. Whoever asks may not be told of it.
+    #: The throw of that id in any asker's own latest roll of that character, which
+    #: a roll somebody else asks for since leaves there; None if there is none.
+    #: Whoever asks may not be told of it.
     roll_of: Callable[[str, str], RollEvent | None]
     #: The ids of rolls `apply` has settled for good, for it to add to. Nobody
     #: can spend Confidence on one or settle it again.
