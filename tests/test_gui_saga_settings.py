@@ -653,6 +653,7 @@ def test_auras_by_day_are_kept_while_realm_interaction_is_off_and_in_saved_setti
 
 
 @pytest.mark.shows("tab/saga/Saga Settings | Idle Magi, Companions and Grogs defaults")
+@pytest.mark.shows("tab/saga/Saga Settings | Inspector: season settings")
 def test_a_default_plan_is_picked_from_its_card_and_set_back(
     window: MainWindow, sagas: Path
 ) -> None:
