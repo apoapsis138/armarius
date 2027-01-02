@@ -20,6 +20,7 @@ from conftest import (
     INFO,
     MAY_CAST,
     assert_refused_unchanged,
+    diary_read,
     new_saga,
     writer_on,
 )
@@ -833,11 +834,16 @@ def test_a_finished_masters_scores_are_lowered_for_one_year_by_who_runs_him(
     assert "Communication -2" in told(BEA)
     for each in ("severinus", "Communication -2", "scores in", "Source Quality"):
         assert each not in told(ANA_SEES), each
+    with SagaReader.open(path) as reader:
+        line = "Severinus's scores as a teacher in 1215 were set."
+        assert line in [each.words for each in diary_read(reader, BEA)]
+        assert "Severinus" not in repr(diary_read(reader, ANA_SEES))
 
 
 def _lower(path: Path, score: int, year: int = 1215, **said: Any) -> LowerTeacherScores:
     asked: dict[str, Any] = {"actor": SG, "character_id": "severinus", "year": year}
-    asked |= {"read": _read(path, "severinus")[2]} | said
+    his = _read(path, "severinus")[2].versions["severinus"]
+    asked |= {"read": RecordsRead({"severinus": his})} | said
     return LowerTeacherScores(**asked, scores=(ScoreThen(subject=THEORY, score=score),))
 
 
@@ -880,10 +886,14 @@ def test_an_apprentice_keeps_their_seasons_when_the_master_is_deleted(
     def came() -> dict[SeasonYear, Any]:
         return {at: (e.gains, e.problem) for at, e in _spent(path, "petra").items()}
 
-    had = came()
+    def her_player_sees() -> str:
+        return repr(_step(path, "petra", ANA_SEES, "stage_apprenticeship"))
+
+    had, seen = came(), her_player_sees()
     read = _read(path, "severinus")[2]
     _do(writer, Delete(actor=SG, read=read, character_id="severinus"))
     assert came() == had and had[AUTUMN][0]
+    assert her_player_sees() == seen and "below 5" not in seen
 
     for viewer in (ANA_SEES, BEA):
         step = _step(path, "petra", viewer, "stage_apprenticeship")
