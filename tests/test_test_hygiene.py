@@ -8,16 +8,29 @@ from __future__ import annotations
 import ast
 import io
 import re
+import sqlite3
 import tokenize
 from collections.abc import Callable, Iterable
+from contextlib import closing
+from dataclasses import replace
 from pathlib import Path
+from typing import NamedTuple
 
+import conftest
 import pytest
 from ast_kit import REPO, parsed, tracked_python_files, walk_scopes
-from conftest import Falls, assert_refused_unchanged, new_saga, writer_on
+from conftest import (
+    INFO,
+    Falls,
+    assert_refused_unchanged,
+    new_saga,
+    saga_snapshot,
+    writer_on,
+)
 
 from armarius.commands import Desk, Put, RecordsRead, Seat
-from armarius.records import Character
+from armarius.records import Character, SagaInfo
+from armarius.store import InvalidRecord, SagaReader, SagaStore
 from armarius.store.snapshot import snapshot_path
 
 PACKAGE = "armarius"
@@ -747,3 +760,80 @@ def test_guard_catches_blanket_noqa_f401_on_multi_imports(tmp_path: Path):
         "bad.py:22: # noqa: F401",
         "bad.py:24: # noqa",
     ]
+
+
+class _SagaFacts(NamedTuple):
+    saga_id: str
+    name: str
+    change_counter: int
+    journal_mode: str
+    integrity: str
+    user_version: str
+
+
+def _saga_facts(path: Path) -> _SagaFacts:
+    with SagaReader.open(path) as saga:
+        kept = saga.saga_id, saga.info().name, saga.change_counter
+    with closing(sqlite3.connect(path)) as raw:
+        pragmas = [
+            str(raw.execute(f"PRAGMA {name}").fetchone()[0])
+            for name in ("journal_mode", "integrity_check", "user_version")
+        ]
+    return _SagaFacts(*kept, *pragmas)
+
+
+def test_new_saga_clones_a_saga_as_sagastore_create_makes_it(tmp_path: Path) -> None:
+    built, cloned = tmp_path / "built", tmp_path / "cloned"
+    built.mkdir()
+    cloned.mkdir()
+    SagaStore.create(built / f"{INFO.name}.armarius", INFO).close()
+    first = new_saga(cloned)
+    second = new_saga(cloned, info=replace(INFO, name="Fengheld"))
+    again = new_saga(built, info=replace(INFO, name="Fengheld"))
+    held = new_saga(tmp_path, Character(id="c", name="Quendalon"))
+
+    original = built / first.name
+    assert saga_snapshot(first) == saga_snapshot(original)
+    assert sorted(each.name for each in cloned.iterdir()) == sorted(
+        each.name for each in built.iterdir()
+    )
+    facts = [_saga_facts(each) for each in (original, first, second, again)]
+    assert len({each.saga_id for each in facts}) == 4
+    assert facts[1]._replace(saga_id="") == facts[0]._replace(saga_id="")
+    assert [each.name for each in facts[2:]] == ["Fengheld", "Fengheld"]
+    assert _saga_facts(held).change_counter == 1
+    with pytest.raises(FileExistsError):
+        new_saga(cloned)
+    assert _saga_facts(first) == facts[1]
+    with pytest.raises(InvalidRecord):
+        new_saga(tmp_path, info=replace(INFO, name="Doissetep", storyguide=None))  # pyright: ignore[reportArgumentType]
+    assert not list(tmp_path.glob("Doissetep*"))
+
+
+def test_new_saga_builds_the_saga_when_its_id_cannot_be_stamped(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(conftest, "_empty_saga", lambda info: (b"", "0" * 32))
+    assert _saga_facts(new_saga(tmp_path)).integrity == "ok"
+
+
+def test_new_saga_builds_its_template_again_when_the_migrations_change(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    built: list[Path] = []
+    create = SagaStore.create
+
+    def spy(path: Path, info: SagaInfo) -> SagaStore:
+        built.append(path)
+        return create(path, info)
+
+    monkeypatch.setattr(SagaStore, "create", spy)
+    monkeypatch.setattr(conftest, "_EMPTY_SAGAS", {})
+    for folder in ("a", "b", "c"):
+        (tmp_path / folder).mkdir()
+    new_saga(tmp_path / "a")
+    new_saga(tmp_path / "b")
+    assert len(built) == 1
+    monkeypatch.setattr(conftest, "MIGRATIONS", (*conftest.MIGRATIONS, print))
+    new_saga(tmp_path / "c")
+    assert len(built) == 2

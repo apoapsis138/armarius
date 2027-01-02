@@ -6,7 +6,9 @@ import os
 import re
 import sqlite3
 import sys
+import tempfile
 import threading
+import uuid
 import zlib
 from collections.abc import Callable, Iterable, Iterator, Mapping
 from contextlib import closing, contextmanager
@@ -96,14 +98,37 @@ os.environ["ARMARIUS_UPDATES"] = "off"
 INFO = SagaInfo(name="Durenmar", date=SagaDate(year=1220, month=3, day=1))
 
 
+#: The bytes and saga id of an empty saga, by the migrations and `info` that made it.
+_EMPTY_SAGAS: dict[tuple[object, str], tuple[bytes, str]] = {}
+
+
+def _empty_saga(info: SagaInfo) -> tuple[bytes, str]:
+    # By `repr`: 1 equals True, and a field may allow only one of them.
+    key = (MIGRATIONS, repr(info))
+    if key not in _EMPTY_SAGAS:
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "empty.armarius"
+            with SagaStore.create(path, info) as saga:
+                saga_id = saga.saga_id
+            _EMPTY_SAGAS[key] = path.read_bytes(), saga_id
+    return _EMPTY_SAGAS[key]
+
+
 def new_saga(folder: Path, *records: Record, info: SagaInfo = INFO) -> Path:
     """A saga file in `folder` holding these records."""
     path = folder / f"{info.name}.armarius"
-    with SagaStore.create(path, info) as saga:
-        if records:
-            with saga.write() as tx:
-                for record in records:
-                    tx.put(record)
+    template, saga_id = _empty_saga(info)
+    old_id = saga_id.encode()
+    if template.count(old_id) == 1:
+        with path.open("xb") as file:
+            file.write(template.replace(old_id, uuid.uuid4().hex.encode()))
+        path.with_name(path.name + ".lock").touch()
+    else:
+        SagaStore.create(path, info).close()
+    if records:
+        with SagaStore.open(path) as saga, saga.write() as tx:
+            for record in records:
+                tx.put(record)
     return path
 
 
