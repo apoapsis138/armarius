@@ -22,8 +22,9 @@ from dataclasses import dataclass, replace
 from functools import cache, partial
 from pathlib import Path
 from sqlite3 import Connection
-from typing import Any, Final, Self, cast
+from typing import Any, Final, Self, cast, get_args
 
+from ..diary_lines import Activity, DiaryKind, DiarySource, row_of
 from ..records import (
     SEASONS,
     TROUPE,
@@ -92,6 +93,19 @@ class DiaryEntry:
     as_player: bool = False
     #: Whether every seat may read it, whatever it is about.
     read_by_all: bool = False
+    #: One of `DIARY_KINDS`, or a name this Armarius doesn't know; None for an
+    #: entry from before they had one.
+    kind: str | None = None
+    #: The ids of those its words name beyond those it is about, with "" for one
+    #: whose id another has taken.
+    named: frozenset[str] = frozenset()
+    #: Once one of those is gone, the storyguides who knew it as it went; None if
+    #: any would.
+    named_known_to: frozenset[str] | None = None
+    source: DiarySource | None = None
+    activity: Activity | None = None
+    #: Whether Undo Advance took back the change it tells of.
+    undone: bool = False
 
 
 @dataclass(frozen=True, slots=True)
@@ -107,7 +121,7 @@ def _ids(about: Iterable[str] | None) -> str | None:
     return None if about is None else json.dumps(sorted(about), ensure_ascii=False)
 
 
-def _parse_about(raw: str | None, path: Path) -> frozenset[str] | None:
+def _parse_ids(raw: str | None, path: Path) -> frozenset[str] | None:
     if raw is None:
         return None
     parsed = boundary.kept_json(raw, "A Diary entry")
@@ -116,6 +130,63 @@ def _parse_about(raw: str | None, path: Path) -> frozenset[str] | None:
     ):
         raise UnreadableSaga(f"Diary entry in {path.name} is damaged.")
     return frozenset(cast(list[str], parsed))
+
+
+def _parse_activity(raw: str | None, path: Path) -> Activity | None:
+    if raw is not None and raw not in get_args(Activity):
+        raise UnreadableSaga(f"Diary entry in {path.name} is damaged.")
+    return cast("Activity | None", raw)
+
+
+def _parse_source(
+    columns: tuple[str | None, str | None, int, str | None], path: Path
+) -> DiarySource | None:
+    """What `_SOURCE_COLUMNS` hold. One without its other words is damage, as the
+    line would name it to everyone."""
+    record_ids, unnamed, player_knew, known_to = columns
+    if unnamed is None:
+        if record_ids is not None or player_knew or known_to is not None:
+            raise UnreadableSaga(f"Diary entry in {path.name} is damaged.")
+        return None
+    ids = _parse_ids(record_ids, path)
+    if not ids:
+        raise UnreadableSaga(f"Diary entry in {path.name} is damaged.")
+    return DiarySource(
+        record_ids=ids,
+        unnamed=unnamed,
+        player_knew=bool(player_knew),
+        known_to=_parse_ids(known_to, path),
+    )
+
+
+def _source_columns(source: DiarySource | None) -> tuple[object, ...]:
+    """Of `_SOURCE_COLUMNS`, in their order."""
+    if source is None:
+        return None, None, False, None
+    if not source.unnamed.strip():
+        raise InvalidRecord("A Diary entry needs words.")
+    return (
+        _ids(source.record_ids),
+        source.unnamed,
+        source.player_knew,
+        _ids(source.known_to),
+    )
+
+
+_SOURCE_COLUMNS: Final = "source_ids, unnamed_words, player_knew, source_known_to"
+#: The lists of names a player may have to know to read of that record, each
+#: found by one look at the index however many entries share it.
+_NAMED_BESIDE: Final = """
+    WITH RECURSIVE beside (reader) AS (
+        SELECT min(reader) FROM diary_about INDEXED BY diary_about_reader
+        WHERE record_id = ?1 AND reader >= '[' AND reader < '\\'
+        UNION ALL
+        SELECT (
+            SELECT min(reader) FROM diary_about INDEXED BY diary_about_reader
+            WHERE record_id = ?1 AND reader > beside.reader AND reader < '\\'
+        ) FROM beside WHERE beside.reader IS NOT NULL
+    ) SELECT reader FROM beside WHERE reader IS NOT NULL
+"""
 
 
 _SET_SAGA = (
@@ -343,55 +414,91 @@ class SagaReads:
         """Every Diary entry, oldest first."""
         return self._entries("FROM diary ORDER BY id")
 
-    def diary_of(self, record_id: str, player: str | None = None) -> list[DiaryEntry]:
+    def diary_of(
+        self,
+        record_id: str,
+        player: str | None = None,
+        knows: Callable[[str], bool] = lambda _: False,
+    ) -> list[DiaryEntry]:
         """The Diary entries about that record, newest first by Saga date, and
-        the last written first of one day's: all of them, or only those marked
-        for every seat and those `player` asked for as a player. No other is
-        then touched, so neither damage in one nor how many there are shows."""
+        the last written first of one day's: all of them, or only those that
+        `player`, who `knows` some of the records, may read if they play it. No
+        other is then touched, so neither damage in one nor how many there are
+        shows."""
         index, readers, values = "", "", (record_id,)
-        if player is not None:
-            index = "INDEXED BY diary_about_reader"
-            readers, values = "AND reader IN ('', ?)", (record_id, player)
-        return self._entries(
-            f"FROM diary_about {index} JOIN diary ON id = entry_id "
-            f"WHERE record_id = ? {readers} "
-            "ORDER BY year DESC, month DESC, day DESC, night DESC, id DESC",
-            *values,
-        )
+        with self.snapshot():
+            if player is not None:
+                may = ["", player]
+                for (beside,) in self._rows(_NAMED_BESIDE, (record_id,)):
+                    named = _parse_ids(beside, self.path)
+                    if named is not None and all(map(knows, named)):
+                        may.append(beside)
+                index = "INDEXED BY diary_about_reader"
+                readers = "AND reader IN (SELECT value FROM json_each(?))"
+                values = (record_id, json.dumps(may, ensure_ascii=False))
+            return self._entries(
+                f"FROM diary_about {index} JOIN diary ON id = entry_id "
+                f"WHERE record_id = ? {readers} "
+                "ORDER BY year DESC, month DESC, day DESC, night DESC, id DESC",
+                *values,
+            )
 
     def diary_since(
         self, change_counter: int, player: str | None = None
     ) -> list[DiaryEntry]:
-        """The Diary entries written after `change_counter`, oldest first, and
-        for a `player` as in `diary_of`."""
+        """The Diary entries written after `change_counter`, oldest first: all of
+        them, or only those that some player may read and `player` may be."""
         return self._entries(
             "FROM diary WHERE change_counter > ?1 AND (?2 IS NULL OR read_by_all "
-            "OR (as_player AND actor = nullif(?2, ''))) ORDER BY id",
+            "OR for_players OR "
+            "(kind IS NULL AND as_player AND actor = nullif(?2, ''))) ORDER BY id",
             change_counter,
             player,
         )
 
+    def diary_naming(self, record_ids: Collection[str]) -> dict[int, DiaryEntry]:
+        """The Diary entries that name one of those records beside whom they are
+        about, or have one for a source, by their own ids."""
+        one_of = "value IN (SELECT value FROM json_each(?1))"
+        return self._entries_by_id(
+            "FROM diary WHERE (named <> '[]' AND EXISTS "
+            f"(SELECT 1 FROM json_each(named) WHERE {one_of})) "
+            "OR (source_ids IS NOT NULL AND EXISTS "
+            f"(SELECT 1 FROM json_each(source_ids) WHERE {one_of}))",
+            _ids(record_ids),
+        )
+
     def _entries(self, found: str, *values: object) -> list[DiaryEntry]:
+        return [*self._entries_by_id(found, *values).values()]
+
+    def _entries_by_id(self, found: str, *values: object) -> dict[int, DiaryEntry]:
         rows = self._rows(
-            "SELECT year, month, day, night, "
-            f"change_counter, actor, words, about, as_player, read_by_all {found}",
+            "SELECT year, month, day, night, change_counter, actor, words, about, "
+            "as_player, read_by_all, kind, named, activity, undone, named_known_to, "
+            f"id, {_SOURCE_COLUMNS} {found}",
             values,
         )
         # Most share a date and what they are about with others.
         date_of = cache(boundary.date_of)
-        about_of = cache(partial(_parse_about, path=self.path))
-        return [
-            DiaryEntry(
-                change_counter=counter,
-                date=date_of(*parts),
-                actor=actor,
-                words=words,
-                about=about_of(about),
-                as_player=bool(as_player),
-                read_by_all=bool(read_by_all),
+        ids_of = cache(partial(_parse_ids, path=self.path))
+        return {
+            row[15]: DiaryEntry(
+                change_counter=row[4],
+                date=date_of(*row[:4]),
+                actor=row[5],
+                words=row[6],
+                about=ids_of(row[7]),
+                as_player=bool(row[8]),
+                read_by_all=bool(row[9]),
+                kind=row[10],
+                named=ids_of(row[11]) or frozenset(),
+                activity=_parse_activity(row[12], self.path),
+                undone=bool(row[13]),
+                named_known_to=ids_of(row[14]),
+                source=_parse_source(row[16:], self.path),
             )
-            for *parts, counter, actor, words, about, as_player, read_by_all in rows
-        ]
+            for row in rows
+        }
 
     def kept_pictures(self) -> list[tuple[str, str]]:
         """Every picture the saga lists, as (name, kind), by name then kind.
@@ -425,11 +532,9 @@ class SagaReads:
 
     def versions(self, record_ids: Iterable[str]) -> dict[str, int]:
         """The current version of each of these records still in the saga."""
-        ids = list(record_ids)
-        marks = ", ".join("?" * len(ids))
-        return dict(
-            self._rows(f"SELECT id, version FROM record WHERE id IN ({marks})", ids)
-        )
+        # One value, as SQLite takes only so many and a saga may hold more records.
+        found = "SELECT id, version FROM record WHERE id IN (SELECT value FROM json_each(?))"
+        return dict(self._rows(found, (_ids(record_ids),)))
 
     def changes_since(self, change_counter: int) -> tuple[tuple[str, ...], bool]:
         """Sorted ids of records created, changed or removed after `change_counter`,
@@ -625,12 +730,17 @@ class Transaction:
         *,
         as_player: bool = False,
         read_by_all: bool = False,
+        kind: DiaryKind = "unlisted",
+        named: Iterable[str] = (),
+        source: DiarySource | None = None,
+        activity: Activity | None = None,
     ) -> None:
         """A Diary entry for what this write has changed since its last one,
         dated by the saga as it stands, about the records whose ids are in
         `about`, keeping apart what this write itself changed, for Undo Advance
-        (the two lists are set out in `schema.py`). InvalidRecord if it has no words;
-        StoreError if the write has changed nothing to write an entry for."""
+        (the lists are set out in `schema.py`). A player may read it only if its
+        `kind` allows. InvalidRecord if it has no words; StoreError if the write
+        has changed nothing to write an entry for."""
         if not words.strip():
             raise InvalidRecord("A Diary entry needs words.")
         if self._stamp is None:
@@ -641,10 +751,24 @@ class Transaction:
         self._connection.execute(
             "INSERT INTO diary "
             "(change_counter, year, month, day, night, "
-            "actor, words, about, as_player, read_by_all, records, saga_changed) "
-            "SELECT change_counter, year, month, day, night, ?, ?, ?, ?, ?, ?, ? "
-            "FROM saga",
-            (actor, words, _ids(about), as_player, read_by_all, touched, saga_flag),
+            "actor, words, about, as_player, read_by_all, records, saga_changed, "
+            f"kind, for_players, named, activity, {_SOURCE_COLUMNS}) "
+            "SELECT change_counter, year, month, day, night, "
+            f"{', '.join('?' * 15)} FROM saga",
+            (
+                actor,
+                words,
+                _ids(about),
+                as_player,
+                read_by_all,
+                touched,
+                saga_flag,
+                kind,
+                row_of(kind).for_players,
+                _ids(named),
+                activity,
+                *_source_columns(source),
+            ),
         )
         self._told |= self.fresh
         self.fresh = set()
@@ -671,6 +795,33 @@ class Transaction:
             (actor,),
         )
 
+    def mark_undone(self, since: int) -> None:
+        """Mark every Diary entry written at the change counter `since` or after,
+        and before this write, as undone, but for those somebody typed."""
+        stamp = self._change()
+        self._connection.execute(
+            "UPDATE diary SET undone = 1 WHERE change_counter >= ? "
+            "AND change_counter < ? AND kind IS NOT 'typed'",
+            (since, stamp),
+        )
+
+    def keep_who_knew(self, entries: Mapping[int, DiaryEntry]) -> None:
+        """Keep, of each of these entries by its own id, who knew what it names
+        that is gone, and nothing else of it."""
+        self._check_open()
+        for entry_id, entry in entries.items():
+            source = entry.source
+            self._connection.execute(
+                "UPDATE diary SET named_known_to = ?, player_knew = ?, "
+                "source_known_to = ? WHERE id = ?",
+                (
+                    _ids(entry.named_known_to),
+                    source is not None and source.player_knew,
+                    _ids(source.known_to) if source else None,
+                    entry_id,
+                ),
+            )
+
     def keep_diary(
         self,
         date: SagaDate,
@@ -680,11 +831,18 @@ class Transaction:
         *,
         as_player: bool = False,
         read_by_all: bool = False,
+        kind: str | None = None,
+        named: Iterable[str] = (),
+        named_known_to: Iterable[str] | None = None,
+        source: DiarySource | None = None,
+        activity: Activity | None = None,
+        undone: bool = False,
     ) -> None:
         """Keep a Diary entry as an export held it, after those already
         kept, at this write's change counter. Its change was made elsewhere,
         so it gives Undo Advance nothing: `records` and `saga_changed` stay at
-        their defaults. InvalidRecord, keeping nothing, if it has no words."""
+        their defaults. Only this Armarius's own table says whether its `kind` is
+        for players. InvalidRecord, keeping nothing, if it has no words."""
         if not words.strip():
             raise InvalidRecord("A Diary entry needs words.")
         with self._all_or_nothing():
@@ -693,8 +851,9 @@ class Transaction:
                 self._connection.execute(
                     "INSERT INTO diary "
                     "(year, month, day, night, "
-                    "change_counter, actor, words, about, as_player, read_by_all) "
-                    "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                    "change_counter, actor, words, about, as_player, read_by_all, "
+                    "kind, for_players, named, named_known_to, activity, undone, "
+                    f"{_SOURCE_COLUMNS}) VALUES ({', '.join('?' * 20)})",
                     (
                         *boundary.date_columns(date).values(),
                         stamp,
@@ -703,6 +862,13 @@ class Transaction:
                         _ids(about),
                         as_player,
                         read_by_all,
+                        kind,
+                        row_of(kind).for_players,
+                        _ids(named),
+                        _ids(named_known_to),
+                        activity,
+                        undone,
+                        *_source_columns(source),
                     ),
                 )
             except sqlite3.IntegrityError:
@@ -980,14 +1146,31 @@ class Transaction:
 
     def _forget_an_older(self, record_id: str) -> None:
         """If no record has that id now, let no Diary entry about an earlier
-        one that did be taken for an entry about the next. Only `about` is
-        forgotten: Undo Advance still needs `records`."""
-        self._connection.execute(
-            "UPDATE diary SET about = NULL "
-            "WHERE NOT EXISTS (SELECT 1 FROM record WHERE id = :id) "
-            "AND id IN (SELECT entry_id FROM diary_about WHERE record_id = :id)",
+        one that did be taken for an entry about the next, or for one that names
+        it. Undo Advance still needs `records`, so those stay."""
+        used_before = self._connection.execute(
+            "SELECT 1 FROM diary_record_id WHERE id = :id "
+            "UNION ALL SELECT 1 FROM diary_about WHERE record_id = :id",
             {"id": record_id},
-        )
+        ).fetchone()
+        held = self._connection.execute(
+            "SELECT 1 FROM record WHERE id = ?", (record_id,)
+        ).fetchone()
+        if not used_before or held:
+            return
+        for statement in (
+            "UPDATE diary SET about = NULL "
+            "WHERE id IN (SELECT entry_id FROM diary_about WHERE record_id = :id)",
+            # An empty id is nobody's, and the others still count.
+            *(
+                f"UPDATE diary SET {ids} = (SELECT "
+                "json_group_array(CASE value WHEN :id THEN '' ELSE value END) "
+                f"FROM json_each({ids})) "
+                f"WHERE :id IN (SELECT value FROM json_each({ids}))"
+                for ids in ("named", "source_ids")
+            ),
+        ):
+            self._connection.execute(statement, {"id": record_id})
 
     def keep_picture(self, kind: pictures.PictureKindName, data: bytes) -> str:
         """Keep `data` as a picture of `kind`; the name a record links to it

@@ -11,7 +11,13 @@ from pathlib import Path
 from typing import Any, cast
 
 import pytest
-from conftest import KeepAsIs, assert_refused_unchanged, new_saga, writer_on
+from conftest import (
+    KeepAsIs,
+    assert_refused_unchanged,
+    diary_read,
+    new_saga,
+    writer_on,
+)
 from lesson_kit import (
     ANA,
     BEN,
@@ -47,10 +53,19 @@ from armarius.commands import (
     UndoAdvance,
     revealed_by_lesson,
 )
+from armarius.diary_lines import DiarySource
 from armarius.port import SectionView, character_sheet
 from armarius.port.care_form import EditCareForm
 from armarius.port.known_names import ForgetNameForm
-from armarius.records import TROUPE, Character, Disclosure, Medic, SeasonPlan
+from armarius.records import (
+    TROUPE,
+    Character,
+    Disclosure,
+    MagicalAid,
+    Medic,
+    SagaDate,
+    SeasonPlan,
+)
 from armarius.remote.protocol import (
     ForgetNameMsg,
     build_command,
@@ -244,6 +259,50 @@ def test_a_hidden_medic_is_known_by_name_to_their_patients_player(
     assert _chirurgeon(path) is None
     # Having been named once, they are known still.
     assert name(path) == "Isolde"
+
+
+def test_a_players_diary_says_nothing_of_a_medic_they_dont_know_of(
+    path: Path, writer: SingleWriter
+):
+    def read_by(viewer: Viewer) -> list[str]:
+        with SagaReader.open(path) as saga:
+            return [each.words for each in diary_read(saga, viewer)]
+
+    changed = "Who tends Marcus's wounds was changed."
+    tend(writer, path, chirurgeon=Medic(character_id="isolde"))
+    assert read_by(PLAYER) == [changed]
+    done(writer, forget(path))
+    tend(writer, path, chirurgeon=None)
+    assert read_by(PLAYER) == [changed]
+    assert read_by(STORYGUIDE).count(changed) == 2
+    # Nor does their own line go missing for one they put another in place of.
+    tend(writer, path, chirurgeon=Medic(character_id="isolde"))
+    done(writer, forget(path))
+    of_mine = SetMedics(
+        actor=ANA,
+        read=read(path, "marcus"),
+        character_id="marcus",
+        chirurgeon=Medic(character_id="otto"),
+    )
+    before = read_by(PLAYER)
+    done(writer, of_mine)
+    assert read_by(PLAYER) == [*before, changed]
+    # Nor does a storyguide's, which they see the outcome of.
+    tend(writer, path, chirurgeon=Medic(character_id="isolde"))
+    done(writer, forget(path))
+    before = read_by(PLAYER)
+    tend(writer, path, chirurgeon=Medic(character_id="otto"))
+    assert read_by(PLAYER) == [*before, changed]
+    # What else a change did is told without the medic.
+    tend(writer, path, chirurgeon=Medic(character_id="isolde"))
+    done(writer, forget(path))
+    before, all_before = read_by(PLAYER), read_by(STORYGUIDE)
+    day = SagaDate(year=1220, month=7, day=1)
+    aid = MagicalAid(name="A charm", bonus=2, first_day=day, last_day=day)
+    tend(writer, path, chirurgeon=None, aid=aid)
+    aided = "Marcus has magical aid to recover: A charm, +2."
+    assert read_by(PLAYER) == [*before, aided]
+    assert sorted(read_by(STORYGUIDE)) == sorted([*all_before, aided, changed])
 
 
 def _chirurgeon(path: Path) -> Medic | None:
@@ -619,6 +678,24 @@ def test_an_id_only_a_disclosure_still_names_is_never_used_again(
             tokens = iter(["aaaa", "bbbb"])
             monkeypatch.setattr(secrets, "token_hex", lambda _, it=tokens: next(it))
             assert made().endswith("-bbbb")
+
+        # Nor one the Diary lists among those who knew somebody since deleted.
+        source = DiarySource(
+            record_ids=frozenset({"gone"}),
+            unnamed="A book.",
+            known_to=frozenset({"player-dddd"}),
+        )
+        with saga.write() as tx:
+            tx.keep_diary(
+                saga.info().date,
+                "",
+                "Sparks.",
+                named_known_to=["player-cccc"],
+                source=source,
+            )
+        tokens = iter(["cccc", "dddd", "eeee"])
+        monkeypatch.setattr(secrets, "token_hex", lambda _: next(tokens))
+        assert saga.seats().create_player("Sue", "player").id == "player-eeee"
 
 
 def test_a_seat_is_told_to_draw_again_only_for_a_name_its_pages_show(

@@ -21,6 +21,7 @@ class Delete(Command):
     alone, and a magus they trained keeps their name and House as a parens. Anything
     else that links to them keeps them."""
 
+    line_kind = "saga"
     read: RecordsRead
     character_id: str
 

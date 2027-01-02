@@ -19,6 +19,7 @@ from conftest import (
     diary_read,
     drop_requests,
     new_saga,
+    without_diary_kinds,
     without_making,
     writer_on,
 )
@@ -117,7 +118,7 @@ def test_only_who_runs_every_one_of_them_may_say_so(path: Path, writer: SingleWr
     sent(writer, away("marcus", "jocosa", actor=SG))
 
 
-def test_the_diary_tells_each_storyguide_of_their_own_and_no_player_of_any(
+def test_the_diary_tells_each_storyguide_and_each_player_of_their_own(
     path: Path, writer: SingleWriter
 ):
     sent(writer, away("marcus", "hidden", "jocosa", actor=OTHER))
@@ -131,7 +132,7 @@ def test_the_diary_tells_each_storyguide_of_their_own_and_no_player_of_any(
         assert told(Viewer("other", "storyguide")) >= {marcus, tremere}
         for viewer in (Viewer("sg", "storyguide"), DESKTOP):
             assert marcus in told(viewer) and tremere not in told(viewer)
-        assert told(Viewer("ana", "player")) == set()
+        assert told(Viewer("ana", "player")) == {marcus}
         seen = seat_view(saga, Viewer("ana", "player"))
         assert "hidden" not in repr(seen) and "Tremere" not in repr(seen)
 
@@ -244,12 +245,13 @@ def test_a_grog_away_with_nothing_to_do_has_a_diary_entry_of_their_own(
     assert plans(path, first) == []
     with SagaReader.open(path) as saga:
         theirs, hosts = (
-            {each.words for each in diary_read(saga, viewer)}
+            {each.words: each.activity for each in diary_read(saga, viewer)}
             for viewer in (Viewer("other", "storyguide"), DESKTOP)
         )
     idled = "Tremere had no plan for Spring 1220, and did nothing."
-    assert idled in theirs and "Tremere" not in repr(hosts)
-    assert any(words.startswith("Jocosa had no plan") for words in hosts)
+    assert theirs[idled] == "Other" and "Tremere" not in repr(hosts)
+    (jocosas,) = [words for words in hosts if words.startswith("Jocosa had no plan")]
+    assert "in Exposure to" in jocosas and hosts[jocosas] == "Work"
 
 
 def test_days_away_with_no_plan_are_no_plan_to_drop_or_to_be_in_the_way(
@@ -343,6 +345,7 @@ def test_days_away_of_an_older_saga_open_as_settled(tmp_path: Path):
         raw.execute("UPDATE season_plan SET body = json_remove(body, ?)", SETTLED)
         raw.execute("UPDATE saga SET body = json_remove(body, '$.default_plans')")
         drop_requests(raw)
+        without_diary_kinds(raw)
         raw.executescript("DROP TABLE disclosure; PRAGMA user_version = 36")
     with SagaStore.open(path) as saga:
         settled = replace(PLANNED, days_away_settled=40)
@@ -355,6 +358,7 @@ def test_days_already_told_apart_are_left_as_they_were(tmp_path: Path):
     path = new_saga(tmp_path, MARCUS, replace(PLANNED, days_away_settled=20))
     with closing(sqlite3.connect(path)) as raw:
         drop_requests(raw)
+        without_diary_kinds(raw)
         without_making(raw)
         raw.executescript("DROP TABLE disclosure; PRAGMA user_version = 36")
     with SagaStore.open(path) as saga:

@@ -8,6 +8,7 @@ from dataclasses import dataclass, replace
 
 from ..calendarium import days_later
 from ..catalog import Catalog
+from ..diary_lines import DiaryLine
 from ..records import UNNAMED, Character, Condition, SagaDate
 from ..rules import NO_AURA, RuleContext, has_days, is_dead, states_offered
 from ..store import SagaReads
@@ -20,6 +21,7 @@ from .fatigue import FatigueMarks, drawing_while_fit, marked
 class AddCondition(Command):
     """Give a character a Condition."""
 
+    line_kind = "condition"
     read: RecordsRead
     character_id: str
     name: str
@@ -37,6 +39,7 @@ class AddCondition(Command):
 class EditCondition(Command):
     """Give one of a character's Conditions this name, note and last day."""
 
+    line_kind = "condition"
     read: RecordsRead
     character_id: str
     condition_id: str
@@ -56,6 +59,7 @@ class EditCondition(Command):
 class DeleteCondition(Command):
     """Take one of a character's Conditions away before its time."""
 
+    line_kind = "condition"
     read: RecordsRead
     character_id: str
     condition_id: str
@@ -108,6 +112,7 @@ class SetConditions(Command):
     begin drawing on Reserves of Strength, and not stop, which costs two
     rolls."""
 
+    line_kind = "condition"
     read: RecordsRead
     character_id: str
     conditions: EveryCondition
@@ -267,6 +272,7 @@ def conditions_due(saga: SagaReads, last: SagaDate, _: Catalog) -> Due | None:
         names = f"{', '.join(others)} and {final}" if others else final
         plural = "s" if others else ""
         name = who.name or UNNAMED
-        return Outcome(f"{name} no longer has the Condition{plural} {names}.")
+        words = f"{name} no longer has the Condition{plural} {names}."
+        return Outcome(DiaryLine(words, "condition"))
 
     return Due(when=when, record_id=character_id, work=clear)

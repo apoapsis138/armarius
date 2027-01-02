@@ -14,6 +14,7 @@ from conftest import JSON_VALUES, drop_places
 from hypothesis import given
 from hypothesis import strategies as st
 
+from armarius.diary_lines import DiarySource
 from armarius.records import (
     Character,
     Covenant,
@@ -43,6 +44,12 @@ PNG = b"\x89PNG\r\n\x1a\n" + b"\x00" * 32
 JPEG = b"\xff\xd8\xff\xe0" + b"\x01" * 32
 AUTUMN = SagaDate(year=1220, month=9, day=1)
 WINTER = SagaDate(year=1220, month=12, day=1)
+LAMP = DiarySource(
+    record_ids=frozenset({"lamp", "owls"}),
+    unnamed="Bonisagus read a book.",
+    player_knew=True,
+    known_to=frozenset({"host", "sg"}),
+)
 
 
 @pytest.fixture
@@ -85,6 +92,20 @@ def saga(tmp_path: Path):
     with store.write() as tx:
         tx.set_info(SagaInfo(name="Durenmar", date=WINTER))
         tx.write_diary("", "The date was set by hand.", read_by_all=True)
+        tx.keep_diary(
+            WINTER,
+            "seat-1",
+            "Bonisagus read the Lamp.",
+            {"ch-1"},
+            kind="season",
+            named={"cov-1"},
+            named_known_to=set(),
+            source=LAMP,
+            activity="Study",
+        )
+    with store.write() as tx:
+        tx.mark_undone(store.change_counter)
+        tx.keep_diary(WINTER, "", "The date was put back.", kind="a later kind")
     yield store
     store.close()
 
@@ -115,7 +136,12 @@ def test_the_diary_imports_in_its_order(saga: SagaStore, tmp_path: Path):
     with import_saga(export_saga(saga), _target(tmp_path)) as copy:
         assert [replace(e, change_counter=0) for e in copy.diary()] == [
             DiaryEntry(
-                0, AUTUMN, "", "Durenmar was founded.", frozenset({"cov-1", "ch-1"})
+                0,
+                AUTUMN,
+                "",
+                "Durenmar was founded.",
+                frozenset({"cov-1", "ch-1"}),
+                kind="unlisted",
             ),
             DiaryEntry(
                 0,
@@ -123,8 +149,32 @@ def test_the_diary_imports_in_its_order(saga: SagaStore, tmp_path: Path):
                 "seat-1",
                 "The saga moved on to Winter 1220.",
                 as_player=True,
+                kind="unlisted",
             ),
-            DiaryEntry(0, WINTER, "", "The date was set by hand.", read_by_all=True),
+            DiaryEntry(
+                0,
+                WINTER,
+                "",
+                "The date was set by hand.",
+                read_by_all=True,
+                kind="unlisted",
+                undone=True,
+            ),
+            DiaryEntry(
+                0,
+                WINTER,
+                "seat-1",
+                "Bonisagus read the Lamp.",
+                frozenset({"ch-1"}),
+                kind="season",
+                named=frozenset({"cov-1"}),
+                # Nobody, which isn't the None that is every storyguide.
+                named_known_to=frozenset(),
+                source=LAMP,
+                activity="Study",
+                undone=True,
+            ),
+            DiaryEntry(0, WINTER, "", "The date was put back.", kind="a later kind"),
         ]
         later = copy.change_counter + 1
         with copy.write() as tx:
@@ -399,7 +449,7 @@ def test_unplaced_values_whose_words_run_together_both_import(
 
 
 def test_the_export_carries_its_format_version(saga: SagaStore):
-    assert json.loads(export_saga(saga))["format_version"] == 10
+    assert json.loads(export_saga(saga))["format_version"] == 11
 
 
 def test_an_empty_saga_round_trips(tmp_path: Path):

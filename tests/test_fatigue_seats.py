@@ -158,7 +158,7 @@ def test_only_a_storyguide_rests_everyone_and_hears_of_none_they_cant_read(
             seat: [entry.words for entry in diary_read(saga, Viewer(seat, role))]
             for seat, role in (("ana", "player"), ("other", "storyguide"))
         }
-    assert told["ana"] == []
+    assert told["ana"] == ["Tytalus rested. They are Fresh."]
     assert sorted(told["other"]) == [
         "Everyone rested.",
         "Everyone rested.",

@@ -16,6 +16,7 @@ from typing import ClassVar, Final, Literal, final
 
 from ..calendarium import SeasonYear, season_of
 from ..catalog import Catalog
+from ..diary_lines import DiaryLine
 from ..records import (
     MOST_REQUESTS,
     UNNAMED,
@@ -112,6 +113,7 @@ class AskForLesson(Command):
     """Ask a teacher to give a character one lesson in one season. It plans
     nothing."""
 
+    line_kind = "plan"
     #: Nothing, since it changes no record that was there.
     read: RecordsRead = field(init=False, default=RecordsRead({}))
     #: Who is to be taught.
@@ -228,12 +230,13 @@ class RequestCommand(Command):
     Pattern: Template Method, for what each of them refuses in the same order."""
 
     becomes: ClassVar[RequestStatus]
+    line_kind = "plan"
 
     read: RecordsRead
     lesson_request_id: str
 
     @final
-    def apply(self, change: Change) -> str:
+    def apply(self, change: Change) -> str | DiaryLine:
         refuse_unread(self.lesson_request_id, self.read)
         if len(self.read.versions) > 1:
             raise Refusal("A request's change reads that request and nothing else.")
@@ -248,7 +251,7 @@ class RequestCommand(Command):
     @abstractmethod
     def done(
         self, change: Change, request: TeachingRequest, student: RuleContext
-    ) -> str:
+    ) -> str | DiaryLine:
         """Anything more it does, and the Diary's words, about the student."""
 
 
@@ -288,7 +291,7 @@ class AcceptRequest(RequestCommand):
 
     def done(
         self, change: Change, request: TeachingRequest, student: RuleContext
-    ) -> str:
+    ) -> DiaryLine:
         assert request.teacher_id is not None
         season, saga = asked_for(request), change.saga
         _refuse_planned(student, plans_of(saga, request.student_id), season)

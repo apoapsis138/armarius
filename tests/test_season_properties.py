@@ -38,6 +38,7 @@ from armarius.commands import (
     WholeSaga,
 )
 from armarius.commands.due import SeasonWork, Working
+from armarius.diary_lines import DiaryLine
 from armarius.records import (
     SEASONS,
     AbilityXp,
@@ -110,7 +111,7 @@ def _roll_step(working: Working) -> SeasonWork:
     for stored in working.saga.find(Character):
         face = working.dice.face(10)
         working.put(replace(stored.record, concept=f"rolled-{face}"))
-    return SeasonWork("Season rolls applied.", frozenset())
+    return SeasonWork(DiaryLine("Season rolls applied.", "season"), frozenset())
 
 
 def _seed_saga(
@@ -261,7 +262,10 @@ def test_advance_then_undo_restores_exact_game_state_and_preserves_invariants(
                     assert restored_versions[rid] > max_versions[rid]
                     assert restored_versions[rid] == saga.change_counter
                 diary_after_undo = saga.diary()
-                assert diary_after_undo[:-1] == diary_before_undo
+                founded, *since = diary_before_undo
+                undone = [replace(each, undone=True) for each in since]
+                assert diary_after_undo[:-1] == [founded, *undone]
+                assert not diary_after_undo[-1].undone
                 assert diary_after_undo[-1].change_counter == saga.change_counter
 
             if revoke_after_advance:

@@ -73,6 +73,7 @@ from armarius.commands import (
     status_now,
 )
 from armarius.port import DeleteCharacterForm
+from armarius.port.diary import DiaryAsk, diary_page
 from armarius.records import (
     FIRST_YEAR,
     AbilityXp,
@@ -570,6 +571,18 @@ def test_what_is_done_to_a_request_is_in_the_diary_without_its_teacher(
     lesson = "Lessons in Awareness in Spring 1220"
     with SagaReader.open(path) as saga:
         wrote = saga.diary()[before:]
+        read = {
+            (viewer.id, who): diary_page(
+                saga, viewer, DiaryAsk(character_id=who, show_all=True)
+            ).count
+            for viewer in (Viewer(ANA.id, "player"), Viewer(BEN.id, "player"))
+            for who in ("marcus", "julia", "pupil")
+        }
+    assert {each: lines for each, lines in read.items() if lines} == {
+        (ANA.id, "marcus"): 6,
+        (BEN.id, "julia"): 1,
+        (BEN.id, "pupil"): 2,
+    }
     spends = "is to spend Spring 1220 in"
     assert [(each.words, each.about) for each in wrote] == [
         (f"Marcus asked for {lesson}.", {"marcus"}),

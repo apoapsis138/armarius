@@ -50,6 +50,7 @@ from ..catalog import (
     load_definitive_edition,
     saga_catalog,
 )
+from ..diary_lines import DiaryLine
 from ..records import Character, Record, SagaDate, SagaSource, Sleep
 from ..rules import Check, harm_of
 from ..rules.breakdown import BreakdownKind
@@ -95,6 +96,7 @@ from .rolling import RollCommand
 from .season_plans import PlanSeason
 from .seats import Admission, SeatWriter
 from .teaching_requests import AskForLesson, RequestCommand
+from .who_knew import keep_who_knew
 
 Request = Command | UndoAdvance
 
@@ -440,14 +442,14 @@ class SingleWriter:
                     [],
                 )
                 try:
-                    words = command.apply(change)
+                    told = command.apply(change)
                     if tx.change_counter is None:
                         return _applied(None, rolls, checks, catalog.codes)
                     if tx.sources:
                         catalog = self._catalog_with(
                             tx.sources, store, catalog, change.catalog_now
                         )
-                    _keep_account(tx, command, viewer, words, change.for_storyguide)
+                    _keep_account(tx, change, command, told)
                 except Refusal as error:
                     raise _Refuse(
                         Refused(error.reason, str(error), tuple(checks), catalog.codes)
@@ -671,13 +673,16 @@ class SingleWriter:
                 catalog = saga_catalog(self._books, store.saga_sources())
                 assert tx.change_counter is not None
                 tx.mark_undoable(False)
+                tx.mark_undone(loaded.advance_change_counter)
                 tx.write_diary(
                     actor_name(command.actor),
                     f"Undid the last move of the date, to {in_words(loaded.advanced_to)}, "
                     f"returning to {in_words(loaded.state.info.date)}.",
                     _told_of(tx, affected),
                     as_player=viewer.role == "player",
+                    kind="date",
                 )
+                keep_who_knew(store, tx, affected)
                 event = ChangeEvent(tx.change_counter, frozenset(affected), saga=True)
                 self._play_by(catalog, tx.change_counter)
         except StoreError as error:
@@ -855,8 +860,12 @@ def _found(command: Command) -> set[str]:
     if isinstance(command, RequestCommand):
         # The request it read is its student's, whom the entry is about already.
         return set()
-    if isinstance(command, PlanSeason | AskForLesson):
+    if isinstance(command, AskForLesson):
         return {command.character_id}
+    if isinstance(command, PlanSeason):
+        # Each line is about whose plans it tells of (`_told_of`), and the one for
+        # their teacher's half isn't about the student too.
+        return set()
     if isinstance(command, EditHermeticBackground):
         return command.told_of
     if not isinstance(command.read, RecordsRead):
@@ -918,21 +927,22 @@ def _harmed(
 
 
 def _keep_account(
-    tx: Transaction,
-    command: Command,
-    viewer: Viewer,
-    words: str,
-    for_storyguide: Collection[str],
+    tx: Transaction, change: Change, command: Command, told: str | DiaryLine
 ) -> None:
     """Write the Diary entry for what `command` changed, or only that a
     storyguide changed it. What is for the storyguide alone follows it,
-    in an entry of its own that no player may read."""
+    in an entry of its own that no player may read. Every entry that names a
+    record it deleted keeps who knew of that."""
+    viewer = change.viewer
     if command.writes_diary:
-        about = _enter(tx, command, viewer, words, read_by_all=command.read_by_all)
-        for told in for_storyguide:
-            tx.write_diary(actor_name(command.actor), told, about)
+        if isinstance(told, str):
+            told = DiaryLine(told, command.line_kind)
+        about = _enter(tx, command, viewer, told, read_by_all=command.read_by_all)
+        for aside in change.for_storyguide:
+            tx.write_diary(actor_name(command.actor), aside, about, kind="aside")
     elif viewer.role == "storyguide":
         tx.record_storyguide_change(actor_name(command.actor))
+    keep_who_knew(change.saga, tx, tx.removed)
 
 
 def _told_of(tx: Transaction, changed: Iterable[str]) -> set[str]:
@@ -945,13 +955,13 @@ def _enter(
     tx: Transaction,
     command: Command,
     viewer: Viewer,
-    words: str,
+    line: DiaryLine,
     also_about: Collection[str] = (),
     *,
     read_by_all: bool = False,
 ) -> frozenset[str]:
-    """Write a Diary entry for what `tx` changed since its last one, in the name
-    of whoever asked for `command`. The ids of the records it is about, which an
+    """Write `line` in the Diary for what `tx` changed since its last entry, in the
+    name of whoever asked for `command`. The ids of the records it is about, which an
     entry every seat reads must not have."""
     changed = _told_of(tx, tx.fresh)
     if isinstance(command, Create | Put):
@@ -965,11 +975,19 @@ def _enter(
             f"{type(command).__name__} changed {sorted(about)} without an entry of"
             " its own, and every seat would read of it."
         )
+    asked_for_by_player = viewer.role == "player"
+    kind = line.kind
+    if kind == "change" and not asked_for_by_player:
+        kind = "change by storyguide"
     tx.write_diary(
         actor_name(command.actor),
-        words,
+        line.words,
         about,
-        as_player=viewer.role == "player",
+        as_player=asked_for_by_player,
         read_by_all=read_by_all,
+        kind=kind,
+        named=line.named,
+        source=line.source,
+        activity=line.activity,
     )
     return about

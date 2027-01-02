@@ -50,6 +50,13 @@ class Viewer:
             self.is_named_player and told.player_id == TROUPE
         )
 
+    def is_among(self, storyguides: frozenset[str] | None) -> bool:
+        """Whether those ids name this viewer, in the storyguide role; None is
+        every storyguide."""
+        return self.role == "storyguide" and (
+            storyguides is None or self.id in storyguides
+        )
+
     def runs(self, record: Record) -> bool:
         """Whether the viewer is a storyguide of `record`: it is theirs, or
         assigned to no one (ADR 0015, which excepts nobody, the host

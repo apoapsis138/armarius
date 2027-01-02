@@ -18,6 +18,7 @@ from conftest import (
     MAY_CAST,
     Falls,
     assert_refused_unchanged,
+    diary_read,
     made_up_pack,
     new_saga,
     writer_on,
@@ -71,6 +72,7 @@ from armarius.rules import (
     soak_total,
     wound_penalty,
 )
+from armarius.seats import Viewer
 from armarius.store import SagaReader
 
 ANN = Character(id="ann", name="Ann", stamina=1)
@@ -354,7 +356,7 @@ def test_every_roll_takes_the_penalty_until_they_cant_act_or_are_dead(
 
 
 def test_a_death_prophecy_keeps_them_alive_until_it_is_met(tmp_path: Path) -> None:
-    path = new_saga(tmp_path, holding("vf_death_prophecy"))
+    path = new_saga(tmp_path, holding("vf_death_prophecy", owner="ana"))
     with writer_on(path) as writer:
         done(writer, RecordWound(**asked(path), cause="injury", harm=30))
         ann = saved(path)
@@ -368,13 +370,17 @@ def test_a_death_prophecy_keeps_them_alive_until_it_is_met(tmp_path: Path) -> No
         done(writer, RecordWound(**asked(path), cause="injury", harm=30))
         assert saved(path).death_past_soak == 29
     assert words(path) == [
-        "Ann took an Incapacitating Wound from injury: 30 less Soak 1 is 29. "
-        "Their Death Prophecy isn't met, so they live.",
+        "Ann took an Incapacitating Wound from injury.",
+        # Apart from the rest, as their player isn't to know why they live.
+        "Ann: 30 less Soak 1 is 29. Their Death Prophecy isn't met, so they live.",
         "Ann's Death Prophecy was marked met.",
         "Ann's Death Prophecy was marked not met.",
         "Ann's Death Prophecy was marked met.",
         "Ann died of injury: 30 less Soak 1 is 29.",
     ]
+    with SagaReader.open(path) as saga:
+        theirs = [entry.words for entry in diary_read(saga, Viewer("ana", "player"))]
+    assert theirs == [words(path)[0], words(path)[-1]]
 
 
 def test_a_guardian_angel_adds_to_soak_while_they_do_gods_will(tmp_path: Path) -> None:

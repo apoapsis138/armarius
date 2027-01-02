@@ -40,9 +40,10 @@ from .typed_gear import drop_all_typed_gear
 #: no Season plans, and one of version 6 or before no books. Version 7 had no plan
 #: that says only that somebody is away, and kept neither how many days away were
 #: settled nor a saga's default plans. An export of version 8 or before says
-#: nothing of who was told of what. One of version 9 or before is read as having
-#: no requests to be taught.
-FORMAT_VERSION: Final = 10
+#: nothing of who was told of what, and one of version 9 or before gives no Diary
+#: entry a kind. One of version 10 or before is read as having no requests to be
+#: taught.
+FORMAT_VERSION: Final = 11
 
 
 @dataclass(frozen=True, slots=True)

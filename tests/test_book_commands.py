@@ -16,8 +16,10 @@ from conftest import (
     assert_refused_unchanged,
     diary_read,
     drop_books,
+    enrol,
     new_saga,
     watching,
+    without_diary_kinds,
     without_parens,
     writer_on,
 )
@@ -276,18 +278,64 @@ def test_the_diary_tells_of_a_book_to_who_reads_its_holders_lines(
 ):
     _apply(seated, AddBook(actor=ANA_SEAT, **_said(HELD)))
     _apply(seated, _edit(ANA_SEAT, HELD, title="Flame"))
+    told = _diary(path, ANA)
+    assert told == _diary(path, SG) == _diary(path, OTHER_SG)
     _apply(seated, _delete(ANA_SEAT, "held", _version(path, "held")))
     lines = [
         "The book On Fire was added. Tytalus has it.",
         "The book On Fire was changed, and is called Flame. Tytalus has it.",
         "Tytalus's book Flame was deleted.",
     ]
-    assert _diary(path, ANA) == _diary(path, SG) == _diary(path, OTHER_SG) == lines
+    assert told == lines[:2]
+    assert _diary(path, SG) == _diary(path, OTHER_SG) == lines
+    # A player knows of no record that is gone, and reads only that it went.
+    assert _diary(path, ANA) == [*lines[:1], lines[2]]
     assert _diary(path, BEN) == []
     # A covenant's are its storyguide's alone, whoever lives there.
     _apply(seated, _delete(SG_SEAT, "shelved"))
     assert _diary(path, SG)[3:] == ["Durenmar's book Smoke was deleted."]
-    assert _diary(path, ANA) == _diary(path, OTHER_SG) == lines
+    assert _diary(path, OTHER_SG) == lines
+
+
+def test_a_books_line_is_read_only_by_who_may_read_the_book(
+    seated: SingleWriter, path: Path
+):
+    """The lines are about its holder, who is Ana's to play."""
+    _apply(seated, _edit(SG_SEAT, DRAFT, title="Draft"))
+    _apply(seated, _delete(SG_SEAT, "draft", _version(path, "draft")))
+    assert _diary(path, ANA) == []
+    assert len(_diary(path, SG)) == 2
+
+    _apply(seated, _edit(ANA_SEAT, HELD, title="Flame"))
+    assert len(_diary(path, ANA)) == 1
+    _apply(seated, _edit(SG_SEAT, HELD, _version(path, "held"), holder_id="hermit"))
+    assert _diary(path, ANA) == []
+
+    made = _apply(seated, AddBook(actor=ANA_SEAT, **_said(HELD))).created_id
+    assert made
+    assert _diary(path, ANA) == ["The book On Fire was added. Tytalus has it."]
+    new = _books(path)[made]
+    _apply(seated, _edit(SG_SEAT, new, _version(path, made), holder_id="hermit"))
+    assert _diary(path, ANA) == []
+
+
+def test_a_player_is_told_that_a_book_their_character_was_writing_was_deleted(
+    tmp_path: Path,
+):
+    sparks = replace(DRAFT, author_id=None, maker_id="anas")
+    path = new_saga(tmp_path, HOME, replace(ANAS, storyguide_id="sg"), sparks)
+    enrol(path, sg="storyguide", other="storyguide")
+    with writer_on(path) as writer:
+        writer.admit("sg", "storyguide")
+        _apply(writer, _delete(SG_SEAT, "draft"))
+    told = ["Tytalus's book Sparks was deleted."]
+    assert _diary(path, ANA) == _diary(path, SG) == told
+    assert _diary(path, BEN) == _diary(path, OTHER_SG) == []
+    # Whoever runs them next wasn't to know of the draft.
+    with SagaStore.open(path) as saga, saga.write() as tx:
+        tx.put(replace(ANAS, storyguide_id="other"))
+    assert _diary(path, OTHER_SG) == ["Tytalus's book was deleted."]
+    assert _diary(path, ANA) == told
 
 
 def test_nobody_is_told_of_an_author_they_cant_read(seated: SingleWriter, path: Path):
@@ -605,6 +653,7 @@ def test_an_older_saga_opens_with_no_books_and_its_plans_as_they_were(tmp_path: 
     plan = watching("ch-1")
     path = new_saga(tmp_path, who, plan)
     with sqlite3.connect(path) as raw:
+        without_diary_kinds(raw)
         drop_books(raw)
         without_parens(raw)
         raw.execute("UPDATE season_plan SET book_id = 'nothing'")
