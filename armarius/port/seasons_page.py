@@ -250,6 +250,9 @@ def _did(read: SeasonRead, who: SeenCharacter, plan: SeasonPlan) -> str:
     book_id = plan.book_id
     if activity.makes_book:
         book_id = plan.making_id if theirs else None
+        copied = [read.names.get(each, "") for each in dict.fromkeys(plan.source_ids)]
+        if theirs and len(copied) > 1 and all(copied):
+            return f"{label}: {', '.join(copied)}"
     about_book = activity.is_reading or activity.makes_book
     source = book_id if about_book else plan.teacher_id
     if not (named := read.names.get(source or "", "")):
@@ -317,7 +320,12 @@ def _past(
 
 def _names(saga: SagaReads, viewer: Viewer, past: Iterable[_Plans]) -> dict[str, str]:
     plans = [plan for plans in past for plan in plans.values()]
-    books = {each for plan in plans for each in (plan.book_id, plan.making_id) if each}
+    books = {
+        each
+        for plan in plans
+        for each in (plan.book_id, plan.making_id, *plan.source_ids)
+        if each
+    }
     teachers = {plan.teacher_id for plan in plans if plan.teacher_id}
     return {each: name_of(saga, viewer, each, Book) for each in books} | {
         each: name_of(saga, viewer, each, Character)

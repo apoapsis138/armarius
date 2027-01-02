@@ -238,12 +238,13 @@ def _books_in(plan: SeasonPlan) -> tuple[str | None, ...]:
 def _worked_on(read: PlansRead, plan: SeasonPlan, work: BookWork) -> str:
     """The title of what they write or copy, for whoever plans for them; empty if
     any of it is a book the viewer may not know of."""
-    if made := read.books.get(plan.making_id):
+    made = read.books.get(plan.making_id, "")
+    if made and len(plan.source_ids) < 2:
         return made
     if work.begins:
         return work.begins.title or UNNAMED
     titles = [read.books.get(each, "") for each in dict.fromkeys(plan.source_ids)]
-    return ", ".join(titles) if all(titles) else ""
+    return ", ".join(titles) if all(titles) else made
 
 
 def name_of(
