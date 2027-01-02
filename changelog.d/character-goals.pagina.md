@@ -1,0 +1,1 @@
+**Goals on the character sheet.** Write down what your character is working toward, and add an Art or Ability, a score and a year if you like. A Goal is marked Met once the score is reached. It stays between you and the storyguide until you share it with the troupe.
