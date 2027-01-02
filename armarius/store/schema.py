@@ -884,7 +884,7 @@ _V40 = (
 )
 
 #: A book still being written or copied keeps who is at it, and a Season plan the
-#: book it makes. Nothing from before this was either: nobody could begin one.
+#: book it makes. Neither has any in a saga that is brought up to this.
 _V41 = (
     "ALTER TABLE book ADD COLUMN maker_id TEXT REFERENCES character (id)",
     "CREATE INDEX book_maker ON book (maker_id)",

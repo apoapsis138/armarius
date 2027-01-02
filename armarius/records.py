@@ -1220,7 +1220,7 @@ class Activity(Kept):
 
     @property
     def makes_book(self) -> bool:
-        """Whether it is writing or copying a book."""
+        """Whether it gives them or their covenant a book, `BookWork` saying which."""
         return self.name in ("writing", "copying")
 
     @property
@@ -1298,7 +1298,7 @@ class SeasonPlan(Record):
     #: made several names the first.
     making_id: str | None = None
     #: What they copy: one book, or up to three tractatus copied quickly. A book
-    #: named twice is copied twice, and one since deleted is there no longer.
+    #: named twice is copied twice. One of a book since deleted is left as it was.
     source_ids: tuple[str, ...] = ()
     #: What they do to the book they write or copy; None for any other activity,
     #: or for a reader who may not know of the book.

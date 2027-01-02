@@ -36,7 +36,7 @@ class SeasonWorking(Working):
 
     plan: Callable[[SeasonPlan], str]
     drop: Callable[[SeasonPlan], None]
-    #: Adds a new book, and gives its id.
+    #: Gives the id of the book it adds.
     add: Callable[[Book], str]
     #: Writes a Diary entry of its own for what was changed since the last one,
     #: about that and the records with these ids.
