@@ -4,12 +4,12 @@ what another would give, and who the season now ending waits for."""
 from __future__ import annotations
 
 from collections.abc import Mapping
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import Final
 
 from ..calendarium import SeasonYear
 from ..catalog import Catalog
-from ..commands import LacksPlan, in_their_season, lacking_plans
+from ..commands import LacksPlan, in_their_season, lacking_plans, season_aura
 from ..commands.season_work import known_home, season_problem, when
 from ..records import (
     UNNAMED,
@@ -83,6 +83,11 @@ class PlannedSeason:
     #: for nothing, or if the viewer can't plan for them.
     lost: str
 
+    @property
+    def is_by_die(self) -> bool:
+        """Whether what it would give is only likely, until a die is thrown."""
+        return not self.applied and self.activity.studies_vis
+
 
 @dataclass(frozen=True, slots=True, kw_only=True)
 class SeasonsOwed:
@@ -152,7 +157,7 @@ def read_plans(saga: SagaReads, viewer: Viewer, viewed: SeenContext) -> PlansRea
         by = {each.record.teacher_id for each in plans}
         read = {book for each in plans for book in _books_in(each.record)}
         around = {
-            each.record.id: in_their_season(saga, context, each.record)
+            each.record.id: _around(saga, viewer, context, each.record)
             for each in plans
             if viewed.standing != "anyone" and not each.record.applied
         }
@@ -169,6 +174,15 @@ def read_plans(saga: SagaReads, viewer: Viewer, viewed: SeenContext) -> PlansRea
         around=around,
         home=places[home],
     )
+
+
+def _around(
+    saga: SagaReads, viewer: Viewer, context: RuleContext, plan: SeasonPlan
+) -> RuleContext:
+    there = in_their_season(saga, context, plan)
+    if plan.activity is None or not plan.activity.studies_vis:
+        return there
+    return replace(there, aura=season_aura(plan.place_id, saga, viewer))
 
 
 def seasons_planned(read: PlansRead) -> frozenset[SeasonYear]:
@@ -285,6 +299,8 @@ def season_estimate(
     if stops := season_hindrance(context, activity):
         return SeasonEstimate(problem=stops.words)
     gains = gains_label(context, season_gains(context, activity))
+    if gains and activity.studies_vis:
+        gains = f"about {gains}"
     if goal is None:
         return SeasonEstimate(gains=gains)
     seasons, words = how_far(context, activity, goal)

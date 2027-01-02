@@ -12,7 +12,7 @@ from dataclasses import dataclass, replace
 from typing import Final
 
 from ..calendarium import SeasonYear
-from ..catalog import Ability, Citation
+from ..catalog import Ability, Citation, StudySource
 from ..commands import OpenBook, PlanSeason, RecordsRead, Refusal, books_had, opened
 from ..commands.season_work import when
 from ..records import (
@@ -38,12 +38,15 @@ from ..rules import (
     COPYING_CITATION,
     EXPOSURE_CITATION,
     IGNORANCE_CITATION,
+    NO_AURA,
     PRACTICE_CITATION,
     READING_CITATION,
     TEACHING_CITATION,
     TRAINING_CITATION,
+    VIS_STUDY_CITATION,
     WORSHIP_CITATION,
     WRITING_CITATION,
+    ActingAura,
     Lesson,
     Making,
     RuleContext,
@@ -207,6 +210,9 @@ class Doing:
     #: start from, or empty for none; None for what may be anywhere.
     churches: Mapping[str, int] | None = None
     church: str = ""
+    #: The aura of each Place as far as the asker may know it, if it bears on what
+    #: they gain; None if it doesn't.
+    auras: Mapping[str, ActingAura] | None = None
     #: Whether it is planned for no more than one season, unless until done.
     once: bool = False
     #: Whose names it would tell, if they were to spend that season so at that
@@ -231,7 +237,8 @@ class Doing:
         shared: bool,
     ) -> RuleContext:
         """`context` with the book as they would read it that season, in the lesson
-        they would be in, with the book they would work on, or in that church."""
+        they would be in, with the book they would work on, in that church or in the
+        aura there."""
         reading = self.book.reading(season, shared=shared) if self.book else None
         lesson = self.lesson(season, place_id) if self.lesson else None
         making = self.making(season) if self.making else None
@@ -240,6 +247,9 @@ class Doing:
         if self.churches is not None:
             quality = self.churches.get(place_id or "")
             context = replace(context, season_quality=quality)
+        if self.auras is not None:
+            aura = self.auras.get(place_id or "", NO_AURA)
+            context = replace(context, aura=aura)
         return replace(context, reading=reading, lesson=lesson, making=making)
 
 
@@ -268,6 +278,7 @@ SORTS: Final[Mapping[ActivityName, Sort]] = {
     "worship": Sort("other", WORSHIP_CITATION),
     "other": Sort("work", EXPOSURE_CITATION),
     "reading": Sort("study", READING_CITATION),
+    "vis_study": Sort("study", VIS_STUDY_CITATION),
     "teaching": Sort("writing", TEACHING_CITATION),
     "taught": Sort("study", TEACHING_CITATION),
     "training": Sort("writing", TRAINING_CITATION),
@@ -532,7 +543,7 @@ def _reading(saga: SagaReads, planner: Planner, began: Began) -> Asks:
         reads = doing.activity
         if reads and reads.studies_art:
             reads = with_insight(asking, asking.context, reads, before)
-            reads = _in_presence(asking, reads, before)
+            reads = in_presence(asking, reads, before, "reading")
         return replace(doing, activity=reads, tables=tables)
 
     return asks
@@ -586,12 +597,14 @@ def with_insight(
     return replace(doing, secondary_insight_arts=tuple(picks))
 
 
-def _in_presence(asking: Asking, doing: Activity, was: Activity | None) -> Activity:
-    """`doing`, with whether the Art they read of is present, asked only of one for
+def in_presence(
+    asking: Asking, doing: Activity, was: Activity | None, source: StudySource
+) -> Activity:
+    """`doing`, with whether the Art they study from `source` is present, asked only of one for
     whom that changes anything."""
     cite, subject = asking.context.catalog.cite, doing.subjects[0]
     was_there = was is not None and was.in_presence_of_art
-    if not (why := asks_presence(asking.context, "reading")):
+    if not (why := asks_presence(asking.context, source)):
         return doing
     present = asking.yes(
         f"presence_{subject.art}",

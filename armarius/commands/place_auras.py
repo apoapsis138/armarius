@@ -89,14 +89,19 @@ def usual_sway(place: Place, saga: SagaReads, viewer: Viewer | None = None) -> S
     return sway_over(places, Today(), {})
 
 
-def season_aura(place_id: str | None, saga: SagaReads) -> ActingAura:
+def season_aura(
+    place_id: str | None, saga: SagaReads, viewer: Viewer | None = None
+) -> ActingAura:
     """The aura a season spent there is spent in, which is its usual one, as a season
-    is many days. It is whole, so it is for working the season out, and never for
-    whoever asks."""
+    is many days. Without a `viewer` it is whole, for working the season out and
+    never for whoever asks; for one, it is what they may read, and nothing says
+    that there is more."""
     found = saga.look_up(place_id) if place_id else None
     if found is None or not isinstance(found.record, Place):
         return NO_AURA
-    usual = usual_sway(found.record, saga)
+    if viewer is not None and not can_read(viewer, found.record):
+        return NO_AURA
+    usual = usual_sway(found.record, saga, viewer)
     return ActingAura(
         realm=usual.realm,
         rating=usual.rating,

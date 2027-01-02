@@ -41,6 +41,7 @@ from ..records import (
     is_same_activity,
 )
 from ..rules import (
+    LIKELY,
     NO_TIME_LOST,
     NOT_GIVEN,
     RuleContext,
@@ -95,10 +96,12 @@ from .season_questions import (
 from .shared_questions import CHURCH, QUALITY_NOTES, SHARED_OFFERED, quality_key
 from .sheet import SEASON_KINDS, Entry, Fact, Group, SectionView, Summary
 from .subject import Subject, subject
+from .vis_questions import VIS_OFFERED
 
 #: Each thing a season may be spent at, in the order they are offered.
 OFFERED: Final[Mapping[ActivityName, Offered]] = {
     **SOLITARY,
+    **VIS_OFFERED,
     **SHARED_OFFERED,
     **LESSONS_OFFERED,
     **BOOKS_OFFERED,
@@ -781,6 +784,13 @@ def _activity(catalog: Catalog, name: ActivityName, recent: list[str]) -> Entry:
     )
 
 
+#: Said alike of every Place, so that it tells nobody of an aura hidden there.
+BY_DIE: Final = (
+    f"A die is thrown as the season ends. This counts {LIKELY.result} for it, and "
+    "the aura there that you know of."
+)
+
+
 def would_give(
     context: RuleContext, activity: Activity, lost: TimeLost = NO_TIME_LOST
 ) -> tuple[SectionView, ...]:
@@ -803,6 +813,7 @@ def would_give(
     rows = (*((each, exposed) for each in learnt), *((e, "") for e in beside.values()))
     nothing = Entry(key="nothing", cells=("Nothing yet", "", "", ""))
     words = words_of_lost(activity, lost)
+    about_so = "about " if activity.studies_vis else ""
     columns = ("Art or Ability", "Experience", "Score now", "Score after")
     return (
         SectionView(
@@ -815,7 +826,7 @@ def would_give(
                     key=str(place),
                     cells=(
                         f"{subject_label(context, each)}{about}",
-                        f"+{given.get(each.key, 0)} xp",
+                        f"{about_so}+{given.get(each.key, 0)} xp",
                         *(
                             f"{subject_score(then, each)} ({subject_xp(then, each)} xp)"
                             for then in (context, after)
@@ -826,6 +837,7 @@ def would_give(
             )
             or (nothing,),
             notes=(
+                *([BY_DIE] if activity.studies_vis else []),
                 *([words] if words else []),
                 *(f"{each.line.label}." for each in stops),
             ),

@@ -148,7 +148,7 @@ from .permissions import (
     Rule,
 )
 from .personality import RollPersonality, RollReputation
-from .place_auras import AtPlace, AurasToday, auras_today
+from .place_auras import AtPlace, AurasToday, auras_today, season_aura
 from .places import (
     AddPlace,
     DeletePlace,
@@ -504,6 +504,7 @@ __all__ = [
     "revealed_by_lesson",
     "revealed_by_medic",
     "saga_details_problem",
+    "season_aura",
     "season_dice_due",
     "season_throws",
     "seasons_between",

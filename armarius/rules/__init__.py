@@ -483,7 +483,13 @@ from .vis_hunger import (
     vis_for_hunger,
     without_ended_hungers,
 )
-from .vis_study import pawns_to_study, vis_study_total
+from .vis_study import (
+    LEVELS_A_PAWN,
+    LIKELY,
+    VIS_STUDY_CITATION,
+    pawns_to_study,
+    vis_study_total,
+)
 from .wounds import (
     WOUND_CITATION,
     aggravated,
@@ -515,6 +521,8 @@ __all__ = [
     "FATIGUE_LEVELS",
     "IGNORANCE_CITATION",
     "LEAST_LANGUAGE",
+    "LEVELS_A_PAWN",
+    "LIKELY",
     "MOST_BOTCH_ADJUSTMENT",
     "MOST_BOTCH_DICE",
     "MOST_CLAIMED",
@@ -544,6 +552,7 @@ __all__ = [
     "TEACHING_CITATION",
     "TRAINING_CITATION",
     "VIRTUE_AND_FLAW_CHECKS",
+    "VIS_STUDY_CITATION",
     "WORSHIP_CITATION",
     "WOUND_CITATION",
     "WOUND_PENALTIES",
