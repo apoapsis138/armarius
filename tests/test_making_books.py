@@ -242,7 +242,7 @@ def diary(path: Path) -> str:
     ("level", "seasons", "quality"), [(12, 3, 5), (6, 2, 10), (1, 1, 10)]
 )
 def test_a_summa_takes_as_long_and_is_as_good_as_the_books_own(
-    path: Path, level: int, seasons: int, quality: int
+    level: int, seasons: int, quality: int
 ):
     new = replace(FIRE, level=level)
     context = maker(QUINTUS, work(new))
@@ -281,7 +281,7 @@ def test_each_level_under_half_their_score_in_an_ability_adds_3():
     ],
 )
 def test_who_cant_write_it_is_told_why(
-    path: Path, who: dict[str, Any], new: dict[str, Any], why: str
+    who: dict[str, Any], new: dict[str, Any], why: str
 ):
     context = maker(replace(QUINTUS, **who), work(replace(FIRE, **new)))
     stops = season_hindrance(context, WRITES)
@@ -329,7 +329,7 @@ def test_academic_concentration_asks_whose_subject_the_book_is_on():
     [(False, 0, 6, 9), (False, 4, 10, 9), (True, 0, 18, 8), (True, 2, 24, 8)],
 )
 def test_a_copyist_puts_their_points_toward_a_copy(
-    path: Path, quickly: bool, scribe: int, points: int, quality: int
+    quickly: bool, scribe: int, points: int, quality: int
 ):
     job = AbilityXp(id="ab_profession", detail="Scribe", xp=XP[scribe])
     who = replace(SCRIBE, abilities=(*SCRIBE.abilities, *([job] if scribe else ())))

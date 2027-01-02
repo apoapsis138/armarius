@@ -189,7 +189,7 @@ def put_back(path: Path, *records: Record) -> Path:
     ],
 )
 def test_what_keeps_somebody_from_reading_a_book(
-    path: Path, who: dict[str, Any], book: dict[str, Any], said: str
+    who: dict[str, Any], book: dict[str, Any], said: str
 ):
     context = reader(replace(MARCUS, **who), book=replace(SUMMA, **book))
     stops = season_hindrance(context, reads())

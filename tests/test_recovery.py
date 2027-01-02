@@ -549,8 +549,12 @@ def test_whose_specialization_fits_goes_with_the_medic(tmp_path: Path) -> None:
 
 def test_a_medic_since_deleted_can_be_taken_away(tmp_path: Path) -> None:
     gone = Medic(character_id="gone")
-    path = new_saga(tmp_path, hurt(wound("Light"), chirurgeon=gone))
-    with writer_on(path) as writer:
+    path = saga_on(tmp_path, WEEK_ON, hurt(wound("Light"), chirurgeon=gone))
+    heard: list[RollEvent] = []
+    with writer_on(path, dice=Falls(5)) as writer:
+        writer.on_roll(heard.append)
+        done(writer, RecoveryRoll(**asked(path), wound_id="w-1"))
+        assert "medic" not in {each.source_id for each in heard[0].roll.lines}
         done(writer, SetMedics(**asked(path), physician=None))
         assert saved(path).chirurgeon == gone
         done(writer, SetMedics(**asked(path), chirurgeon=None))
