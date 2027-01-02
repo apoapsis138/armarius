@@ -28,7 +28,7 @@ import socket
 import sys
 import threading
 import time
-from collections import Counter
+from collections import Counter, defaultdict
 from collections.abc import Callable, Coroutine
 from concurrent.futures import Future, ThreadPoolExecutor
 from dataclasses import dataclass, field, replace
@@ -57,6 +57,7 @@ from ..commands import (
     SingleWriter,
 )
 from ..commands.writer import Request
+from ..port.diary import DiaryAsk
 from ..rules import Check
 from ..seats import Role, SeatView, Viewer, diary_grew, names_told, seat_view
 from ..store import (
@@ -173,6 +174,9 @@ _CREATES = (
     PlanSeason,
     DaysAway,
 )
+#: How many times as long as its last Diary read took a seat waits for its next:
+#: at three, it keeps the worker at most a quarter of the time.
+_RESTS = 3
 _ROLE_CHANGED = Refused("stale", "That seat's role has changed since it asked.")
 _NOT_BEING_SENT = Refused("invalid", "That picture isn't being sent any more.")
 _NO_PICTURES = Refused("invalid", "This host takes no pictures from a seat.")
@@ -341,6 +345,10 @@ class RemoteHost:
         self._reader: SagaReader | None = None
         #: The bytes of Pictures let in from each seat. The worker's too.
         self._pictures_sent: Counter[str] = Counter()
+        #: Whose turn it is among one seat's connections to read the Diary, and
+        #: when its next may begin. The loop's.
+        self._diary_turns: defaultdict[str, asyncio.Lock] = defaultdict(asyncio.Lock)
+        self._diary_rests: dict[str, float] = {}
         self._runner: web.AppRunner | None = None
         self._stopping = False
 
@@ -1665,10 +1673,14 @@ class RemoteHost:
         step: Callable[[Look], page_asks.Answering | ToSend] = partial(
             pages.answer, asking=msg.asking, request_id=msg.request_id
         )
+        slow = isinstance(msg.asking, DiaryAsk)
         try:
             while True:
-                found = await self._in_worker(
-                    partial(self._read_page, pages, msg, step)
+                read = partial(self._read_page, pages, msg, step)
+                found = await (
+                    self._in_turn(session.seat_id, read)
+                    if slow
+                    else self._in_worker(read)
                 )
                 if not isinstance(found, ToSend):
                     break
@@ -1704,6 +1716,23 @@ class RemoteHost:
         if not sent and self._live_state(session) is not None:
             blind = page_asks.Made() if applied else _turned_down(_ROLE_CHANGED)
             await self._send_safe(session, _page_message(msg, blind))
+
+    async def _in_turn[A](self, seat_id: str, read: Callable[[], A]) -> A:
+        """What `read` finds in the worker, once the seat has rested from its
+        read before, so that none keeps the worker from the others."""
+
+        def timed() -> A:
+            began = time.perf_counter()
+            try:
+                return read()
+            finally:
+                ended = time.perf_counter()
+                self._diary_rests[seat_id] = ended + _RESTS * (ended - began)
+
+        async with self._diary_turns[seat_id]:
+            rests = self._diary_rests.get(seat_id, 0.0) - time.perf_counter()
+            await asyncio.sleep(max(0.0, rests))
+            return await self._in_worker(timed)
 
     def _read_page(
         self,

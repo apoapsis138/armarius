@@ -328,19 +328,32 @@ class SagaReads:
         """Every Diary entry, oldest first."""
         return self._entries("FROM diary ORDER BY id")
 
-    def diary_of(self, record_id: str) -> list[DiaryEntry]:
-        """Every Diary entry about that record, newest first by Saga date, and
-        the last written first of one day's."""
+    def diary_of(self, record_id: str, player: str | None = None) -> list[DiaryEntry]:
+        """The Diary entries about that record, newest first by Saga date, and
+        the last written first of one day's: all of them, or only those marked
+        for every seat and those `player` asked for as a player. No other is
+        then touched, so neither damage in one nor how many there are shows."""
+        index, readers, values = "", "", (record_id,)
+        if player is not None:
+            index = "INDEXED BY diary_about_reader"
+            readers, values = "AND reader IN ('', ?)", (record_id, player)
         return self._entries(
-            "FROM diary_about JOIN diary ON id = entry_id WHERE record_id = ? "
+            f"FROM diary_about {index} JOIN diary ON id = entry_id "
+            f"WHERE record_id = ? {readers} "
             "ORDER BY year DESC, month DESC, day DESC, night DESC, id DESC",
-            record_id,
+            *values,
         )
 
-    def diary_since(self, change_counter: int) -> list[DiaryEntry]:
-        """Every Diary entry written after `change_counter`, oldest first."""
+    def diary_since(
+        self, change_counter: int, player: str | None = None
+    ) -> list[DiaryEntry]:
+        """The Diary entries written after `change_counter`, oldest first, and
+        for a `player` as in `diary_of`."""
         return self._entries(
-            "FROM diary WHERE change_counter > ? ORDER BY id", change_counter
+            "FROM diary WHERE change_counter > ?1 AND (?2 IS NULL OR read_by_all "
+            "OR (as_player AND actor = ?2)) ORDER BY id",
+            change_counter,
+            player,
         )
 
     def _entries(self, found: str, *values: object) -> list[DiaryEntry]:

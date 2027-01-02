@@ -377,9 +377,9 @@ def seen_entries(
 
 def diary_grew(saga: SagaReads, viewer: Viewer, since: int) -> bool:
     """Whether a Diary entry `viewer` may read was written after the change
-    counter `since`. StoreError if an entry written since is damaged."""
+    counter `since`. StoreError if one is damaged."""
     with saga.snapshot():
-        return any(seen_entries(saga, viewer, saga.diary_since(since)))
+        return any(seen_entries(saga, viewer, saga.diary_since(since, viewer.player)))
 
 
 def runs_all(viewer: Viewer, saga: SagaReads, record_ids: Iterable[str]) -> bool:

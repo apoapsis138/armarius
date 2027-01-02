@@ -33,6 +33,12 @@ class Viewer:
         player's."""
         return self.role == "player" and self.id != ""
 
+    @property
+    def player(self) -> str | None:
+        """Its id in the player role, `TABLE`'s empty one included; None for a
+        storyguide."""
+        return self.id if self.role == "player" else None
+
     def is_player(self, actor: str) -> bool:
         """Whether `actor` names this viewer, in the player role."""
         return self.is_named_player and actor == self.id

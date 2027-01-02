@@ -32,7 +32,10 @@ and neither is a link: an entry outlives the records it names.
 `diary_about` and `diary_record_id` hold the ids in those two lists again, for
 a write to look one up by. Triggers fill them from `diary`, so nothing else
 writes to them: a row of `diary_about` for each id an entry's `about` has now,
-and each id any entry's `records` ever had, once.
+and each id any entry's `records` ever had, once. A row's `reader` is the
+player who asked for the change as a player, empty if every seat may read the
+entry, and NULL if only a storyguide may. With it in an index, a player's read
+takes no longer for the entries kept from them.
 
 `saga_source` keeps the saga's own sources and `source_entry` their House
 rules, each as the JSON a pack's file has. They are no records: nothing links
@@ -836,6 +839,50 @@ _V38 = (
 #: `_V29`.
 _V39: tuple[str, ...] = ()
 
+_READER_OF = (
+    "CASE WHEN {row}.read_by_all THEN '' "
+    "WHEN {row}.as_player THEN nullif({row}.actor, '') END"
+)
+_KEEP_ABOUT_AND_READER = (
+    "INSERT INTO diary_about (record_id, entry_id, reader) "
+    f"SELECT DISTINCT value, NEW.id, {_READER_OF.format(row='NEW')} "
+    "FROM json_each(NEW.about) WHERE type = 'text';"
+)
+
+_V40 = (
+    "DROP TRIGGER diary_entry_kept",
+    "DROP TRIGGER diary_about_changed",
+    """
+    CREATE TABLE diary_about_read (
+        record_id TEXT NOT NULL,
+        entry_id INTEGER NOT NULL REFERENCES diary (id) ON DELETE CASCADE,
+        reader TEXT,
+        PRIMARY KEY (record_id, entry_id)
+    ) STRICT, WITHOUT ROWID
+    """,
+    "INSERT INTO diary_about_read (record_id, entry_id, reader) "
+    f"SELECT record_id, entry_id, {_READER_OF.format(row='diary')} "
+    "FROM diary_about JOIN diary ON id = entry_id",
+    "DROP TABLE diary_about",
+    "ALTER TABLE diary_about_read RENAME TO diary_about",
+    "CREATE INDEX diary_about_entry ON diary_about (entry_id)",
+    "CREATE INDEX diary_about_reader ON diary_about (record_id, reader, entry_id)",
+    f"""
+    CREATE TRIGGER diary_entry_kept AFTER INSERT ON diary BEGIN
+        {_KEEP_ABOUT_AND_READER}
+        INSERT OR IGNORE INTO diary_record_id (id)
+        SELECT value FROM json_each(NEW.records) WHERE type = 'text';
+    END
+    """,
+    f"""
+    CREATE TRIGGER diary_about_changed
+    AFTER UPDATE OF about, actor, as_player, read_by_all ON diary BEGIN
+        DELETE FROM diary_about WHERE entry_id = OLD.id;
+        {_KEEP_ABOUT_AND_READER}
+    END
+    """,
+)
+
 
 MIGRATIONS: tuple[Migration, ...] = (
     _statements(_V1),
@@ -877,4 +924,5 @@ MIGRATIONS: tuple[Migration, ...] = (
     _migrate_v37,
     _statements(_V38),
     _statements(_V39),
+    _statements(_V40),
 )

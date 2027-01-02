@@ -103,7 +103,7 @@ def diary_page(saga: SagaReads, viewer: Viewer, ask: DiaryAsk) -> DiaryPage:
             or not reads(viewer, saga, stored.record)
         ):
             return DiaryPage()
-        kept = saga.diary_of(ask.character_id)
+        kept = saga.diary_of(ask.character_id, viewer.player)
         fits = [
             entry
             for entry in seen_entries(saga, viewer, kept)

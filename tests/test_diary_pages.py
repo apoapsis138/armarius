@@ -3,18 +3,24 @@ nothing a page says shows that an entry was left out."""
 
 from __future__ import annotations
 
+import asyncio
+from itertools import pairwise
 from pathlib import Path
+from threading import Event
+from time import perf_counter
 from typing import TypedDict, Unpack
 
 import pytest
 from conftest import damage_saga
 from seat_kit import (
+    connect,
     edit_ana,
     host_fixture,  # noqa: F401
     identity_fixture,  # noqa: F401
     join_and_sign_in,
     recv_json,
     saga_path_fixture,  # noqa: F401
+    seat_player,
     send_json,
     writer_fixture,  # noqa: F401
 )
@@ -104,6 +110,42 @@ def test_no_count_page_or_search_shows_that_an_entry_was_left_out(path: Path):
     hidden_from = [viewer for viewer in VIEWERS if viewer != SG]
     assert {v: after[v] for v in hidden_from} == {v: before[v] for v in hidden_from}
     assert after[SG][0].count == 150 + 80
+
+
+def test_a_players_page_never_touches_an_entry_kept_from_them(path: Path):
+    def read(viewer: Viewer) -> tuple[DiaryPage, int]:
+        """The page, and the steps SQLite takes to find it."""
+        steps = 0
+
+        def count() -> int:
+            nonlocal steps
+            steps += 1
+            return 0
+
+        with SagaReader.open(path) as saga:
+            # SQLite counts steps only through the connection that takes them.
+            connection = saga._connection  # pyright: ignore[reportPrivateUsage]
+            connection.set_progress_handler(count, 1)
+            page = diary_page(saga, viewer, DiaryAsk(character_id=WHO))
+            connection.set_progress_handler(None, 1)
+        return page, steps
+
+    def hide(times: int) -> None:
+        with SagaStore.open(path) as saga, saga.write() as tx:
+            for actor, as_player in (("sg", False), ("ana", False), ("ben", True)):
+                for _ in range(times):
+                    tx.keep_diary(MARCH, actor, "Hidden.", {WHO}, as_player=as_player)
+
+    with SagaStore.open(path) as saga, saga.write() as tx:
+        tx.keep_diary(MARCH, "ana", "Mine.", {WHO}, as_player=True)
+    hide(1)
+    before = read(ANA)
+    assert before[0].count == 1
+    hide(500)
+    assert read(ANA) == before
+    # Nor does damage in one show.
+    damage_saga(path, "UPDATE diary SET month = 13 WHERE words = 'Hidden.'")
+    assert read(ANA) == before
 
 
 def test_a_character_a_seat_may_not_know_of_reads_as_one_that_isnt_there(path: Path):
@@ -264,6 +306,33 @@ async def test_damage_in_the_diary_holds_back_no_view_or_role(
     heard = await recv_json(channel)
     assert heard["type"] == "view_update" and heard["role"] == "storyguide"
     pipe.close_peer()
+
+
+async def test_a_seat_rests_between_diary_reads_and_holds_up_no_other(
+    host: RemoteHost, identity: ident.HostIdentity, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    ran: list[tuple[str, float, float]] = []
+
+    def slow(_: object, viewer: Viewer, __: object) -> DiaryPage:
+        began = perf_counter()
+        Event().wait(0.05)
+        ran.append((viewer.id, began, perf_counter()))
+        return DiaryPage()
+
+    monkeypatch.setattr(seat_pages, "diary_page", slow)
+    home, home_pipe, computer, _ = await seat_player(host, identity.pin, "ana")
+    away, away_pipe = await connect(host, identity.pin)
+    assert (await computer.sign_in(away))["type"] == "welcome"
+    ben, ben_pipe, _ = await join_and_sign_in(host, identity.pin, "ben")
+    ask = DiaryAsk(character_id="ch-ana")
+    await Seat(home)(ask)
+    await asyncio.gather(*(Seat(each)(ask) for each in (home, away, ben)))
+    hers = [(began, ended) for who, began, ended in ran if who == "ana"]
+    for (began, ended), (after, _) in pairwise(hers):
+        assert after - ended > 2.5 * (ended - began)
+    assert [who for who, _, _ in ran] == ["ana", "ben", "ana", "ana"]
+    for each in (home_pipe, away_pipe, ben_pipe):
+        each.close_peer()
 
 
 async def test_damage_met_in_a_role_since_lost_isnt_told(
