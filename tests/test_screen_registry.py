@@ -45,7 +45,7 @@ PART_KINDS = {
     "action": 251,
     "control": 787,
     "dialog-part": 97,
-    "inspector": 106,
+    "inspector": 107,
 }
 
 #: How many of 5.x's add, edit, remove and restore buttons the sections carry.
@@ -61,7 +61,7 @@ WAITING_PARTS = {
     "5": 147,
     "6": 152,
     "7": 192,
-    "8": 205,
+    "8": 206,
     "9": 29,
     "hosting": 7,
 }

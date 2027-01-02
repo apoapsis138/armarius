@@ -663,7 +663,8 @@ def test_a_default_plan_is_picked_from_its_card_and_set_back(
     title, by_rule = "Default for Grogs", "As the rules suggest"
     QTest.mouseClick(_card(shown, title), Qt.MouseButton.LeftButton)
     inspected = _inspector_text(window)
-    for said in (title, DEFAULT_PLANS_SAID, "A season with nothing planned: Exposure."):
+    planned = "A season with nothing planned: Exposure."
+    for said in (title, DEFAULT_PLANS_SAID, planned, "p. 376"):
         assert said in inspected
 
     def exposed(box: QDialog) -> None:
@@ -690,11 +691,12 @@ def test_a_default_plan_is_picked_from_its_card_and_set_back(
         picks_in_a_list(window, box, "Activity", by_rule)
         press(box, "Save")
 
-    for drives, said in (
-        ((exposed, in_brawl), "Exposure: Brawl"),
-        ((set_back,), by_rule),
+    for drives, said, note in (
+        ((exposed, in_brawl), "Exposure: Brawl", "planned: Exposure to Brawl."),
+        ((set_back,), by_rule, planned),
     ):
         answers(window, *drives)
         QTest.mouseClick(dropdown(), Qt.MouseButton.LeftButton)
         QApplication.processEvents()
         assert dropdown().text() == said
+        assert note in _inspector_text(window)
